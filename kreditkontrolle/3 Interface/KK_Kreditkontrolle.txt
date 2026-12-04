@@ -342,36 +342,18 @@ a!localVariables(
                         wherecontains(tointeger(local!st.dokumente[local!aktivDok].dokumenttypId), local!fDokIds),
                         a!localVariables(
                           local!fi: fv!item,
-                          local!sich: a!defaultValue(index(local!sicherheiten, local!fi, 1), 1),
                           local!herk: tostring(index(local!herkuenfte, local!fi, "")),
-                          local!niedrig: and(local!herk = "Ausgelesen", local!sich < cons!KK_LESESICHERHEIT_MIN),
                           {
                             a!textField(
                               label: local!st.felder[local!fi].label,
                               labelPosition: "ADJACENT",
                               value: index(local!werte, local!fi, ""),
-                              instructions: if(
-                                local!niedrig,
-                                "Lesesicherheit " & fixed(local!sich * 100, 0) & " %, bitte am Dokument prüfen",
-                                if(local!herk = "Ausgelesen", "", local!herk)
-                              ),
+                              instructions: if(local!herk = "Ausgelesen", "", local!herk),
                               saveInto: {
                                 a!save(local!werte, a!update(local!werte, local!fi, save!value)),
                                 a!save(local!herkuenfte, a!update(local!herkuenfte, local!fi, "Korrigiert")),
                                 a!save(local!sicherheiten, a!update(local!sicherheiten, local!fi, 1))
                               }
-                            ),
-                            a!linkField(
-                              labelPosition: "ADJACENT",
-                              label: " ",
-                              showWhen: local!niedrig,
-                              links: a!dynamicLink(
-                                label: "Wert bestätigen",
-                                saveInto: {
-                                  a!save(local!herkuenfte, a!update(local!herkuenfte, local!fi, "Bestätigt")),
-                                  a!save(local!sicherheiten, a!update(local!sicherheiten, local!fi, 1))
-                                }
-                              )
                             )
                           }
                         )
