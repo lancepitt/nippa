@@ -1,239 +1,319 @@
-Test Cases für die Expression Rules der Kreditkontrolle (Pilot)
-=================================================================
+Test Cases zum Kopieren: Expression Rules der Kreditkontrolle (Pilot)
 
-Je Auftrag ein Test Case. Den Auftrag einzeln an den Assistenten geben.
-Alle Werte sind erfunden. Die Rules selbst nicht ändern, nur Test Cases anlegen.
-Die Assertion ist ein Ausdruck über fv!output und muss true ergeben.
-Rules 19 bis 23 haben hier noch keine Tests, sie brauchen Record Types bzw. Integrations.
-
-
-Auftrag 1
----------
-Lege in der Expression Rule KK_ZahlLesen einen Test Case an.
-Name: Betrag mit Euro und Tausenderpunkt
-Test Input text: "€ 250.000,00"
-Assertion: fv!output = 250000
+So geht es: Rule öffnen, unten bei Test Inputs je Input den Wert aus der Zeile darunter kopieren
+(ganze Zeile, genau so, mit Anführungszeichen), TEST RULE klicken, Ergebnis mit „Erwartet“ vergleichen.
+Wer einen Test Case speichern will: Create Test Case, und bei Assertion die Zeile unter „Assertion“ einfügen.
+Alle Werte sind erfunden. Rules 19 bis 23 brauchen erst Record Types bzw. Integrations.
 
 
-Auftrag 2
----------
-Lege in der Expression Rule KK_ZahlLesen einen Test Case an.
-Name: Kein Zahlenwert
-Test Input text: "unbekannt"
-Assertion: isnull(fv!output)
+======================================================================
+KK_ZahlLesen
+======================================================================
 
+--- Test 1: Betrag mit Euro und Tausenderpunkt
+[text]
+"€ 250.000,00"
+Erwartet: 250000
+Assertion:
+fv!output = 250000
 
-Auftrag 3
----------
-Lege in der Expression Rule KK_DatumLesen einen Test Case an.
-Name: Datum TT.MM.JJJJ
-Test Input text: "18.11.2026"
-Assertion: fv!output = date(2026, 11, 18)
+--- Test 2: Kein Zahlenwert
+[text]
+"unbekannt"
+Erwartet: leer (null)
+Assertion:
+isnull(fv!output)
 
+======================================================================
+KK_DatumLesen
+======================================================================
 
-Auftrag 4
----------
-Lege in der Expression Rule KK_DatumLesen einen Test Case an.
-Name: Ungültiges Datum
-Test Input text: "31.02.2026"
-Assertion: isnull(fv!output)
+--- Test 3: Datum TT.MM.JJJJ
+[text]
+"18.11.2026"
+Erwartet: 18.11.2026 (Datum)
+Assertion:
+fv!output = date(2026, 11, 18)
 
+--- Test 4: Ungültiges Datum
+[text]
+"31.02.2026"
+Erwartet: leer (null)
+Assertion:
+isnull(fv!output)
 
-Auftrag 5
----------
-Lege in der Expression Rule KK_Mod97Schritt einen Test Case an.
-Name: Einstellige Ziffer
-Test Inputs: rest: 1, n: 5
-Assertion: fv!output = 15
+======================================================================
+KK_Mod97Schritt
+======================================================================
 
+--- Test 5: Einstellige Ziffer
+[rest]
+1
+[n]
+5
+Erwartet: 15
+Assertion:
+fv!output = 15
 
-Auftrag 6
----------
-Lege in der Expression Rule KK_IbanGueltig einen Test Case an.
-Name: Gültige Beispiel-IBAN
-Test Input text: "AT61 1904 3002 3457 3201"
-Assertion: fv!output = true
+======================================================================
+KK_IbanGueltig
+======================================================================
 
+--- Test 6: Gültige Beispiel-IBAN
+[text]
+"AT61 1904 3002 3457 3201"
+Erwartet: true
+Assertion:
+fv!output = true
 
-Auftrag 7
----------
-Lege in der Expression Rule KK_IbanGueltig einen Test Case an.
-Name: Falsche Prüfziffer
-Test Input text: "AT61 1904 3002 3457 3200"
-Assertion: fv!output = false
+--- Test 7: Falsche Prüfziffer
+[text]
+"AT61 1904 3002 3457 3200"
+Erwartet: false
+Assertion:
+fv!output = false
 
+======================================================================
+KK_Vergleichswert
+======================================================================
 
-Auftrag 8
----------
-Lege in der Expression Rule KK_Vergleichswert einen Test Case an.
-Name: IBAN wird normiert
-Test Inputs: typ: "IBAN", wert: "at61 1904 3002 3457 3201"
-Assertion: fv!output = "AT611904300234573201"
+--- Test 8: IBAN wird normiert
+[typ]
+"IBAN"
+[wert]
+"at61 1904 3002 3457 3201"
+Erwartet: "AT611904300234573201"
+Assertion:
+fv!output = "AT611904300234573201"
 
+--- Test 9: Datum wird normiert
+[typ]
+"DATUM"
+[wert]
+"18.11.2026"
+Erwartet: "2026-11-18"
+Assertion:
+fv!output = "2026-11-18"
 
-Auftrag 9
----------
-Lege in der Expression Rule KK_Vergleichswert einen Test Case an.
-Name: Datum wird normiert
-Test Inputs: typ: "DATUM", wert: "18.11.2026"
-Assertion: fv!output = "2026-11-18"
+======================================================================
+KK_Betrag
+======================================================================
 
+--- Test 10: Betrag formatieren
+[zahl]
+1218.3
+Erwartet: "€ 1.218,30"
+Assertion:
+fv!output = "€ 1.218,30"
 
-Auftrag 10
-----------
-Lege in der Expression Rule KK_Betrag einen Test Case an.
-Name: Betrag formatieren
-Test Input zahl: 1218.3
-Assertion: fv!output = "€ 1.218,30"
+======================================================================
+KK_Rang
+======================================================================
 
+--- Test 11: Abweichung zuerst
+[status]
+"ABWEICHUNG"
+Erwartet: 1
+Assertion:
+fv!output = 1
 
-Auftrag 11
-----------
-Lege in der Expression Rule KK_Rang einen Test Case an.
-Name: Abweichung zuerst
-Test Input status: "ABWEICHUNG"
-Assertion: fv!output = 1
+======================================================================
+KK_WertVon
+======================================================================
 
+--- Test 12: Wert über Code
+[daten]
+a!map(codes: {"DOK-0001", "DOK-0002"}
+[werte]
+{"€ 0,00", "€ 285.000,00"})
+[code]
+"DOK-0002"
+Erwartet: "€ 285.000,00"
+Assertion:
+fv!output = "€ 285.000,00"
 
-Auftrag 12
-----------
-Lege in der Expression Rule KK_WertVon einen Test Case an.
-Name: Wert über Code
-Test Inputs: daten: a!map(codes: {"DOK-0001", "DOK-0002"}, werte: {"€ 0,00", "€ 285.000,00"}), code: "DOK-0002"
-Assertion: fv!output = "€ 285.000,00"
+======================================================================
+KK_FeldPruefen
+======================================================================
 
+--- Test 13: IBAN gültig
+[feld]
+a!map(code: "DOK-0012"
+[label]
+"Kredit-IBAN"
+[typ]
+"IBAN"
+[pflicht]
+true)
+[eingabe]
+a!map(wert: "AT61 1904 3002 3457 3201")
+Erwartet: status ERFUELLT
+Assertion:
+fv!output.status = "ERFUELLT"
 
-Auftrag 13
-----------
-Lege in der Expression Rule KK_FeldPruefen einen Test Case an.
-Name: IBAN gültig
-Test Inputs: feld: a!map(code: "DOK-0012", label: "Kredit-IBAN", typ: "IBAN", pflicht: true), eingabe: a!map(wert: "AT61 1904 3002 3457 3201")
-Assertion: fv!output.status = "ERFUELLT"
+--- Test 14: IBAN mit falscher Prüfziffer
+[feld]
+a!map(code: "DOK-0012"
+[label]
+"Kredit-IBAN"
+[typ]
+"IBAN"
+[pflicht]
+true)
+[eingabe]
+a!map(wert: "AT61 1904 3002 3457 3200")
+Erwartet: status ABWEICHUNG
+Assertion:
+fv!output.status = "ABWEICHUNG"
 
+--- Test 15: Pflichtfeld leer
+[feld]
+a!map(code: "DOK-0015"
+[label]
+"Name"
+[typ]
+"TEXT"
+[pflicht]
+true)
+[eingabe]
+a!map(wert: "")
+Erwartet: status ABWEICHUNG
+Assertion:
+fv!output.status = "ABWEICHUNG"
 
-Auftrag 14
-----------
-Lege in der Expression Rule KK_FeldPruefen einen Test Case an.
-Name: IBAN mit falscher Prüfziffer
-Test Inputs: feld: a!map(code: "DOK-0012", label: "Kredit-IBAN", typ: "IBAN", pflicht: true), eingabe: a!map(wert: "AT61 1904 3002 3457 3200")
-Assertion: fv!output.status = "ABWEICHUNG"
+======================================================================
+KK_AbgleichPruefen
+======================================================================
 
+--- Test 16: Kreditbetrag gleich
+[abgleich]
+a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0)
+[felder]
+{a!map(code: "DOK-0011", typ: "BETRAG", dokument: "FA"), a!map(code: "DOK-0180", typ: "BETRAG", dokument: "AKV")}
+[werte]
+{"€ 280.000,00", "€ 280.000,00"}
+Erwartet: status ERFUELLT
+Assertion:
+fv!output.status = "ERFUELLT"
 
-Auftrag 15
-----------
-Lege in der Expression Rule KK_FeldPruefen einen Test Case an.
-Name: Pflichtfeld leer
-Test Inputs: feld: a!map(code: "DOK-0015", label: "Name", typ: "TEXT", pflicht: true), eingabe: a!map(wert: "")
-Assertion: fv!output.status = "ABWEICHUNG"
+--- Test 17: Kreditbetrag verschieden
+[abgleich]
+a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0)
+[felder]
+{a!map(code: "DOK-0011", typ: "BETRAG", dokument: "FA"), a!map(code: "DOK-0180", typ: "BETRAG", dokument: "AKV")}
+[werte]
+{"€ 280.000,00", "€ 290.000,00"}
+Erwartet: status ABWEICHUNG
+Assertion:
+fv!output.status = "ABWEICHUNG"
 
+======================================================================
+KK_FR_P100_01A
+======================================================================
 
-Auftrag 16
-----------
-Lege in der Expression Rule KK_AbgleichPruefen einen Test Case an.
-Name: Kreditbetrag gleich
-Test Inputs:
-  abgleich: a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0)
-  felder: {a!map(code: "DOK-0011", typ: "BETRAG", dokument: "FA"), a!map(code: "DOK-0180", typ: "BETRAG", dokument: "AKV")}
-  werte: {"€ 280.000,00", "€ 280.000,00"}
-Assertion: fv!output.status = "ERFUELLT"
+--- Test 18: Bewilliger und Datum vorhanden
+[daten]
+a!map(codes: {"DOK-0013", "DOK-0014"}, werte: {"Max Muster", "18.11.2026"}, parameter: "")
+Erwartet: status ERFUELLT
+Assertion:
+fv!output.status = "ERFUELLT"
 
+======================================================================
+KK_FR_P100_01B
+======================================================================
 
-Auftrag 17
-----------
-Lege in der Expression Rule KK_AbgleichPruefen einen Test Case an.
-Name: Kreditbetrag verschieden
-Test Inputs:
-  abgleich: a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0)
-  felder: {a!map(code: "DOK-0011", typ: "BETRAG", dokument: "FA"), a!map(code: "DOK-0180", typ: "BETRAG", dokument: "AKV")}
-  werte: {"€ 280.000,00", "€ 290.000,00"}
-Assertion: fv!output.status = "ABWEICHUNG"
+--- Test 19: Bewilligung 30 Tage alt
+[daten]
+a!map(codes: {"DOK-0014"}, werte: {text(today() - 30, "dd.mm.yyyy")}, parameter: "365")
+Erwartet: status ERFUELLT
+Assertion:
+fv!output.status = "ERFUELLT"
 
+--- Test 20: Bewilligung zu alt
+[daten]
+a!map(codes: {"DOK-0014"}, werte: {text(today() - 400, "dd.mm.yyyy")}, parameter: "365")
+Erwartet: status ABWEICHUNG
+Assertion:
+fv!output.status = "ABWEICHUNG"
 
-Auftrag 18
-----------
-Lege in der Expression Rule KK_FR_P100_01A einen Test Case an.
-Name: Bewilliger und Datum vorhanden
-Test Input daten: a!map(codes: {"DOK-0013", "DOK-0014"}, werte: {"Max Muster", "18.11.2026"}, parameter: "")
-Assertion: fv!output.status = "ERFUELLT"
+======================================================================
+KK_FR_P100_03
+======================================================================
 
+--- Test 21: Obligo nach Finanzierung fehlt
+[daten]
+a!map(codes: {"DOK-0001", "DOK-0002"}, werte: {"€ 0,00", ""}, parameter: "")
+Erwartet: status ABWEICHUNG
+Assertion:
+fv!output.status = "ABWEICHUNG"
 
-Auftrag 19
-----------
-Lege in der Expression Rule KK_FR_P100_01B einen Test Case an.
-Name: Bewilligung 30 Tage alt
-Test Input daten: a!map(codes: {"DOK-0014"}, werte: {text(today() - 30, "dd.mm.yyyy")}, parameter: "365")
-Assertion: fv!output.status = "ERFUELLT"
+======================================================================
+KK_FR_P200_05
+======================================================================
 
+--- Test 22: Platzhalter-Punkte im Vertrag
+[daten]
+a!map(codes: {"DOK-0190"}, werte: {"Verwendungszweck: ..."}, parameter: "")
+Erwartet: status ABWEICHUNG
+Assertion:
+fv!output.status = "ABWEICHUNG"
 
-Auftrag 20
-----------
-Lege in der Expression Rule KK_FR_P100_01B einen Test Case an.
-Name: Bewilligung zu alt
-Test Input daten: a!map(codes: {"DOK-0014"}, werte: {text(today() - 400, "dd.mm.yyyy")}, parameter: "365")
-Assertion: fv!output.status = "ABWEICHUNG"
+======================================================================
+KK_FR_P500_04A
+======================================================================
 
+--- Test 23: Auflage umformuliert im Vertrag
+[daten]
+a!map(codes: {"DOK-0184", "DOK-0193"}, werte: {"Nachweis Gebäudeversicherung vor Auszahlung", "Vor Auszahlung ist der Nachweis einer Gebäudeversicherung zu erbringen."}, parameter: "")
+Erwartet: status ERFUELLT
+Assertion:
+fv!output.status = "ERFUELLT"
 
-Auftrag 21
-----------
-Lege in der Expression Rule KK_FR_P100_03 einen Test Case an.
-Name: Obligo nach Finanzierung fehlt
-Test Input daten: a!map(codes: {"DOK-0001", "DOK-0002"}, werte: {"€ 0,00", ""}, parameter: "")
-Assertion: fv!output.status = "ABWEICHUNG"
+--- Test 24: Andere Auflage im Vertrag
+[daten]
+a!map(codes: {"DOK-0184", "DOK-0193"}, werte: {"Nachweis Gebäudeversicherung vor Auszahlung", "Die Auszahlung erfolgt nach Eintragung des Pfandrechts."}, parameter: "")
+Erwartet: status ABWEICHUNG
+Assertion:
+fv!output.status = "ABWEICHUNG"
 
+======================================================================
+KK_FR_P500_06A
+======================================================================
 
-Auftrag 22
-----------
-Lege in der Expression Rule KK_FR_P200_05 einen Test Case an.
-Name: Platzhalter-Punkte im Vertrag
-Test Input daten: a!map(codes: {"DOK-0190"}, werte: {"Verwendungszweck: ..."}, parameter: "")
-Assertion: fv!output.status = "ABWEICHUNG"
+--- Test 25: Vertragsdatum fehlt
+[daten]
+a!map(codes: {"DOK-0073", "DOK-0074"}, werte: {"Linz", ""}, parameter: "")
+Erwartet: status ABWEICHUNG
+Assertion:
+fv!output.status = "ABWEICHUNG"
 
+======================================================================
+KK_FR_P500_06B
+======================================================================
 
-Auftrag 23
-----------
-Lege in der Expression Rule KK_FR_P500_04A einen Test Case an.
-Name: Auflage umformuliert im Vertrag
-Test Input daten: a!map(codes: {"DOK-0184", "DOK-0193"}, werte: {"Nachweis Gebäudeversicherung vor Auszahlung", "Vor Auszahlung ist der Nachweis einer Gebäudeversicherung zu erbringen."}, parameter: "")
-Assertion: fv!output.status = "ERFUELLT"
+--- Test 26: Alle mit Geburtsdatum
+[daten]
+a!map(codes: {"DOK-0188"}, werte: {"Ja"}, parameter: "")
+Erwartet: status ERFUELLT
+Assertion:
+fv!output.status = "ERFUELLT"
 
+--- Test 27: Nicht alle mit Geburtsdatum
+[daten]
+a!map(codes: {"DOK-0188"}, werte: {"Nein"}, parameter: "")
+Erwartet: status ABWEICHUNG
+Assertion:
+fv!output.status = "ABWEICHUNG"
 
-Auftrag 24
-----------
-Lege in der Expression Rule KK_FR_P500_04A einen Test Case an.
-Name: Andere Auflage im Vertrag
-Test Input daten: a!map(codes: {"DOK-0184", "DOK-0193"}, werte: {"Nachweis Gebäudeversicherung vor Auszahlung", "Die Auszahlung erfolgt nach Eintragung des Pfandrechts."}, parameter: "")
-Assertion: fv!output.status = "ABWEICHUNG"
+======================================================================
+KK_FachlichPruefen
+======================================================================
 
-
-Auftrag 25
-----------
-Lege in der Expression Rule KK_FR_P500_06A einen Test Case an.
-Name: Vertragsdatum fehlt
-Test Input daten: a!map(codes: {"DOK-0073", "DOK-0074"}, werte: {"Linz", ""}, parameter: "")
-Assertion: fv!output.status = "ABWEICHUNG"
-
-
-Auftrag 26
-----------
-Lege in der Expression Rule KK_FR_P500_06B einen Test Case an.
-Name: Alle mit Geburtsdatum
-Test Input daten: a!map(codes: {"DOK-0188"}, werte: {"Ja"}, parameter: "")
-Assertion: fv!output.status = "ERFUELLT"
-
-
-Auftrag 27
-----------
-Lege in der Expression Rule KK_FR_P500_06B einen Test Case an.
-Name: Nicht alle mit Geburtsdatum
-Test Input daten: a!map(codes: {"DOK-0188"}, werte: {"Nein"}, parameter: "")
-Assertion: fv!output.status = "ABWEICHUNG"
-
-
-Auftrag 28
-----------
-Lege in der Expression Rule KK_FachlichPruefen einen Test Case an.
-Name: Verteiler ruft P500_06A auf
-Test Inputs:
-  regel: a!map(code: "P500_06A", bezeichnung: "PRF-500-06 Vertragsort und Vertragsdatum eingetragen", parameter: "")
-  daten: a!map(codes: {"DOK-0073", "DOK-0074"}, werte: {"Linz", ""})
-Assertion: and(fv!output.ebene = 3, fv!output.status = "ABWEICHUNG", fv!output.bezugCode = "P500_06A")
+--- Test 28: Verteiler ruft P500_06A auf
+[regel]
+a!map(code: "P500_06A", bezeichnung: "PRF-500-06 Vertragsort und Vertragsdatum eingetragen", parameter: "")
+[daten]
+a!map(codes: {"DOK-0073", "DOK-0074"}, werte: {"Linz", ""})
+Erwartet: ebene 3, status ABWEICHUNG, bezugCode P500_06A
+Assertion:
+and(fv!output.ebene = 3, fv!output.status = "ABWEICHUNG", fv!output.bezugCode = "P500_06A")
