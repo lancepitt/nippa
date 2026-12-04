@@ -1,0 +1,56 @@
+/* Zeilen der Abgleichansicht. ri!daten (Map: codes, werte)
+   -> Map-Liste (code, merkmal, zellen: Text je Dokumenttyp in Stammdaten-Reihenfolge, "–" wenn das Dokument das Merkmal nicht hat) */
+a!localVariables(
+  local!st: rule!KK_Stammdaten(),
+  local!abgl: a!queryRecordType(
+    recordType: recordType!KK_Abgleich,
+    fields: {
+      recordType!KK_Abgleich.fields.abgleichId,
+      recordType!KK_Abgleich.fields.code,
+      recordType!KK_Abgleich.fields.merkmal,
+      recordType!KK_Abgleich.fields.reihenfolge
+    },
+    filters: a!queryFilter(field: recordType!KK_Abgleich.fields.aktiv, operator: "=", value: true),
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000, sort: a!sortInfo(field: recordType!KK_Abgleich.fields.reihenfolge, ascending: true))
+  ).data,
+  local!af: a!queryRecordType(
+    recordType: recordType!KK_AbgleichFeld,
+    fields: {
+      recordType!KK_AbgleichFeld.fields.abgleichFeldId,
+      recordType!KK_AbgleichFeld.fields.abgleichId,
+      recordType!KK_AbgleichFeld.fields.feldId,
+      recordType!KK_AbgleichFeld.fields.reihenfolge
+    },
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000, sort: a!sortInfo(field: recordType!KK_AbgleichFeld.fields.reihenfolge, ascending: true))
+  ).data,
+  local!afAbgl: tointeger(a!forEach(local!af, fv!item[recordType!KK_AbgleichFeld.fields.abgleichId])),
+  local!afFeld: tointeger(a!forEach(local!af, fv!item[recordType!KK_AbgleichFeld.fields.feldId])),
+  local!fIds: tointeger(a!forEach(local!st.felder, fv!item.feldId)),
+  local!fDok: tointeger(a!forEach(local!st.felder, fv!item.dokumenttypId)),
+  local!fCode: touniformstring(a!forEach(local!st.felder, fv!item.code)),
+  a!forEach(
+    local!abgl,
+    a!localVariables(
+      local!abglFelder: index(local!afFeld, wherecontains(tointeger(fv!item[recordType!KK_Abgleich.fields.abgleichId]), local!afAbgl), {}),
+      local!idx: reject(fn!isnull, a!forEach(local!abglFelder, index(wherecontains(tointeger(fv!item), local!fIds), 1, null))),
+      a!map(
+        code: fv!item[recordType!KK_Abgleich.fields.code],
+        merkmal: fv!item[recordType!KK_Abgleich.fields.merkmal],
+        zellen: a!forEach(
+          local!st.dokumente,
+          a!localVariables(
+            local!treffer: intersection(tointeger(local!idx), wherecontains(tointeger(fv!item.dokumenttypId), local!fDok)),
+            if(
+              count(local!treffer) = 0,
+              "–",
+              a!localVariables(
+                local!w: rule!KK_WertVon(ri!daten, index(local!fCode, local!treffer[1], "")),
+                if(local!w = "", "kein Wert", local!w)
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)

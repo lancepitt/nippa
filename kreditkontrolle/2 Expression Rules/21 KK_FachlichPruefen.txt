@@ -1,0 +1,28 @@
+/* Ebene 3, Verteiler. ri!regel (Map: code, bezeichnung, parameter), ri!daten (Map: codes, werte).
+   Neue fachliche Regel: Expression Rule KK_FR_<Code> bauen und hier eine Zeile ergänzen. */
+a!localVariables(
+  local!d: a!map(codes: ri!daten.codes, werte: ri!daten.werte, parameter: tostring(ri!regel.parameter)),
+  local!e: a!match(
+    value: tostring(ri!regel.code),
+    equals: "P100_01A", then: rule!KK_FR_P100_01A(daten: local!d),
+    equals: "P100_01B", then: rule!KK_FR_P100_01B(daten: local!d),
+    equals: "P100_03", then: rule!KK_FR_P100_03(daten: local!d),
+    equals: "P100_07", then: rule!KK_FR_P100_07(daten: local!d),
+    equals: "P200_01", then: rule!KK_FR_P200_01(daten: local!d),
+    equals: "P200_05", then: rule!KK_FR_P200_05(daten: local!d),
+    equals: "P500_04A", then: rule!KK_FR_P500_04A(daten: local!d),
+    equals: "P500_04B", then: rule!KK_FR_P500_04B(daten: local!d),
+    equals: "P500_06A", then: rule!KK_FR_P500_06A(daten: local!d),
+    equals: "P500_06B", then: rule!KK_FR_P500_06B(daten: local!d),
+    default: a!map(status: "NICHT_ANWENDBAR", grund: "Keine Expression Rule für " & ri!regel.code, werte: "")
+  ),
+  a!map(
+    ebene: 3,
+    bezugCode: ri!regel.code,
+    pruefung: ri!regel.bezeichnung,
+    werte: local!e.werte,
+    status: local!e.status,
+    grund: local!e.grund,
+    rang: rule!KK_Rang(local!e.status)
+  )
+)

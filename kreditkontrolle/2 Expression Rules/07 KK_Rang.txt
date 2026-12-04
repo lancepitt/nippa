@@ -1,0 +1,2 @@
+/* ri!status (Text) -> Rang für die Sortierung */
+if(ri!status = "ABWEICHUNG", 1, if(ri!status = "ZU_PRUEFEN", 2, if(ri!status = "ERFUELLT", 3, 4)))

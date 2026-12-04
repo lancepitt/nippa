@@ -1,0 +1,47 @@
+/* Ebene 1. ri!feld (Map: code, label, typ, pflicht, minWert, maxWert),
+   ri!eingabe (Map: wert, lesesicherheit, herkunft) -> Ergebnis-Map. Status nur ABWEICHUNG, ERFUELLT, NICHT_ANWENDBAR. */
+a!localVariables(
+  local!s: trim(tostring(ri!eingabe.wert)),
+  local!typ: tostring(ri!feld.typ),
+  local!istZahl: contains({"BETRAG", "ZAHL", "PROZENT"}, local!typ),
+  local!zahl: if(local!istZahl, rule!KK_ZahlLesen(local!s), null),
+  local!fehler: if(
+    local!s = "",
+    if(
+      a!defaultValue(ri!feld.pflicht, true),
+      {if(local!typ = "JANEIN", "Unterschrift fehlt", "Pflichtfeld nicht befüllt")},
+      {}
+    ),
+    a!flatten({
+      if(local!typ = "DATUM", if(isnull(rule!KK_DatumLesen(local!s)), "kein gültiges Datum (TT.MM.JJJJ)", {}), {}),
+      if(
+        local!istZahl,
+        if(
+          isnull(local!zahl),
+          "keine gültige Zahl",
+          {
+            if(isnull(ri!feld.minWert), {}, if(local!zahl < ri!feld.minWert, "unter Mindestwert " & ri!feld.minWert, {})),
+            if(isnull(ri!feld.maxWert), {}, if(local!zahl > ri!feld.maxWert, "über Höchstwert " & ri!feld.maxWert, {}))
+          }
+        ),
+        {}
+      ),
+      if(local!typ = "IBAN", if(rule!KK_IbanGueltig(local!s), {}, "IBAN-Prüfziffer ungültig"), {}),
+      if(local!typ = "JANEIN", if(lower(local!s) = "ja", {}, "Unterschrift fehlt"), {})
+    })
+  ),
+  local!status: if(
+    count(local!fehler) > 0,
+    "ABWEICHUNG",
+    if(local!s = "", "NICHT_ANWENDBAR", "ERFUELLT")
+  ),
+  a!map(
+    ebene: 1,
+    bezugCode: ri!feld.code,
+    pruefung: ri!feld.label,
+    werte: local!s,
+    status: local!status,
+    grund: if(count(local!fehler) > 0, joinarray(local!fehler, " | "), ""),
+    rang: rule!KK_Rang(local!status)
+  )
+)

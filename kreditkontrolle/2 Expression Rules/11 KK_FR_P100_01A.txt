@@ -1,0 +1,11 @@
+/* PRF-100-01 Bewilligungsvermerk mit Bewilliger und Datum. ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!b: rule!KK_WertVon(ri!daten, "DOK-0013"),
+  local!d: rule!KK_WertVon(ri!daten, "DOK-0014"),
+  local!werte: "Bewilliger " & local!b & " | Datum " & local!d,
+  if(
+    and(local!b <> "", local!d <> ""),
+    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
+    a!map(status: "ABWEICHUNG", grund: if(local!b = "", "Bewilliger fehlt im Bewilligungsvermerk", "Bewilligungsdatum fehlt im Bewilligungsvermerk"), werte: local!werte)
+  )
+)

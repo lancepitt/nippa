@@ -1,0 +1,138 @@
+/* Alle drei Ebenen. ri!daten (Map: codes, werte, sicherheiten, herkuenfte; Listen gleicher Länge)
+   -> Liste von Ergebnis-Maps (ebene, bezugCode, pruefung, werte, status, grund, rang) */
+a!localVariables(
+  local!felder: a!queryRecordType(
+    recordType: recordType!KK_Feld,
+    fields: {
+      recordType!KK_Feld.fields.feldId,
+      recordType!KK_Feld.fields.code,
+      recordType!KK_Feld.fields.label,
+      recordType!KK_Feld.fields.typ,
+      recordType!KK_Feld.fields.pflicht,
+      recordType!KK_Feld.fields.minWert,
+      recordType!KK_Feld.fields.maxWert,
+      recordType!KK_Feld.fields.dokumenttypId,
+      recordType!KK_Feld.fields.reihenfolge,
+      recordType!KK_Feld.relationships.kkDokumenttyp.fields.name
+    },
+    filters: a!queryFilter(field: recordType!KK_Feld.fields.aktiv, operator: "=", value: true),
+    pagingInfo: a!pagingInfo(
+      startIndex: 1,
+      batchSize: 1000,
+      sort: {
+        a!sortInfo(field: recordType!KK_Feld.fields.dokumenttypId, ascending: true),
+        a!sortInfo(field: recordType!KK_Feld.fields.reihenfolge, ascending: true)
+      }
+    )
+  ).data,
+  local!fm: a!forEach(
+    local!felder,
+    a!map(
+      feldId: fv!item[recordType!KK_Feld.fields.feldId],
+      code: fv!item[recordType!KK_Feld.fields.code],
+      label: fv!item[recordType!KK_Feld.fields.label],
+      typ: fv!item[recordType!KK_Feld.fields.typ],
+      pflicht: fv!item[recordType!KK_Feld.fields.pflicht],
+      minWert: fv!item[recordType!KK_Feld.fields.minWert],
+      maxWert: fv!item[recordType!KK_Feld.fields.maxWert],
+      dokument: fv!item[recordType!KK_Feld.relationships.kkDokumenttyp.fields.name]
+    )
+  ),
+  local!codes: touniformstring(ri!daten.codes),
+  local!e1: a!forEach(
+    local!fm,
+    a!localVariables(
+      local!i: wherecontains(tostring(fv!item.code), local!codes),
+      local!j: if(count(local!i) = 0, 0, local!i[1]),
+      rule!KK_FeldPruefen(
+        feld: fv!item,
+        eingabe: a!map(
+          wert: if(local!j = 0, "", index(ri!daten.werte, local!j, "")),
+          lesesicherheit: if(local!j = 0, null, index(ri!daten.sicherheiten, local!j, null)),
+          herkunft: if(local!j = 0, "", index(ri!daten.herkuenfte, local!j, ""))
+        )
+      )
+    )
+  ),
+  local!abgl: a!queryRecordType(
+    recordType: recordType!KK_Abgleich,
+    fields: {
+      recordType!KK_Abgleich.fields.abgleichId,
+      recordType!KK_Abgleich.fields.code,
+      recordType!KK_Abgleich.fields.merkmal,
+      recordType!KK_Abgleich.fields.vergleichsart,
+      recordType!KK_Abgleich.fields.toleranz,
+      recordType!KK_Abgleich.fields.reihenfolge
+    },
+    filters: a!queryFilter(field: recordType!KK_Abgleich.fields.aktiv, operator: "=", value: true),
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000, sort: a!sortInfo(field: recordType!KK_Abgleich.fields.reihenfolge, ascending: true))
+  ).data,
+  local!af: a!queryRecordType(
+    recordType: recordType!KK_AbgleichFeld,
+    fields: {
+      recordType!KK_AbgleichFeld.fields.abgleichFeldId,
+      recordType!KK_AbgleichFeld.fields.abgleichId,
+      recordType!KK_AbgleichFeld.fields.feldId,
+      recordType!KK_AbgleichFeld.fields.reihenfolge
+    },
+    pagingInfo: a!pagingInfo(
+      startIndex: 1,
+      batchSize: 5000,
+      sort: {
+        a!sortInfo(field: recordType!KK_AbgleichFeld.fields.abgleichId, ascending: true),
+        a!sortInfo(field: recordType!KK_AbgleichFeld.fields.reihenfolge, ascending: true)
+      }
+    )
+  ).data,
+  local!afAbgl: tointeger(a!forEach(local!af, fv!item[recordType!KK_AbgleichFeld.fields.abgleichId])),
+  local!afFeld: tointeger(a!forEach(local!af, fv!item[recordType!KK_AbgleichFeld.fields.feldId])),
+  local!fmIds: tointeger(a!forEach(local!fm, fv!item.feldId)),
+  local!e2: a!forEach(
+    local!abgl,
+    a!localVariables(
+      local!fids: index(local!afFeld, wherecontains(tointeger(fv!item[recordType!KK_Abgleich.fields.abgleichId]), local!afAbgl), {}),
+      local!idx: reject(
+        fn!isnull,
+        a!forEach(
+          local!fids,
+          a!localVariables(local!p: wherecontains(fv!item, local!fmIds), if(count(local!p) = 0, null, local!p[1]))
+        )
+      ),
+      local!sel: a!forEach(local!idx, local!fm[fv!item]),
+      rule!KK_AbgleichPruefen(
+        abgleich: a!map(
+          code: fv!item[recordType!KK_Abgleich.fields.code],
+          merkmal: fv!item[recordType!KK_Abgleich.fields.merkmal],
+          vergleichsart: fv!item[recordType!KK_Abgleich.fields.vergleichsart],
+          toleranz: fv!item[recordType!KK_Abgleich.fields.toleranz]
+        ),
+        felder: local!sel,
+        werte: a!forEach(local!sel, rule!KK_WertVon(ri!daten, fv!item.code))
+      )
+    )
+  ),
+  local!regeln: a!queryRecordType(
+    recordType: recordType!KK_FachRegel,
+    fields: {
+      recordType!KK_FachRegel.fields.fachRegelId,
+      recordType!KK_FachRegel.fields.code,
+      recordType!KK_FachRegel.fields.bezeichnung,
+      recordType!KK_FachRegel.fields.parameter,
+      recordType!KK_FachRegel.fields.reihenfolge
+    },
+    filters: a!queryFilter(field: recordType!KK_FachRegel.fields.aktiv, operator: "=", value: true),
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000, sort: a!sortInfo(field: recordType!KK_FachRegel.fields.reihenfolge, ascending: true))
+  ).data,
+  local!e3: a!forEach(
+    local!regeln,
+    rule!KK_FachlichPruefen(
+      regel: a!map(
+        code: fv!item[recordType!KK_FachRegel.fields.code],
+        bezeichnung: fv!item[recordType!KK_FachRegel.fields.bezeichnung],
+        parameter: fv!item[recordType!KK_FachRegel.fields.parameter]
+      ),
+      daten: ri!daten
+    )
+  ),
+  a!flatten({local!e1, local!e2, local!e3})
+)

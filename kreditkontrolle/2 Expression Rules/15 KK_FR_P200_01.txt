@@ -1,0 +1,16 @@
+/* PRF-200-01 Jira-Ticket ab Gesamtobligo nach Finanzierung >= Parameter (350000). ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!t: rule!KK_WertVon(ri!daten, "DOK-0002"),
+  local!o: rule!KK_ZahlLesen(local!t),
+  local!g: a!defaultValue(rule!KK_ZahlLesen(ri!daten.parameter), 350000),
+  local!werte: "Gesamtobligo nach Finanzierung " & local!t & " | Schwelle " & rule!KK_Betrag(local!g),
+  if(
+    isnull(local!o),
+    a!map(status: "NICHT_ANWENDBAR", grund: "Gesamtobligo nach Finanzierung fehlt", werte: local!werte),
+    if(
+      local!o < local!g,
+      a!map(status: "NICHT_ANWENDBAR", grund: "Unter der Schwelle, kein Jira-Ticket nötig", werte: local!werte),
+      a!map(status: "ABWEICHUNG", grund: "Ab " & rule!KK_Betrag(local!g) & " muss ein Jira-Ticket vorliegen, nicht nachgewiesen", werte: local!werte)
+    )
+  )
+)

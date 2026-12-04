@@ -1,0 +1,2 @@
+/* ri!rest (Integer), ri!n (Integer): ein Schritt der IBAN-Prüfsumme */
+mod(ri!rest * if(ri!n >= 10, 100, 10) + ri!n, 97)
