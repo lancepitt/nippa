@@ -2,7 +2,7 @@ Test Cases zum Kopieren: Expression Rules der Kreditkontrolle (Pilot)
 
 So geht es: Rule öffnen, unten bei Test Inputs je Input den Wert aus der Zeile darunter kopieren
 (ganze Zeile, genau so, mit Anführungszeichen), TEST RULE klicken, Ergebnis mit „Erwartet“ vergleichen.
-Wer einen Test Case speichern will: Create Test Case, und bei Assertion die Zeile unter „Assertion“ einfügen.
+Test Case speichern: Create Test Case, Name wie hinter „Test N:“, bei Assertion „Assertion expression evaluates to true“ wählen und die Zeile unter „Assertion“ ins Feld Expression einfügen.
 Alle Werte sind erfunden. Rules 19 bis 23 brauchen erst Record Types bzw. Integrations.
 
 
@@ -15,14 +15,14 @@ KK_ZahlLesen
 "€ 250.000,00"
 Erwartet: 250000
 Assertion:
-fv!output = 250000
+test!output = 250000
 
 --- Test 2: Kein Zahlenwert
 [text]
 "unbekannt"
 Erwartet: leer (null)
 Assertion:
-isnull(fv!output)
+isnull(test!output)
 
 ======================================================================
 KK_DatumLesen
@@ -33,14 +33,14 @@ KK_DatumLesen
 "18.11.2026"
 Erwartet: 18.11.2026 (Datum)
 Assertion:
-fv!output = date(2026, 11, 18)
+test!output = date(2026, 11, 18)
 
 --- Test 4: Ungültiges Datum
 [text]
 "31.02.2026"
 Erwartet: leer (null)
 Assertion:
-isnull(fv!output)
+isnull(test!output)
 
 ======================================================================
 KK_Mod97Schritt
@@ -53,7 +53,7 @@ KK_Mod97Schritt
 5
 Erwartet: 15
 Assertion:
-fv!output = 15
+test!output = 15
 
 ======================================================================
 KK_IbanGueltig
@@ -64,14 +64,14 @@ KK_IbanGueltig
 "AT61 1904 3002 3457 3201"
 Erwartet: true
 Assertion:
-fv!output = true
+test!output = true
 
 --- Test 7: Falsche Prüfziffer
 [text]
 "AT61 1904 3002 3457 3200"
 Erwartet: false
 Assertion:
-fv!output = false
+test!output = false
 
 ======================================================================
 KK_Vergleichswert
@@ -84,7 +84,7 @@ KK_Vergleichswert
 "at61 1904 3002 3457 3201"
 Erwartet: "AT611904300234573201"
 Assertion:
-fv!output = "AT611904300234573201"
+test!output = "AT611904300234573201"
 
 --- Test 9: Datum wird normiert
 [typ]
@@ -93,7 +93,7 @@ fv!output = "AT611904300234573201"
 "18.11.2026"
 Erwartet: "2026-11-18"
 Assertion:
-fv!output = "2026-11-18"
+test!output = "2026-11-18"
 
 ======================================================================
 KK_Betrag
@@ -104,7 +104,7 @@ KK_Betrag
 1218.3
 Erwartet: "€ 1.218,30"
 Assertion:
-fv!output = "€ 1.218,30"
+test!output = "€ 1.218,30"
 
 ======================================================================
 KK_Rang
@@ -115,7 +115,7 @@ KK_Rang
 "ABWEICHUNG"
 Erwartet: 1
 Assertion:
-fv!output = 1
+test!output = 1
 
 ======================================================================
 KK_WertVon
@@ -128,7 +128,7 @@ a!map(codes: {"DOK-0001", "DOK-0002"}, werte: {"€ 0,00", "€ 285.000,00"})
 "DOK-0002"
 Erwartet: "€ 285.000,00"
 Assertion:
-fv!output = "€ 285.000,00"
+test!output = "€ 285.000,00"
 
 ======================================================================
 KK_FeldPruefen
@@ -141,7 +141,7 @@ a!map(code: "DOK-0012", label: "Kredit-IBAN", typ: "IBAN", pflicht: true)
 a!map(wert: "AT61 1904 3002 3457 3201")
 Erwartet: status ERFUELLT
 Assertion:
-fv!output.status = "ERFUELLT"
+test!output.status = "ERFUELLT"
 
 --- Test 14: IBAN mit falscher Prüfziffer
 [feld]
@@ -150,7 +150,7 @@ a!map(code: "DOK-0012", label: "Kredit-IBAN", typ: "IBAN", pflicht: true)
 a!map(wert: "AT61 1904 3002 3457 3200")
 Erwartet: status ABWEICHUNG
 Assertion:
-fv!output.status = "ABWEICHUNG"
+test!output.status = "ABWEICHUNG"
 
 --- Test 15: Pflichtfeld leer
 [feld]
@@ -159,7 +159,7 @@ a!map(code: "DOK-0015", label: "Name", typ: "TEXT", pflicht: true)
 a!map(wert: "")
 Erwartet: status ABWEICHUNG
 Assertion:
-fv!output.status = "ABWEICHUNG"
+test!output.status = "ABWEICHUNG"
 
 ======================================================================
 KK_AbgleichPruefen
@@ -174,7 +174,7 @@ a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0)
 {"€ 280.000,00", "€ 280.000,00"}
 Erwartet: status ERFUELLT
 Assertion:
-fv!output.status = "ERFUELLT"
+test!output.status = "ERFUELLT"
 
 --- Test 17: Kreditbetrag verschieden
 [abgleich]
@@ -185,7 +185,7 @@ a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0)
 {"€ 280.000,00", "€ 290.000,00"}
 Erwartet: status ABWEICHUNG
 Assertion:
-fv!output.status = "ABWEICHUNG"
+test!output.status = "ABWEICHUNG"
 
 ======================================================================
 KK_FR_P100_01A
@@ -196,7 +196,7 @@ KK_FR_P100_01A
 a!map(codes: {"DOK-0013", "DOK-0014"}, werte: {"Max Muster", "18.11.2026"}, parameter: "")
 Erwartet: status ERFUELLT
 Assertion:
-fv!output.status = "ERFUELLT"
+test!output.status = "ERFUELLT"
 
 ======================================================================
 KK_FR_P100_01B
@@ -207,14 +207,14 @@ KK_FR_P100_01B
 a!map(codes: {"DOK-0014"}, werte: {text(today() - 30, "dd.mm.yyyy")}, parameter: "365")
 Erwartet: status ERFUELLT
 Assertion:
-fv!output.status = "ERFUELLT"
+test!output.status = "ERFUELLT"
 
 --- Test 20: Bewilligung zu alt
 [daten]
 a!map(codes: {"DOK-0014"}, werte: {text(today() - 400, "dd.mm.yyyy")}, parameter: "365")
 Erwartet: status ABWEICHUNG
 Assertion:
-fv!output.status = "ABWEICHUNG"
+test!output.status = "ABWEICHUNG"
 
 ======================================================================
 KK_FR_P100_03
@@ -225,7 +225,7 @@ KK_FR_P100_03
 a!map(codes: {"DOK-0001", "DOK-0002"}, werte: {"€ 0,00", ""}, parameter: "")
 Erwartet: status ABWEICHUNG
 Assertion:
-fv!output.status = "ABWEICHUNG"
+test!output.status = "ABWEICHUNG"
 
 ======================================================================
 KK_FR_P200_05
@@ -236,7 +236,7 @@ KK_FR_P200_05
 a!map(codes: {"DOK-0190"}, werte: {"Verwendungszweck: ..."}, parameter: "")
 Erwartet: status ABWEICHUNG
 Assertion:
-fv!output.status = "ABWEICHUNG"
+test!output.status = "ABWEICHUNG"
 
 ======================================================================
 KK_FR_P500_04A
@@ -247,14 +247,14 @@ KK_FR_P500_04A
 a!map(codes: {"DOK-0184", "DOK-0193"}, werte: {"Nachweis Gebäudeversicherung vor Auszahlung", "Vor Auszahlung ist der Nachweis einer Gebäudeversicherung zu erbringen."}, parameter: "")
 Erwartet: status ERFUELLT
 Assertion:
-fv!output.status = "ERFUELLT"
+test!output.status = "ERFUELLT"
 
 --- Test 24: Andere Auflage im Vertrag
 [daten]
 a!map(codes: {"DOK-0184", "DOK-0193"}, werte: {"Nachweis Gebäudeversicherung vor Auszahlung", "Die Auszahlung erfolgt nach Eintragung des Pfandrechts."}, parameter: "")
 Erwartet: status ABWEICHUNG
 Assertion:
-fv!output.status = "ABWEICHUNG"
+test!output.status = "ABWEICHUNG"
 
 ======================================================================
 KK_FR_P500_06A
@@ -265,7 +265,7 @@ KK_FR_P500_06A
 a!map(codes: {"DOK-0073", "DOK-0074"}, werte: {"Linz", ""}, parameter: "")
 Erwartet: status ABWEICHUNG
 Assertion:
-fv!output.status = "ABWEICHUNG"
+test!output.status = "ABWEICHUNG"
 
 ======================================================================
 KK_FR_P500_06B
@@ -276,14 +276,14 @@ KK_FR_P500_06B
 a!map(codes: {"DOK-0188"}, werte: {"Ja"}, parameter: "")
 Erwartet: status ERFUELLT
 Assertion:
-fv!output.status = "ERFUELLT"
+test!output.status = "ERFUELLT"
 
 --- Test 27: Nicht alle mit Geburtsdatum
 [daten]
 a!map(codes: {"DOK-0188"}, werte: {"Nein"}, parameter: "")
 Erwartet: status ABWEICHUNG
 Assertion:
-fv!output.status = "ABWEICHUNG"
+test!output.status = "ABWEICHUNG"
 
 ======================================================================
 KK_FachlichPruefen
@@ -296,4 +296,4 @@ a!map(code: "P500_06A", bezeichnung: "PRF-500-06 Vertragsort und Vertragsdatum e
 a!map(codes: {"DOK-0073", "DOK-0074"}, werte: {"Linz", ""})
 Erwartet: ebene 3, status ABWEICHUNG, bezugCode P500_06A
 Assertion:
-and(fv!output.ebene = 3, fv!output.status = "ABWEICHUNG", fv!output.bezugCode = "P500_06A")
+and(test!output.ebene = 3, test!output.status = "ABWEICHUNG", test!output.bezugCode = "P500_06A")
