@@ -123,9 +123,7 @@ KK_WertVon
 
 --- Test 12: Wert über Code
 [daten]
-a!map(codes: {"DOK-0001", "DOK-0002"}
-[werte]
-{"€ 0,00", "€ 285.000,00"})
+a!map(codes: {"DOK-0001", "DOK-0002"}, werte: {"€ 0,00", "€ 285.000,00"})
 [code]
 "DOK-0002"
 Erwartet: "€ 285.000,00"
@@ -138,13 +136,7 @@ KK_FeldPruefen
 
 --- Test 13: IBAN gültig
 [feld]
-a!map(code: "DOK-0012"
-[label]
-"Kredit-IBAN"
-[typ]
-"IBAN"
-[pflicht]
-true)
+a!map(code: "DOK-0012", label: "Kredit-IBAN", typ: "IBAN", pflicht: true)
 [eingabe]
 a!map(wert: "AT61 1904 3002 3457 3201")
 Erwartet: status ERFUELLT
@@ -153,13 +145,7 @@ fv!output.status = "ERFUELLT"
 
 --- Test 14: IBAN mit falscher Prüfziffer
 [feld]
-a!map(code: "DOK-0012"
-[label]
-"Kredit-IBAN"
-[typ]
-"IBAN"
-[pflicht]
-true)
+a!map(code: "DOK-0012", label: "Kredit-IBAN", typ: "IBAN", pflicht: true)
 [eingabe]
 a!map(wert: "AT61 1904 3002 3457 3200")
 Erwartet: status ABWEICHUNG
@@ -168,13 +154,7 @@ fv!output.status = "ABWEICHUNG"
 
 --- Test 15: Pflichtfeld leer
 [feld]
-a!map(code: "DOK-0015"
-[label]
-"Name"
-[typ]
-"TEXT"
-[pflicht]
-true)
+a!map(code: "DOK-0015", label: "Name", typ: "TEXT", pflicht: true)
 [eingabe]
 a!map(wert: "")
 Erwartet: status ABWEICHUNG
