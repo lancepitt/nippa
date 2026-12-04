@@ -5,9 +5,9 @@ Gehört zur Bauanleitung „Bauanleitung Pilot Kreditkontrolle“. Den Code imme
 | Ordner | Inhalt | Kapitel |
 |---|---|---|
 | `1 Einrichtung` | Interface KK_Einrichtung, spielt die Stammdaten per Knopfdruck ein | 4 |
-| `2 Expression Rules` | 26 Rules, nummeriert in Bau-Reihenfolge | 5 und 6 |
+| `2 Expression Rules` | 23 Rules, nummeriert in Bau-Reihenfolge | 5 und 6 |
 | `3 Interface` | Interface KK_Kreditkontrolle | 7 |
-| `expression_rules.csv` | Alle 26 Rules mit Beschreibung, Rule Inputs in Reihenfolge, Code-Datei und Voraussetzung, zum Anlegen in einem Rutsch | 5 und 6 |
+| `expression_rules.csv` | Alle 23 Rules mit Beschreibung, Rule Inputs in Reihenfolge, Code-Datei und Voraussetzung, zum Anlegen in einem Rutsch | 5 und 6 |
 | `4 Alternative SQL` | Tabellen und Stammdaten als SQL, nur mit Datenbankzugriff | Anhang D |
 
 Nur Struktur (Feldcodes, Bezeichnungen, Regeltexte), keine Kundendaten.

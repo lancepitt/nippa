@@ -1,5 +1,5 @@
 /* KK_Einrichtung: legt die Stammdaten der Kreditkontrolle einmalig an (erzeugt aus rlb_felder.py, nur Struktur, keine Kundendaten).
-   3 Dokumenttypen mit 103 Feldern, 10 fachliche Regeln, 11 Abgleiche mit 24 Feldzuordnungen.
+   3 Dokumenttypen mit 103 Feldern, 7 fachliche Regeln, 11 Abgleiche mit 24 Feldzuordnungen.
    Die Schritte der Reihe nach klicken. Jeder Schritt geht nur, solange sein Record Type leer ist. Danach wird das Interface nicht mehr gebraucht. */
 a!localVariables(
   local!lauf: 0,
@@ -90,7 +90,7 @@ a!localVariables(
     a!map(dok: "AKV", code: "DOK-0191", abschnitt: "Rechtliches", label: "KSchG-Passus (§ 25a)", typ: "TEXT", pflicht: false, reihenfolge: 78),
     a!map(dok: "AKV", code: "DOK-0193", abschnitt: "Rechtliches", label: "Auflagen (Passus laut Kreditantrag)", typ: "TEXT", pflicht: false, reihenfolge: 79),
     a!map(dok: "AKV", code: "DOK-0190", abschnitt: "Vertragstext", label: "Offene Platzhalter-Punkte", typ: "TEXT", pflicht: false, reihenfolge: 80),
-    a!map(dok: "AKV", code: "DOK-0188", abschnitt: "Unterschrift", label: "Vertragsparteien und Sicherheitengeber mit Geburtsdatum", typ: "TEXT", pflicht: true, reihenfolge: 81),
+    a!map(dok: "AKV", code: "DOK-0188", abschnitt: "Unterschrift", label: "Alle Vertragsparteien und Sicherheitengeber am Unterschriftenblock mit Geburtsdatum angegeben (Ja oder Nein)", typ: "TEXT", pflicht: true, reihenfolge: 81),
     a!map(dok: "AKV", code: "DOK-0189", abschnitt: "Unterschrift", label: "Richtigkeit der Unterschrift geprüft (Bestätigt vom)", typ: "TEXT", pflicht: true, reihenfolge: 82),
     a!map(dok: "SMS", code: "SMS-0001", abschnitt: "Vertragsdaten", label: "Vertragskategorie", typ: "TEXT", pflicht: true, reihenfolge: 83),
     a!map(dok: "SMS", code: "SMS-0002", abschnitt: "Vertragsdaten", label: "Vertragsart", typ: "TEXT", pflicht: true, reihenfolge: 84),
@@ -118,13 +118,10 @@ a!localVariables(
     a!map(code: "P100_01A", bezeichnung: "PRF-100-01 Bewilligungsvermerk mit Bewilliger und Datum", beschreibung: "Bewilliger (DOK-0013) und Bewilligungsdatum (DOK-0014) im Finanzierungsantrag nicht leer.", parameter: null, reihenfolge: 1),
     a!map(code: "P100_01B", bezeichnung: "PRF-100-01 Bewilligung nicht älter als 365 Tage", beschreibung: "Bewilligungsdatum (DOK-0014) zwischen heute minus 365 Tage und heute. Zu klären: Feldliste nennt 356 Tage.", parameter: "365", reihenfolge: 2),
     a!map(code: "P100_03", bezeichnung: "PRF-100-03 Obligo vor und nach Finanzierung ausgewiesen", beschreibung: "Gesamtobligo vor (DOK-0001) und nach Finanzierung (DOK-0002) befüllt.", parameter: null, reihenfolge: 3),
-    a!map(code: "P100_07", bezeichnung: "PRF-100-07 VERA-H-Daten bei Wohnbau-Neukredit", beschreibung: "Bei Kreditsparte Wohnbau Neukredit (DOK-0025) müssen die VERA-H-Daten (DOK-0182) am Antrag stehen.", parameter: null, reihenfolge: 4),
-    a!map(code: "P200_01", bezeichnung: "PRF-200-01 Jira-Ticket ab Gesamtobligo 350.000", beschreibung: "Ab Gesamtobligo nach Finanzierung (DOK-0002) von EUR 350.000 muss ein Jira-Ticket vorliegen.", parameter: "350000", reihenfolge: 5),
-    a!map(code: "P200_05", bezeichnung: "PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte", beschreibung: "Im Kreditvertrag (DOK-0190) dürfen keine Platzhalter-Punkte stehen (fehlender Wert in SMART Desktop).", parameter: null, reihenfolge: 6),
-    a!map(code: "P500_04A", bezeichnung: "PRF-500-04 Auflagen aus dem Antrag stehen im Kreditvertrag", beschreibung: "Auflagen aus dem Finanzierungsantrag (DOK-0184) müssen im Kreditvertrag (DOK-0193) enthalten sein.", parameter: null, reihenfolge: 7),
-    a!map(code: "P500_04B", bezeichnung: "PRF-500-04 KSchG-Passus bei Ehegatten oder eingetragenen Partnern", beschreibung: "Sind Kreditnehmer Ehegatten oder eingetragene Partner, muss der KSchG-Passus (DOK-0191) im Kreditvertrag stehen. Demo: Familienstand aus DOK-0021 statt SB-0306.", parameter: null, reihenfolge: 8),
-    a!map(code: "P500_06A", bezeichnung: "PRF-500-06 Vertragsort und Vertragsdatum eingetragen", beschreibung: "Vertragsort (DOK-0073) und Vertragsdatum (DOK-0074) im Kreditvertrag befüllt.", parameter: null, reihenfolge: 9),
-    a!map(code: "P500_06B", bezeichnung: "PRF-500-06 Vertragsparteien mit Geburtsdatum am Unterschriftenblock", beschreibung: "Alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock (DOK-0188).", parameter: null, reihenfolge: 10)
+    a!map(code: "P200_05", bezeichnung: "PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte", beschreibung: "Im Kreditvertrag (DOK-0190) dürfen keine Platzhalter-Punkte stehen (fehlender Wert in SMART Desktop).", parameter: null, reihenfolge: 4),
+    a!map(code: "P500_04A", bezeichnung: "PRF-500-04 Auflagen aus dem Antrag stehen im Kreditvertrag", beschreibung: "Auflagen aus dem Finanzierungsantrag (DOK-0184) müssen im Kreditvertrag (DOK-0193) enthalten sein. Vergleich über die Wörter der Auflage, ab 80 Prozent Übereinstimmung erfüllt.", parameter: null, reihenfolge: 5),
+    a!map(code: "P500_06A", bezeichnung: "PRF-500-06 Vertragsort und Vertragsdatum eingetragen", beschreibung: "Vertragsort (DOK-0073) und Vertragsdatum (DOK-0074) im Kreditvertrag befüllt.", parameter: null, reihenfolge: 6),
+    a!map(code: "P500_06B", bezeichnung: "PRF-500-06 Vertragsparteien mit Geburtsdatum am Unterschriftenblock", beschreibung: "Alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock (DOK-0188, Ja oder Nein laut Auslesen).", parameter: null, reihenfolge: 7)
   },
   local!abgl: {
     a!map(code: "B01", merkmal: "Kreditnehmer", vergleichsart: "TEXT", toleranz: null, reihenfolge: 1, felder: {"DOK-0015", "DOK-0051"}),
@@ -191,7 +188,7 @@ a!localVariables(
     {
       a!map(name: "Dokumenttypen", ist: local!nDok, soll: 3),
       a!map(name: "Felder", ist: count(local!feldListe), soll: 103),
-      a!map(name: "Fachliche Regeln", ist: local!nRegel, soll: 10),
+      a!map(name: "Fachliche Regeln", ist: local!nRegel, soll: 7),
       a!map(name: "Abgleiche", ist: local!nAbgl, soll: 11),
       a!map(name: "Feldzuordnungen der Abgleiche", ist: local!nZuord, soll: 24)
     },

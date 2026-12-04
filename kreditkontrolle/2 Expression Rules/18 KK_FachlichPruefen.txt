@@ -7,11 +7,8 @@ a!localVariables(
     equals: "P100_01A", then: rule!KK_FR_P100_01A(daten: local!d),
     equals: "P100_01B", then: rule!KK_FR_P100_01B(daten: local!d),
     equals: "P100_03", then: rule!KK_FR_P100_03(daten: local!d),
-    equals: "P100_07", then: rule!KK_FR_P100_07(daten: local!d),
-    equals: "P200_01", then: rule!KK_FR_P200_01(daten: local!d),
     equals: "P200_05", then: rule!KK_FR_P200_05(daten: local!d),
     equals: "P500_04A", then: rule!KK_FR_P500_04A(daten: local!d),
-    equals: "P500_04B", then: rule!KK_FR_P500_04B(daten: local!d),
     equals: "P500_06A", then: rule!KK_FR_P500_06A(daten: local!d),
     equals: "P500_06B", then: rule!KK_FR_P500_06B(daten: local!d),
     default: a!map(status: "NICHT_ANWENDBAR", grund: "Keine Expression Rule für " & ri!regel.code, werte: "")
