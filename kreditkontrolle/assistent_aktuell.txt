@@ -1,5 +1,5 @@
 Aktueller Auftrag an den Appian-Assistenten
-Stand: 2026-12-07 | Thema: Auslesen mit AI Skill, Schritt 3 von 6
+Stand: 2026-12-07 | Thema: Auslesen mit AI Skill, Schritt 4 von 6
 Interface OKKP_Kreditkontrolle ist fertig (Teile 1 bis 10). Alle Schritte stehen in assistent_ai_skill.txt.
 „(von Hand)“ = selbst im Designer, „(Assistent)“ = Auftrag an den Assistenten.
 
@@ -17,58 +17,26 @@ Schritte 1, 4, 5 von Hand im Designer, Schritte 2, 3, 6 als Auftrag an den Assis
 Reihenfolge einhalten, nach jedem Schritt speichern.
 
 ======================================================================
-Schritt 3 (Assistent): Expression Rule OKKP_AntwortenAuswerten
+Schritt 4 (von Hand): Prozessmodell OKKP_PM_Auslesen
 ======================================================================
-Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ die Expression Rule OKKP_AntwortenAuswerten im Ordner „OKKP Rules & Constants“ an.
-Beschreibung: Setzt die JSON-Antworten des AI Skills in Werte je Feld um (werte, sicherheiten, herkuenfte, fehler).
-Rule Inputs in genau dieser Reihenfolge:
-1. felder | Typ Map mit Häkchen Array (Liste)
-2. dokumente | Typ Map mit Häkchen Array (Liste)
-3. dateien | Typ Number (Integer) mit Häkchen Array (Liste)
-4. antworten | Typ Text mit Häkchen Array (Liste)
-5. fehler | Typ Text mit Häkchen Array (Liste)
-Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
-ANFANG CODE
-/* Antworten des AI Skills (aus dem Prozessmodell OKKP_PM_Auslesen) in Werte je Feld umsetzen.
-   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp, 0 = keins),
-   ri!antworten, ri!fehler (Text-Listen, je hochgeladenem Dokument in dessen Reihenfolge)
-   -> a!map(werte, sicherheiten, herkuenfte, fehler), Listen in der Reihenfolge von ri!felder. */
-a!localVariables(
-  local!pos: where(a!forEach(ri!dateien, tointeger(fv!item) <> 0)),
-  local!je: a!forEach(
-    local!pos,
-    a!localVariables(
-      local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
-      local!text: tostring(index(ri!antworten, fv!index, "")),
-      local!f: tostring(index(ri!fehler, fv!index, "")),
-      local!json: trim(substitute(substitute(local!text, "```json", ""), "```", "")),
-      local!ok: and(local!json <> "", left(local!json, 1) = "{"),
-      local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
-      a!map(
-        codes: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "code", "")))),
-        werte: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "wert", "")))),
-        sicherheiten: a!forEach(local!felder, todecimal(index(fv!item, "sicherheit", null))),
-        fehler: if(
-          local!f <> "",
-          local!name & ": " & local!f,
-          if(local!ok, "", local!name & ": Antwort des AI Skills nicht lesbar")
-        )
-      )
-    )
-  ),
-  local!codes: touniformstring(a!flatten(a!forEach(local!je, fv!item.codes))),
-  local!werte: touniformstring(a!flatten(a!forEach(local!je, fv!item.werte))),
-  local!sich: todecimal(a!flatten(a!forEach(local!je, fv!item.sicherheiten))),
-  local!idx: a!forEach(
-    ri!felder,
-    a!localVariables(local!i: wherecontains(tostring(fv!item.code), local!codes), if(count(local!i) = 0, 0, local!i[1]))
-  ),
-  a!map(
-    werte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "", index(local!werte, fv!item, "")))),
-    sicherheiten: a!forEach(local!idx, if(fv!item = 0, null, index(local!sich, fv!item, null))),
-    herkuenfte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "Erfasst", "Ausgelesen"))),
-    fehler: joinarray(reject(fn!isnull, a!forEach(local!je, if(fv!item.fehler = "", null, fv!item.fehler))), " | ")
-  )
-)
-ENDE CODE
+1. New > Process Model, Name OKKP_PM_Auslesen, Ordner „OKKP Process Models“.
+2. Process Variables (Data Management > Process Variables):
+   - dokumente | Document | Multiple | Parameter
+   - prompts   | Text     | Multiple | Parameter
+   - antworten | Text     | Multiple
+   - fehler    | Text     | Multiple
+3. Knoten aus der Palette „AI Skills“ > „Execute Generative AI Skill“ zwischen Start und Ende ziehen, Name „Auslesen“.
+   - Setup: AI Skill = OKKP_SKILL_Auslesen, Execution Mode = Standard.
+   - Data > Inputs: Input Document = pv!dokumente[tp!instanceindex]
+                    Runtime Prompt = pv!prompts[tp!instanceindex]
+   - Data > Outputs: Response      -> Expression: a!update(pv!antworten, tp!instanceindex, tostring(ac!Response)), Ziel pv!antworten
+                     Error Message -> Expression: a!update(pv!fehler, tp!instanceindex, tostring(ac!ErrorMessage)), Ziel pv!fehler
+     (Heißen die Ausgaben bei euch anders, die Namen aus der Liste nehmen.)
+   - Other: „Automatically run multiple instances of this node“, Anzahl über pv!dokumente, „Run instances sequentially“.
+4. Nach „Auslesen“ einen zweiten Knoten: Palette „Document Management“ > „Delete Document“, Name „Dokumente löschen“.
+   - Data > Inputs: Document = pv!dokumente[tp!instanceindex]
+   - Other: „Automatically run multiple instances of this node“, Anzahl über pv!dokumente, „Run instances sequentially“.
+   Demo: Dokumente werden nach dem Auslesen gelöscht, nichts wird gespeichert.
+   Reihenfolge der Knoten: Start -> Auslesen -> Dokumente löschen -> Ende.
+5. Alle drei Verbindungen: Häkchen „Activity-Chain“ setzen, damit das Interface auf das Ergebnis wartet.
+6. Speichern und veröffentlichen (Save & Publish). Rechte: OKKP Users dürfen starten (Initiator). Zum Löschen brauchen sie im Dokumentordner (cons!OKKP_ORDNER_DOKUMENTE) die Rolle Editor.
