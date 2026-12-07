@@ -303,7 +303,9 @@ a!localVariables(
                             a!save(local!sicherheiten, local!llm.sicherheiten),
                             a!save(local!herkuenfte, local!llm.herkuenfte),
                             a!save(local!fehler, local!llm.fehler),
-                            a!save(local!schritt, if(local!llm.fehler = "", 2, 1))
+                            a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
+                            /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
+                            a!save(local!dateien, a!forEach(local!st.dokumente, 0))
                           },
                           onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
                         ),
@@ -672,34 +674,12 @@ a!localVariables(
                               bewertungen: {},
                               prueflaufId: local!neuId
                             ),
-                            onSuccess: if(
-                              and(a!forEach(local!dateien, fv!item = 0)),
-                              {
-                                a!save(local!offenId, local!neuId),
-                                a!save(local!nurAuff, {true, true, true}),
-                                a!save(local!fehler, ""),
-                                a!save(local!modus, "ansicht")
-                              },
-                              a!writeRecords(
-                                records: a!forEach(
-                                  where(a!forEach(local!dateien, fv!item <> 0)),
-                                  recordType!OKKP_Dokument(
-                                    recordType!OKKP_Dokument.fields.prueflaufId: local!neuId,
-                                    recordType!OKKP_Dokument.fields.dokumenttypId: local!st.dokumente[fv!item].dokumenttypId,
-                                    recordType!OKKP_Dokument.fields.datei: local!dateien[fv!item],
-                                    recordType!OKKP_Dokument.fields.dateiname: document(todocument(local!dateien[fv!item]), "name"),
-                                    recordType!OKKP_Dokument.fields.hochgeladenAm: now()
-                                  )
-                                ),
-                                onSuccess: {
-                                  a!save(local!offenId, local!neuId),
-                                  a!save(local!nurAuff, {true, true, true}),
-                                  a!save(local!fehler, ""),
-                                  a!save(local!modus, "ansicht")
-                                },
-                                onError: a!save(local!fehler, "Prüflauf gespeichert, Dokumente nicht")
-                              )
-                            ),
+                            onSuccess: {
+                              a!save(local!offenId, local!neuId),
+                              a!save(local!nurAuff, {true, true, true}),
+                              a!save(local!fehler, ""),
+                              a!save(local!modus, "ansicht")
+                            },
                             onError: a!save(local!fehler, "Prüflauf und Werte gespeichert, Ergebnisse nicht")
                           ),
                           onError: a!save(local!fehler, "Prüflauf gespeichert, Werte nicht")

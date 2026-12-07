@@ -1,82 +1,92 @@
 Aktueller Auftrag an den Appian-Assistenten
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 6 von 10
+Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 7 von 10
 
-Teile 1 bis 5 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
+Teile 1 bis 6 sind eingebaut (Teil 6 noch nicht? Dann zuerst Teil 6 aus assistent_kreditkontrolle_teile.txt). Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
 
 ======================================================================
-Teil 6: Variablen für gespeicherte Prüfläufe
+Teil 7: Prüfen: Variablen und Schritt 3
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Füge in a!localVariables direkt nach local!neuId (vor a!headerContentLayout) diese lokalen Variablen ein. Sie lesen einen gespeicherten Prüflauf mit Werten und Ergebnissen aus den Record Types OKKP_Prueflauf, OKKP_Wert und OKKP_Ergebnis.
-Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+a) Füge in a!localVariables direkt nach local!ergAlt (vor a!headerContentLayout) diese lokalen Variablen ein. Sie führen die Prüfung über rule!OKKP_PruefeAlle aus und bereiten die Anzeige vor:
 ANFANG CODE
-  local!lauf: if(
-    a!isNullOrEmpty(local!offenId),
-    null,
-    index(
-      a!queryRecordType(
-        recordType: recordType!OKKP_Prueflauf,
-        fields: {recordType!OKKP_Prueflauf.fields.antragsnummer, recordType!OKKP_Prueflauf.fields.kreditnehmer, recordType!OKKP_Prueflauf.fields.status, recordType!OKKP_Prueflauf.fields.abgeschlossenAm, recordType!OKKP_Prueflauf.fields.abgeschlossenVon, recordType!OKKP_Prueflauf.fields.anzahlAbweichungen, recordType!OKKP_Prueflauf.fields.anzahlZuPruefen, recordType!OKKP_Prueflauf.fields.prueflaufId},
-        filters: a!queryFilter(field: recordType!OKKP_Prueflauf.fields.prueflaufId, operator: "=", value: local!offenId),
-        pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1)
-      ).data,
-      1,
-      null
-    )
+  local!daten: a!map(codes: local!fCodes, werte: local!werte, sicherheiten: local!sicherheiten, herkuenfte: local!herkuenfte),
+  local!ergNeu: if(and(local!modus = "neu", local!schritt >= 3), rule!OKKP_PruefeAlle(daten: local!daten), {}),,
+  local!nurLesen: local!modus = "ansicht",
+  local!zeigeErgebnis: or(local!nurLesen, and(local!modus = "neu", local!schritt = 4)),
+  local!erg: if(local!nurLesen, local!ergAlt, local!ergNeu),
+  local!datenAnz: if(local!nurLesen, local!datenAlt, local!daten),
+  local!statusListe: touniformstring(a!forEach(local!erg, fv!item.status)),
+  local!ebListe: tointeger(a!forEach(local!erg, fv!item.ebene)),
+  local!rangListe: tointeger(a!forEach(local!erg, fv!item.rang)),
+  local!bezugListe: touniformstring(a!forEach(local!erg, fv!item.bezugCode)),
+  local!auffIdx: union(
+    wherecontains("ABWEICHUNG", local!statusListe),
+    wherecontains("ZU_PRUEFEN", local!statusListe)
   ),
-  local!werteAlt: if(
-    a!isNullOrEmpty(local!offenId),
-    {},
-    a!queryRecordType(
-      recordType: recordType!OKKP_Wert,
-      fields: {
-        recordType!OKKP_Wert.fields.feldId,
-        recordType!OKKP_Wert.fields.wert,
-        recordType!OKKP_Wert.fields.lesesicherheit,
-        recordType!OKKP_Wert.fields.herkunft
-      },
-      filters: a!queryFilter(field: recordType!OKKP_Wert.fields.prueflaufId, operator: "=", value: local!offenId),
-      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000)
-    ).data
+  local!matrix: if(local!zeigeErgebnis, rule!OKKP_AbgleichMatrix(daten: local!datenAnz), {}),
+  local!antragAnz: if(
+    local!nurLesen,
+    local!lauf[recordType!OKKP_Prueflauf.fields.antragsnummer],
+    if(local!antragsnr = "", rule!OKKP_WertVon(local!daten, "DOK-0019"), local!antragsnr)
   ),
-  local!ergAltRec: if(
-    a!isNullOrEmpty(local!offenId),
-    {},
-    a!queryRecordType(
-      recordType: recordType!OKKP_Ergebnis,
-      fields: {recordType!OKKP_Ergebnis.fields.ergebnisId, recordType!OKKP_Ergebnis.fields.ebene, recordType!OKKP_Ergebnis.fields.bezugCode, recordType!OKKP_Ergebnis.fields.pruefung, recordType!OKKP_Ergebnis.fields.werte, recordType!OKKP_Ergebnis.fields.status, recordType!OKKP_Ergebnis.fields.grund, recordType!OKKP_Ergebnis.fields.rang, recordType!OKKP_Ergebnis.fields.bewertung, recordType!OKKP_Ergebnis.fields.kommentar},
-      filters: a!queryFilter(field: recordType!OKKP_Ergebnis.fields.prueflaufId, operator: "=", value: local!offenId),
-      pagingInfo: a!pagingInfo(
-        startIndex: 1,
-        batchSize: 1000,
-        sort: a!sortInfo(field: recordType!OKKP_Ergebnis.fields.ergebnisId, ascending: true)
-      )
-    ).data
-  ),
-  local!altPos: a!forEach(
-    local!werteAlt,
-    index(wherecontains(tointeger(fv!item[recordType!OKKP_Wert.fields.feldId]), local!fIdListe), 1, 0)
-  ),
-  local!datenAlt: a!map(
-    codes: touniformstring(a!forEach(local!altPos, index(local!fCodes, fv!item, ""))),
-    werte: touniformstring(a!forEach(local!werteAlt, fv!item[recordType!OKKP_Wert.fields.wert])),
-    sicherheiten: a!forEach(local!werteAlt, fv!item[recordType!OKKP_Wert.fields.lesesicherheit]),
-    herkuenfte: touniformstring(a!forEach(local!werteAlt, fv!item[recordType!OKKP_Wert.fields.herkunft]))
-  ),
-  local!ergAlt: a!forEach(
-    local!ergAltRec,
-    a!map(
-      ebene: fv!item[recordType!OKKP_Ergebnis.fields.ebene],
-      bezugCode: fv!item[recordType!OKKP_Ergebnis.fields.bezugCode],
-      pruefung: fv!item[recordType!OKKP_Ergebnis.fields.pruefung],
-      werte: fv!item[recordType!OKKP_Ergebnis.fields.werte],
-      status: fv!item[recordType!OKKP_Ergebnis.fields.status],
-      grund: fv!item[recordType!OKKP_Ergebnis.fields.grund],
-      rang: fv!item[recordType!OKKP_Ergebnis.fields.rang]
-    )
+  local!knAnz: if(
+    local!nurLesen,
+    local!lauf[recordType!OKKP_Prueflauf.fields.kreditnehmer],
+    rule!OKKP_WertVon(local!daten, "DOK-0015")
   ),,
 ENDE CODE
+b) Im Block if(local!modus <> "neu", {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach Schritt 2):
+ANFANG CODE
+/* Schritt 3 */
+if(
+  local!schritt <> 3,
+  {},
+  a!sectionLayout(
+    label: "Prüfen",
+    contents: {
+      a!columnsLayout(
+        columns: a!forEach(
+          {1, 2, 3},
+          a!localVariables(
+            local!eIdx: wherecontains(fv!item, local!ebListe),
+            local!eStatus: touniformstring(index(local!statusListe, local!eIdx, {})),
+            a!columnLayout(
+              contents: a!cardLayout(
+                contents: {
+                  a!richTextDisplayField(
+                    labelPosition: "COLLAPSED",
+                    value: a!richTextItem(text: local!ebenenNamen[fv!item], style: "STRONG")
+                  ),
+                  a!richTextDisplayField(
+                    labelPosition: "COLLAPSED",
+                    value: count(local!eIdx) & " Prüfungen | "
+                      & count(wherecontains("ABWEICHUNG", local!eStatus)) & " Abweichungen"
+                  )
+                },
+                showBorder: true,
+                padding: "STANDARD"
+              )
+            )
+          )
+        )
+      ),
+      a!buttonArrayLayout(
+        buttons: {
+          a!buttonWidget(label: "Zurück", style: "OUTLINE", saveInto: a!save(local!schritt, 2)),
+          a!buttonWidget(
+            label: "Weiter zum Ergebnis",
+            style: "SOLID",
+            saveInto: a!save(local!schritt, 4)
+          )
+        },
+        align: "END"
+      )
+    }
+  )
+)
+ENDE CODE
+Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 
-Danach selbst prüfen: Speichern ohne Fehler, Seite unverändert.
+Danach selbst prüfen: In Schritt 2 auf „Prüfen“: drei Karten Ebene 1, 2, 3 mit Anzahl Prüfungen und Abweichungen (bei leeren Werten viele Abweichungen, das ist richtig).
