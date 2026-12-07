@@ -1,8 +1,8 @@
 /* PRF-100-01 Bewilligung nicht älter als Parameter Tage (365). ri!daten (Map: codes, werte, parameter) */
 a!localVariables(
-  local!t: rule!KK_WertVon(ri!daten, "DOK-0014"),
-  local!d: rule!KK_DatumLesen(local!t),
-  local!n: a!defaultValue(rule!KK_ZahlLesen(ri!daten.parameter), 365),
+  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0014"),
+  local!d: rule!OKKP_DatumLesen(local!t),
+  local!n: a!defaultValue(rule!OKKP_ZahlLesen(ri!daten.parameter), 365),
   local!werte: "Bewilligungsdatum " & local!t & " | heute " & text(today(), "dd.mm.yyyy"),
   if(
     isnull(local!d),

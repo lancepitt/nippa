@@ -15,7 +15,7 @@ a!localVariables(
     a!localVariables(
       local!r: right(local!s, len(local!s) - 4) & left(local!s, 4),
       local!n: a!forEach(code(local!r), if(fv!item >= 65, fv!item - 55, fv!item - 48)),
-      reduce(rule!KK_Mod97Schritt, 0, local!n) = 1
+      reduce(rule!OKKP_Mod97Schritt, 0, local!n) = 1
     )
   )
 )

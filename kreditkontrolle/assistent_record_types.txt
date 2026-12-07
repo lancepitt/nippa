@@ -1,0 +1,60 @@
+Aufträge an den Appian-Assistenten: Record Types anlegen
+Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
+
+So geht es: Je Record Type einen Auftrag unten kopieren, darunter den Inhalt von record_types_felder.csv einfügen
+(https://github.com/lancepitt/nippa/blob/main/kreditkontrolle/record_types_felder.csv) und abschicken.
+Danach prüfen: Feldnamen genau wie in der CSV, Schlüsselfeld richtig benannt, Typen (Text / Long Text / Number / Boolean / Date and Time).
+Reihenfolge einhalten. Beziehungen erst ganz am Ende (letzter Auftrag), wenn alle 9 Record Types stehen.
+
+
+======================================================================
+Auftrag 1: OKKP_Dokumenttyp
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Dokumenttyp an (Plural OKKP_Dokumenttypen), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Dokumenttyp. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+
+======================================================================
+Auftrag 2: OKKP_Feld
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Feld an (Plural OKKP_Felder), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Feld. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+
+======================================================================
+Auftrag 3: OKKP_Abgleich
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Abgleich an (Plural OKKP_Abgleiche), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Abgleich. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+
+======================================================================
+Auftrag 4: OKKP_AbgleichFeld
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_AbgleichFeld an (Plural OKKP_AbgleichFelder), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_AbgleichFeld. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+
+======================================================================
+Auftrag 5: OKKP_FachRegel
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_FachRegel an (Plural OKKP_FachRegeln), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_FachRegel. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+
+======================================================================
+Auftrag 6: OKKP_Prueflauf
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Prueflauf an (Plural OKKP_Prueflaeufe), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Prueflauf. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+
+======================================================================
+Auftrag 7: OKKP_Dokument
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Dokument an (Plural OKKP_Dokumente), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Dokument. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+
+======================================================================
+Auftrag 8: OKKP_Wert
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Wert an (Plural OKKP_Werte), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Wert. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+
+======================================================================
+Auftrag 9: OKKP_Ergebnis
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Ergebnis an (Plural OKKP_Ergebnisse), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Ergebnis. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+
+======================================================================
+Auftrag 10: Beziehungen (erst wenn alle 9 Record Types stehen)
+======================================================================
+Lege in der Application „Kreditkontrolle im Kreditprozess“ die Beziehungen zwischen den OKKP-Record-Types genau laut der folgenden CSV an. Je Zeile: im Record Type aus Spalte record_type eine Beziehung mit dem Namen aus Spalte beziehung zum Record Type aus Spalte ziel, Art laut Spalte art, verknüpft über die Felder aus Spalte verknuepfung (links Feld im eigenen Record Type, rechts im Ziel). Namen exakt übernehmen. Neue Felder oder Tabellen dabei nicht anlegen.
+(darunter den Inhalt von record_types_beziehungen.csv einfügen:
+https://github.com/lancepitt/nippa/blob/main/kreditkontrolle/record_types_beziehungen.csv)

@@ -3,11 +3,11 @@ a!localVariables(
   local!s: trim(tostring(ri!wert)),
   if(
     contains({"BETRAG", "ZAHL", "PROZENT"}, tostring(ri!typ)),
-    rule!KK_ZahlLesen(local!s),
+    rule!OKKP_ZahlLesen(local!s),
     if(
       ri!typ = "DATUM",
       a!localVariables(
-        local!d: rule!KK_DatumLesen(local!s),
+        local!d: rule!OKKP_DatumLesen(local!s),
         if(isnull(local!d), lower(local!s), text(local!d, "yyyy-mm-dd"))
       ),
       if(ri!typ = "IBAN", upper(substitute(local!s, " ", "")), lower(local!s))

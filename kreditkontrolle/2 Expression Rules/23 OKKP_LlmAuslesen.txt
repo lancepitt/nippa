@@ -1,8 +1,8 @@
 /* Auslesen per LLM (Claude): je hochgeladenem Dokument ein Upload über die Files API (läuft nach 1 h ab)
    und ein Messages-Aufruf mit der Feldliste dieses Dokumenttyps und fester JSON-Ausgabe.
-   ri!felder, ri!dokumente (aus KK_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp in der Reihenfolge von ri!dokumente, 0 = keins)
+   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp in der Reihenfolge von ri!dokumente, 0 = keins)
    -> a!map(werte, sicherheiten, herkuenfte, fehler), Listen in der Reihenfolge von ri!felder.
-   Neue Felder brauchen keine Codeänderung: die Feldliste kommt aus KK_Feld. */
+   Neue Felder brauchen keine Codeänderung: die Feldliste kommt aus OKKP_Feld. */
 a!localVariables(
   local!fDokIds: tointeger(a!forEach(ri!felder, fv!item.dokumenttypId)),
   local!formate: a!map(
@@ -46,7 +46,7 @@ a!localVariables(
         or(local!datei = 0, count(local!pos) = 0),
         a!map(codes: {}, werte: {}, sicherheiten: {}, fehler: ""),
         a!localVariables(
-          local!up: rule!KK_INT_ClaudeHochladen(dokument: todocument(local!datei)),
+          local!up: rule!OKKP_INT_ClaudeHochladen(dokument: todocument(local!datei)),
           local!fileId: if(local!up.success, tostring(local!up.result.body.id), ""),
           local!liste: joinarray(
             a!forEach(
@@ -59,7 +59,7 @@ a!localVariables(
           local!antwort: if(
             local!fileId = "",
             null,
-            rule!KK_INT_ClaudeAuslesen(
+            rule!OKKP_INT_ClaudeAuslesen(
               anfrage: a!map(
                   model: "claude-haiku-5-5",
                   max_tokens: 16000,

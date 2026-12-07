@@ -4,7 +4,7 @@ a!localVariables(
   local!w: a!forEach(ri!felder, trim(tostring(index(ri!werte, fv!index, "")))),
   local!leer: wherecontains("", touniformstring(local!w)),
   local!liste: joinarray(a!forEach(ri!felder, fv!item.dokument & ": " & index(local!w, fv!index, "")), " | "),
-  local!vw: a!forEach(ri!felder, rule!KK_Vergleichswert(fv!item.typ, index(local!w, fv!index, ""))),
+  local!vw: a!forEach(ri!felder, rule!OKKP_Vergleichswert(fv!item.typ, index(local!w, fv!index, ""))),
   local!basis: index(local!vw, 1, null),
   local!numerisch: and(
     ri!abgleich.vergleichsart = "WERT",
@@ -57,6 +57,6 @@ a!localVariables(
         if(local!gleich, "", local!liste)
       )
     ),
-    rang: rule!KK_Rang(local!status)
+    rang: rule!OKKP_Rang(local!status)
   )
 )

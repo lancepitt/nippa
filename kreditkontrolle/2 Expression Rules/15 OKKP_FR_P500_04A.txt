@@ -2,8 +2,8 @@
    Vergleich über die Wörter der Auflage (ab 4 Zeichen, ohne Satzzeichen): erfüllt, wenn mindestens 80 % davon im Vertragstext vorkommen.
    So zählt eine leicht umformulierte Auflage noch als enthalten. */
 a!localVariables(
-  local!a: rule!KK_WertVon(ri!daten, "DOK-0184"),
-  local!v: rule!KK_WertVon(ri!daten, "DOK-0193"),
+  local!a: rule!OKKP_WertVon(ri!daten, "DOK-0184"),
+  local!v: rule!OKKP_WertVon(ri!daten, "DOK-0193"),
   local!norm: a!forEach(
     {local!a, local!v},
     trim(lower(substitute(substitute(substitute(substitute(substitute(substitute(substitute(tostring(fv!item), ".", " "), ",", " "), ";", " "), ":", " "), "(", " "), ")", " "), "-", " ")))

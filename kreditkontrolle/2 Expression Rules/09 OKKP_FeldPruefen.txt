@@ -4,7 +4,7 @@ a!localVariables(
   local!s: trim(tostring(ri!eingabe.wert)),
   local!typ: tostring(ri!feld.typ),
   local!istZahl: contains({"BETRAG", "ZAHL", "PROZENT"}, local!typ),
-  local!zahl: if(local!istZahl, rule!KK_ZahlLesen(local!s), null),
+  local!zahl: if(local!istZahl, rule!OKKP_ZahlLesen(local!s), null),
   local!fehler: if(
     local!s = "",
     if(
@@ -13,7 +13,7 @@ a!localVariables(
       {}
     ),
     a!flatten({
-      if(local!typ = "DATUM", if(isnull(rule!KK_DatumLesen(local!s)), "kein gültiges Datum (TT.MM.JJJJ)", {}), {}),
+      if(local!typ = "DATUM", if(isnull(rule!OKKP_DatumLesen(local!s)), "kein gültiges Datum (TT.MM.JJJJ)", {}), {}),
       if(
         local!istZahl,
         if(
@@ -26,7 +26,7 @@ a!localVariables(
         ),
         {}
       ),
-      if(local!typ = "IBAN", if(rule!KK_IbanGueltig(local!s), {}, "IBAN-Prüfziffer ungültig"), {}),
+      if(local!typ = "IBAN", if(rule!OKKP_IbanGueltig(local!s), {}, "IBAN-Prüfziffer ungültig"), {}),
       if(local!typ = "JANEIN", if(lower(local!s) = "ja", {}, "Unterschrift fehlt"), {})
     })
   ),
@@ -42,6 +42,6 @@ a!localVariables(
     werte: local!s,
     status: local!status,
     grund: if(count(local!fehler) > 0, joinarray(local!fehler, " | "), ""),
-    rang: rule!KK_Rang(local!status)
+    rang: rule!OKKP_Rang(local!status)
   )
 )

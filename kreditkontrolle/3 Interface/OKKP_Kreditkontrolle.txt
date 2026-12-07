@@ -2,7 +2,7 @@
    Keine Konfiguration in der Oberfläche: Felder, Abgleiche und Regeln kommen aus den Tabellen bzw. Expression Rules.
    Zustand: local!modus "liste" | "neu" | "ansicht"; Feldlisten (werte, sicherheiten, herkuenfte) laufen parallel zu local!st.felder. */
 a!localVariables(
-  local!st: rule!KK_Stammdaten(),
+  local!st: rule!OKKP_Stammdaten(),
   local!fCodes: touniformstring(a!forEach(local!st.felder, fv!item.code)),
   local!fIdListe: tointeger(a!forEach(local!st.felder, fv!item.feldId)),
   local!fDokIds: tointeger(a!forEach(local!st.felder, fv!item.dokumenttypId)),
@@ -30,16 +30,16 @@ a!localVariables(
   local!fehler: "",
   /* neue Prüfung */
   local!daten: a!map(codes: local!fCodes, werte: local!werte, sicherheiten: local!sicherheiten, herkuenfte: local!herkuenfte),
-  local!ergNeu: if(and(local!modus = "neu", local!schritt >= 3), rule!KK_PruefeAlle(daten: local!daten), {}),
+  local!ergNeu: if(and(local!modus = "neu", local!schritt >= 3), rule!OKKP_PruefeAlle(daten: local!daten), {}),
   /* gespeicherter Prüflauf */
   local!lauf: if(
     a!isNullOrEmpty(local!offenId),
     null,
     index(
       a!queryRecordType(
-        recordType: recordType!KK_Prueflauf,
-        fields: {recordType!KK_Prueflauf.fields.antragsnummer, recordType!KK_Prueflauf.fields.kreditnehmer, recordType!KK_Prueflauf.fields.status, recordType!KK_Prueflauf.fields.abgeschlossenAm, recordType!KK_Prueflauf.fields.abgeschlossenVon, recordType!KK_Prueflauf.fields.anzahlAbweichungen, recordType!KK_Prueflauf.fields.anzahlZuPruefen, recordType!KK_Prueflauf.fields.prueflaufId},
-        filters: a!queryFilter(field: recordType!KK_Prueflauf.fields.prueflaufId, operator: "=", value: local!offenId),
+        recordType: recordType!OKKP_Prueflauf,
+        fields: {recordType!OKKP_Prueflauf.fields.antragsnummer, recordType!OKKP_Prueflauf.fields.kreditnehmer, recordType!OKKP_Prueflauf.fields.status, recordType!OKKP_Prueflauf.fields.abgeschlossenAm, recordType!OKKP_Prueflauf.fields.abgeschlossenVon, recordType!OKKP_Prueflauf.fields.anzahlAbweichungen, recordType!OKKP_Prueflauf.fields.anzahlZuPruefen, recordType!OKKP_Prueflauf.fields.prueflaufId},
+        filters: a!queryFilter(field: recordType!OKKP_Prueflauf.fields.prueflaufId, operator: "=", value: local!offenId),
         pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1)
       ).data,
       1,
@@ -50,14 +50,14 @@ a!localVariables(
     a!isNullOrEmpty(local!offenId),
     {},
     a!queryRecordType(
-      recordType: recordType!KK_Wert,
+      recordType: recordType!OKKP_Wert,
       fields: {
-        recordType!KK_Wert.fields.feldId,
-        recordType!KK_Wert.fields.wert,
-        recordType!KK_Wert.fields.lesesicherheit,
-        recordType!KK_Wert.fields.herkunft
+        recordType!OKKP_Wert.fields.feldId,
+        recordType!OKKP_Wert.fields.wert,
+        recordType!OKKP_Wert.fields.lesesicherheit,
+        recordType!OKKP_Wert.fields.herkunft
       },
-      filters: a!queryFilter(field: recordType!KK_Wert.fields.prueflaufId, operator: "=", value: local!offenId),
+      filters: a!queryFilter(field: recordType!OKKP_Wert.fields.prueflaufId, operator: "=", value: local!offenId),
       pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000)
     ).data
   ),
@@ -65,36 +65,36 @@ a!localVariables(
     a!isNullOrEmpty(local!offenId),
     {},
     a!queryRecordType(
-      recordType: recordType!KK_Ergebnis,
-      fields: {recordType!KK_Ergebnis.fields.ergebnisId, recordType!KK_Ergebnis.fields.ebene, recordType!KK_Ergebnis.fields.bezugCode, recordType!KK_Ergebnis.fields.pruefung, recordType!KK_Ergebnis.fields.werte, recordType!KK_Ergebnis.fields.status, recordType!KK_Ergebnis.fields.grund, recordType!KK_Ergebnis.fields.rang, recordType!KK_Ergebnis.fields.bewertung, recordType!KK_Ergebnis.fields.kommentar},
-      filters: a!queryFilter(field: recordType!KK_Ergebnis.fields.prueflaufId, operator: "=", value: local!offenId),
+      recordType: recordType!OKKP_Ergebnis,
+      fields: {recordType!OKKP_Ergebnis.fields.ergebnisId, recordType!OKKP_Ergebnis.fields.ebene, recordType!OKKP_Ergebnis.fields.bezugCode, recordType!OKKP_Ergebnis.fields.pruefung, recordType!OKKP_Ergebnis.fields.werte, recordType!OKKP_Ergebnis.fields.status, recordType!OKKP_Ergebnis.fields.grund, recordType!OKKP_Ergebnis.fields.rang, recordType!OKKP_Ergebnis.fields.bewertung, recordType!OKKP_Ergebnis.fields.kommentar},
+      filters: a!queryFilter(field: recordType!OKKP_Ergebnis.fields.prueflaufId, operator: "=", value: local!offenId),
       pagingInfo: a!pagingInfo(
         startIndex: 1,
         batchSize: 1000,
-        sort: a!sortInfo(field: recordType!KK_Ergebnis.fields.ergebnisId, ascending: true)
+        sort: a!sortInfo(field: recordType!OKKP_Ergebnis.fields.ergebnisId, ascending: true)
       )
     ).data
   ),
   local!altPos: a!forEach(
     local!werteAlt,
-    index(wherecontains(tointeger(fv!item[recordType!KK_Wert.fields.feldId]), local!fIdListe), 1, 0)
+    index(wherecontains(tointeger(fv!item[recordType!OKKP_Wert.fields.feldId]), local!fIdListe), 1, 0)
   ),
   local!datenAlt: a!map(
     codes: touniformstring(a!forEach(local!altPos, index(local!fCodes, fv!item, ""))),
-    werte: touniformstring(a!forEach(local!werteAlt, fv!item[recordType!KK_Wert.fields.wert])),
-    sicherheiten: a!forEach(local!werteAlt, fv!item[recordType!KK_Wert.fields.lesesicherheit]),
-    herkuenfte: touniformstring(a!forEach(local!werteAlt, fv!item[recordType!KK_Wert.fields.herkunft]))
+    werte: touniformstring(a!forEach(local!werteAlt, fv!item[recordType!OKKP_Wert.fields.wert])),
+    sicherheiten: a!forEach(local!werteAlt, fv!item[recordType!OKKP_Wert.fields.lesesicherheit]),
+    herkuenfte: touniformstring(a!forEach(local!werteAlt, fv!item[recordType!OKKP_Wert.fields.herkunft]))
   ),
   local!ergAlt: a!forEach(
     local!ergAltRec,
     a!map(
-      ebene: fv!item[recordType!KK_Ergebnis.fields.ebene],
-      bezugCode: fv!item[recordType!KK_Ergebnis.fields.bezugCode],
-      pruefung: fv!item[recordType!KK_Ergebnis.fields.pruefung],
-      werte: fv!item[recordType!KK_Ergebnis.fields.werte],
-      status: fv!item[recordType!KK_Ergebnis.fields.status],
-      grund: fv!item[recordType!KK_Ergebnis.fields.grund],
-      rang: fv!item[recordType!KK_Ergebnis.fields.rang]
+      ebene: fv!item[recordType!OKKP_Ergebnis.fields.ebene],
+      bezugCode: fv!item[recordType!OKKP_Ergebnis.fields.bezugCode],
+      pruefung: fv!item[recordType!OKKP_Ergebnis.fields.pruefung],
+      werte: fv!item[recordType!OKKP_Ergebnis.fields.werte],
+      status: fv!item[recordType!OKKP_Ergebnis.fields.status],
+      grund: fv!item[recordType!OKKP_Ergebnis.fields.grund],
+      rang: fv!item[recordType!OKKP_Ergebnis.fields.rang]
     )
   ),
   /* Anzeige: neue Prüfung oder gespeicherter Prüflauf */
@@ -110,16 +110,16 @@ a!localVariables(
     wherecontains("ABWEICHUNG", local!statusListe),
     wherecontains("ZU_PRUEFEN", local!statusListe)
   ),
-  local!matrix: if(local!zeigeErgebnis, rule!KK_AbgleichMatrix(daten: local!datenAnz), {}),
+  local!matrix: if(local!zeigeErgebnis, rule!OKKP_AbgleichMatrix(daten: local!datenAnz), {}),
   local!antragAnz: if(
     local!nurLesen,
-    local!lauf[recordType!KK_Prueflauf.fields.antragsnummer],
-    if(local!antragsnr = "", rule!KK_WertVon(local!daten, "DOK-0019"), local!antragsnr)
+    local!lauf[recordType!OKKP_Prueflauf.fields.antragsnummer],
+    if(local!antragsnr = "", rule!OKKP_WertVon(local!daten, "DOK-0019"), local!antragsnr)
   ),
   local!knAnz: if(
     local!nurLesen,
-    local!lauf[recordType!KK_Prueflauf.fields.kreditnehmer],
-    rule!KK_WertVon(local!daten, "DOK-0015")
+    local!lauf[recordType!OKKP_Prueflauf.fields.kreditnehmer],
+    rule!OKKP_WertVon(local!daten, "DOK-0015")
   ),
 
   a!headerContentLayout(
@@ -150,16 +150,16 @@ a!localVariables(
               align: "END"
             ),
             a!gridField(
-              data: recordType!KK_Prueflauf,
+              data: recordType!OKKP_Prueflauf,
               columns: {
                 a!gridColumn(
                   label: "Antrag / Kunde",
-                  sortField: recordType!KK_Prueflauf.fields.antragsnummer,
+                  sortField: recordType!OKKP_Prueflauf.fields.antragsnummer,
                   value: a!linkField(
                     links: a!dynamicLink(
-                      label: fv!row[recordType!KK_Prueflauf.fields.antragsnummer],
+                      label: fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer],
                       saveInto: {
-                        a!save(local!offenId, fv!row[recordType!KK_Prueflauf.fields.prueflaufId]),
+                        a!save(local!offenId, fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId]),
                         a!save(local!nurAuff, {true, true, true}),
                         a!save(local!modus, "ansicht")
                       }
@@ -168,22 +168,22 @@ a!localVariables(
                 ),
                 a!gridColumn(
                   label: "Kreditnehmer",
-                  sortField: recordType!KK_Prueflauf.fields.kreditnehmer,
-                  value: fv!row[recordType!KK_Prueflauf.fields.kreditnehmer]
+                  sortField: recordType!OKKP_Prueflauf.fields.kreditnehmer,
+                  value: fv!row[recordType!OKKP_Prueflauf.fields.kreditnehmer]
                 ),
                 a!gridColumn(
                   label: "Geprüft am",
-                  sortField: recordType!KK_Prueflauf.fields.abgeschlossenAm,
-                  value: text(fv!row[recordType!KK_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy hh:mm")
+                  sortField: recordType!OKKP_Prueflauf.fields.abgeschlossenAm,
+                  value: text(fv!row[recordType!OKKP_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy hh:mm")
                 ),
-                a!gridColumn(label: "Von", value: fv!row[recordType!KK_Prueflauf.fields.abgeschlossenVon]),
+                a!gridColumn(label: "Von", value: fv!row[recordType!OKKP_Prueflauf.fields.abgeschlossenVon]),
                 a!gridColumn(
                   label: "Abweichungen",
                   align: "END",
-                  value: fv!row[recordType!KK_Prueflauf.fields.anzahlAbweichungen]
+                  value: fv!row[recordType!OKKP_Prueflauf.fields.anzahlAbweichungen]
                 )
               },
-              initialSorts: a!sortInfo(field: recordType!KK_Prueflauf.fields.prueflaufId, ascending: false),
+              initialSorts: a!sortInfo(field: recordType!OKKP_Prueflauf.fields.prueflaufId, ascending: false),
               pageSize: 20,
               emptyGridMessage: "Noch keine Prüfläufe gespeichert"
             )
@@ -249,7 +249,7 @@ a!localVariables(
                     a!columnLayout(
                       contents: a!fileUploadField(
                         label: fv!item.name,
-                        target: cons!KK_ORDNER_DOKUMENTE,
+                        target: cons!OKKP_ORDNER_DOKUMENTE,
                         maxSelections: 1,
                         value: if(index(local!dateien, fv!index, 0) = 0, null, todocument(index(local!dateien, fv!index, 0))),
                         saveInto: a!save(
@@ -277,7 +277,7 @@ a!localVariables(
                       disabled: and(a!forEach(local!dateien, fv!item = 0)),
                       saveInto: a!submitUploadedFiles(
                         onSuccess: {
-                          a!save(local!llm, rule!KK_LlmAuslesen(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)),
+                          a!save(local!llm, rule!OKKP_LlmAuslesen(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)),
                           a!save(local!werte, local!llm.werte),
                           a!save(local!sicherheiten, local!llm.sicherheiten),
                           a!save(local!herkuenfte, local!llm.herkuenfte),
@@ -444,8 +444,8 @@ a!localVariables(
                           {
                             a!richTextItem(text: "   |   Geprüft ", color: "SECONDARY"),
                             a!richTextItem(
-                              text: text(local!lauf[recordType!KK_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy hh:mm")
-                                & " von " & local!lauf[recordType!KK_Prueflauf.fields.abgeschlossenVon]
+                              text: text(local!lauf[recordType!OKKP_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy hh:mm")
+                                & " von " & local!lauf[recordType!OKKP_Prueflauf.fields.abgeschlossenVon]
                             )
                           },
                           {}
@@ -619,41 +619,41 @@ a!localVariables(
                     label: "Prüfung speichern",
                     style: "SOLID",
                     saveInto: a!writeRecords(
-                      records: recordType!KK_Prueflauf(
-                        recordType!KK_Prueflauf.fields.antragsnummer: left(local!antragAnz, 50),
-                        recordType!KK_Prueflauf.fields.kreditnehmer: local!knAnz,
-                        recordType!KK_Prueflauf.fields.status: "Geprüft",
-                        recordType!KK_Prueflauf.fields.anzahlAbweichungen: count(wherecontains("ABWEICHUNG", local!statusListe)),
-                        recordType!KK_Prueflauf.fields.anzahlZuPruefen: 0,
-                        recordType!KK_Prueflauf.fields.gestartetAm: local!start,
-                        recordType!KK_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
-                        recordType!KK_Prueflauf.fields.abgeschlossenAm: now(),
-                        recordType!KK_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser()),
-                        recordType!KK_Prueflauf.relationships.kkWert: a!forEach(
+                      records: recordType!OKKP_Prueflauf(
+                        recordType!OKKP_Prueflauf.fields.antragsnummer: left(local!antragAnz, 50),
+                        recordType!OKKP_Prueflauf.fields.kreditnehmer: local!knAnz,
+                        recordType!OKKP_Prueflauf.fields.status: "Geprüft",
+                        recordType!OKKP_Prueflauf.fields.anzahlAbweichungen: count(wherecontains("ABWEICHUNG", local!statusListe)),
+                        recordType!OKKP_Prueflauf.fields.anzahlZuPruefen: 0,
+                        recordType!OKKP_Prueflauf.fields.gestartetAm: local!start,
+                        recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
+                        recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
+                        recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser()),
+                        recordType!OKKP_Prueflauf.relationships.okkpWert: a!forEach(
                           local!st.felder,
-                          recordType!KK_Wert(
-                            recordType!KK_Wert.fields.feldId: fv!item.feldId,
-                            recordType!KK_Wert.fields.wert: index(local!werte, fv!index, ""),
-                            recordType!KK_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
-                            recordType!KK_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
+                          recordType!OKKP_Wert(
+                            recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
+                            recordType!OKKP_Wert.fields.wert: index(local!werte, fv!index, ""),
+                            recordType!OKKP_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
+                            recordType!OKKP_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
                           )
                         ),
-                        recordType!KK_Prueflauf.relationships.kkErgebnis: rule!KK_ErgebnisBauen(
+                        recordType!OKKP_Prueflauf.relationships.okkpErgebnis: rule!OKKP_ErgebnisBauen(
                           ergebnisse: local!ergNeu,
                           bewertungen: {}
                         ),
-                        recordType!KK_Prueflauf.relationships.kkDokument: a!forEach(
+                        recordType!OKKP_Prueflauf.relationships.okkpDokument: a!forEach(
                           where(a!forEach(local!dateien, fv!item <> 0)),
-                          recordType!KK_Dokument(
-                            recordType!KK_Dokument.fields.dokumenttypId: local!st.dokumente[fv!item].dokumenttypId,
-                            recordType!KK_Dokument.fields.datei: local!dateien[fv!item],
-                            recordType!KK_Dokument.fields.dateiname: document(todocument(local!dateien[fv!item]), "name"),
-                            recordType!KK_Dokument.fields.hochgeladenAm: now()
+                          recordType!OKKP_Dokument(
+                            recordType!OKKP_Dokument.fields.dokumenttypId: local!st.dokumente[fv!item].dokumenttypId,
+                            recordType!OKKP_Dokument.fields.datei: local!dateien[fv!item],
+                            recordType!OKKP_Dokument.fields.dateiname: document(todocument(local!dateien[fv!item]), "name"),
+                            recordType!OKKP_Dokument.fields.hochgeladenAm: now()
                           )
                         )
                       ),
                       onSuccess: {
-                        a!save(local!offenId, fv!recordsUpdated[1][recordType!KK_Prueflauf.fields.prueflaufId]),
+                        a!save(local!offenId, fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId]),
                         a!save(local!nurAuff, {true, true, true}),
                         a!save(local!fehler, ""),
                         a!save(local!modus, "ansicht")

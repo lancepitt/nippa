@@ -1,6 +1,6 @@
 /* PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte. ri!daten (Map: codes, werte, parameter) */
 a!localVariables(
-  local!t: rule!KK_WertVon(ri!daten, "DOK-0190"),
+  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0190"),
   local!werte: if(local!t = "", "keine gefunden", local!t),
   if(
     search("...", local!t) > 0,

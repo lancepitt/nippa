@@ -1,7 +1,7 @@
 /* PRF-100-03 Obligo vor und nach Finanzierung ausgewiesen. ri!daten (Map: codes, werte, parameter) */
 a!localVariables(
-  local!v: rule!KK_WertVon(ri!daten, "DOK-0001"),
-  local!n: rule!KK_WertVon(ri!daten, "DOK-0002"),
+  local!v: rule!OKKP_WertVon(ri!daten, "DOK-0001"),
+  local!n: rule!OKKP_WertVon(ri!daten, "DOK-0002"),
   local!werte: "vor " & local!v & " | nach " & local!n,
   if(
     and(local!v <> "", local!n <> ""),

@@ -1,4 +1,4 @@
-/* KK_Einrichtung: legt die Stammdaten der Kreditkontrolle einmalig an (erzeugt aus rlb_felder.py, nur Struktur, keine Kundendaten).
+/* OKKP_Einrichtung: legt die Stammdaten der Kreditkontrolle einmalig an (erzeugt aus rlb_felder.py, nur Struktur, keine Kundendaten).
    3 Dokumenttypen mit 103 Feldern, 7 fachliche Regeln, 11 Abgleiche mit 24 Feldzuordnungen.
    Die Schritte der Reihe nach klicken. Jeder Schritt geht nur, solange sein Record Type leer ist. Danach wird das Interface nicht mehr gebraucht. */
 a!localVariables(
@@ -138,8 +138,8 @@ a!localVariables(
   },
   local!nDok: a!refreshVariable(
     value: a!queryRecordType(
-      recordType: recordType!KK_Dokumenttyp,
-      fields: recordType!KK_Dokumenttyp.fields.dokumenttypId,
+      recordType: recordType!OKKP_Dokumenttyp,
+      fields: recordType!OKKP_Dokumenttyp.fields.dokumenttypId,
       pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
       fetchTotalCount: true
     ).totalCount,
@@ -147,8 +147,8 @@ a!localVariables(
   ),
   local!nRegel: a!refreshVariable(
     value: a!queryRecordType(
-      recordType: recordType!KK_FachRegel,
-      fields: recordType!KK_FachRegel.fields.fachRegelId,
+      recordType: recordType!OKKP_FachRegel,
+      fields: recordType!OKKP_FachRegel.fields.fachRegelId,
       pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
       fetchTotalCount: true
     ).totalCount,
@@ -156,8 +156,8 @@ a!localVariables(
   ),
   local!nAbgl: a!refreshVariable(
     value: a!queryRecordType(
-      recordType: recordType!KK_Abgleich,
-      fields: recordType!KK_Abgleich.fields.abgleichId,
+      recordType: recordType!OKKP_Abgleich,
+      fields: recordType!OKKP_Abgleich.fields.abgleichId,
       pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
       fetchTotalCount: true
     ).totalCount,
@@ -165,8 +165,8 @@ a!localVariables(
   ),
   local!nZuord: a!refreshVariable(
     value: a!queryRecordType(
-      recordType: recordType!KK_AbgleichFeld,
-      fields: recordType!KK_AbgleichFeld.fields.abgleichFeldId,
+      recordType: recordType!OKKP_AbgleichFeld,
+      fields: recordType!OKKP_AbgleichFeld.fields.abgleichFeldId,
       pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
       fetchTotalCount: true
     ).totalCount,
@@ -174,14 +174,14 @@ a!localVariables(
   ),
   local!feldListe: a!refreshVariable(
     value: a!queryRecordType(
-      recordType: recordType!KK_Feld,
-      fields: {recordType!KK_Feld.fields.feldId, recordType!KK_Feld.fields.code},
+      recordType: recordType!OKKP_Feld,
+      fields: {recordType!OKKP_Feld.fields.feldId, recordType!OKKP_Feld.fields.code},
       pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
     ).data,
     refreshOnVarChange: local!lauf
   ),
-  local!fCodes: touniformstring(a!forEach(local!feldListe, fv!item[recordType!KK_Feld.fields.code])),
-  local!fIds: tointeger(a!forEach(local!feldListe, fv!item[recordType!KK_Feld.fields.feldId])),
+  local!fCodes: touniformstring(a!forEach(local!feldListe, fv!item[recordType!OKKP_Feld.fields.code])),
+  local!fIds: tointeger(a!forEach(local!feldListe, fv!item[recordType!OKKP_Feld.fields.feldId])),
   local!benoetigt: union(touniformstring(a!flatten(a!forEach(local!abgl, fv!item.felder))), touniformstring({})),
   local!fehlend: difference(local!benoetigt, local!fCodes),
   local!zeile: a!forEach(
@@ -218,21 +218,21 @@ a!localVariables(
                 local!dok,
                 a!localVariables(
                   local!d: fv!item,
-                  recordType!KK_Dokumenttyp(
-                    recordType!KK_Dokumenttyp.fields.code: local!d.code,
-                    recordType!KK_Dokumenttyp.fields.name: local!d.name,
-                    recordType!KK_Dokumenttyp.fields.reihenfolge: local!d.reihenfolge,
-                    recordType!KK_Dokumenttyp.fields.aktiv: true,
-                    recordType!KK_Dokumenttyp.relationships.kkFeld: a!forEach(
+                  recordType!OKKP_Dokumenttyp(
+                    recordType!OKKP_Dokumenttyp.fields.code: local!d.code,
+                    recordType!OKKP_Dokumenttyp.fields.name: local!d.name,
+                    recordType!OKKP_Dokumenttyp.fields.reihenfolge: local!d.reihenfolge,
+                    recordType!OKKP_Dokumenttyp.fields.aktiv: true,
+                    recordType!OKKP_Dokumenttyp.relationships.okkpFeld: a!forEach(
                       index(local!felder, wherecontains(tostring(local!d.code), touniformstring(local!felder.dok)), {}),
-                      recordType!KK_Feld(
-                        recordType!KK_Feld.fields.code: fv!item.code,
-                        recordType!KK_Feld.fields.abschnitt: fv!item.abschnitt,
-                        recordType!KK_Feld.fields.label: fv!item.label,
-                        recordType!KK_Feld.fields.typ: fv!item.typ,
-                        recordType!KK_Feld.fields.pflicht: fv!item.pflicht,
-                        recordType!KK_Feld.fields.reihenfolge: fv!item.reihenfolge,
-                        recordType!KK_Feld.fields.aktiv: true
+                      recordType!OKKP_Feld(
+                        recordType!OKKP_Feld.fields.code: fv!item.code,
+                        recordType!OKKP_Feld.fields.abschnitt: fv!item.abschnitt,
+                        recordType!OKKP_Feld.fields.label: fv!item.label,
+                        recordType!OKKP_Feld.fields.typ: fv!item.typ,
+                        recordType!OKKP_Feld.fields.pflicht: fv!item.pflicht,
+                        recordType!OKKP_Feld.fields.reihenfolge: fv!item.reihenfolge,
+                        recordType!OKKP_Feld.fields.aktiv: true
                       )
                     )
                   )
@@ -249,13 +249,13 @@ a!localVariables(
             saveInto: a!writeRecords(
               records: a!forEach(
                 local!regeln,
-                recordType!KK_FachRegel(
-                  recordType!KK_FachRegel.fields.code: fv!item.code,
-                  recordType!KK_FachRegel.fields.bezeichnung: fv!item.bezeichnung,
-                  recordType!KK_FachRegel.fields.beschreibung: fv!item.beschreibung,
-                  recordType!KK_FachRegel.fields.parameter: fv!item.parameter,
-                  recordType!KK_FachRegel.fields.reihenfolge: fv!item.reihenfolge,
-                  recordType!KK_FachRegel.fields.aktiv: true
+                recordType!OKKP_FachRegel(
+                  recordType!OKKP_FachRegel.fields.code: fv!item.code,
+                  recordType!OKKP_FachRegel.fields.bezeichnung: fv!item.bezeichnung,
+                  recordType!OKKP_FachRegel.fields.beschreibung: fv!item.beschreibung,
+                  recordType!OKKP_FachRegel.fields.parameter: fv!item.parameter,
+                  recordType!OKKP_FachRegel.fields.reihenfolge: fv!item.reihenfolge,
+                  recordType!OKKP_FachRegel.fields.aktiv: true
                 )
               ),
               onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 2 erledigt")},
@@ -271,18 +271,18 @@ a!localVariables(
                 local!abgl,
                 a!localVariables(
                   local!a: fv!item,
-                  recordType!KK_Abgleich(
-                    recordType!KK_Abgleich.fields.code: local!a.code,
-                    recordType!KK_Abgleich.fields.merkmal: local!a.merkmal,
-                    recordType!KK_Abgleich.fields.vergleichsart: local!a.vergleichsart,
-                    recordType!KK_Abgleich.fields.toleranz: local!a.toleranz,
-                    recordType!KK_Abgleich.fields.reihenfolge: local!a.reihenfolge,
-                    recordType!KK_Abgleich.fields.aktiv: true,
-                    recordType!KK_Abgleich.relationships.kkAbgleichfeld: a!forEach(
+                  recordType!OKKP_Abgleich(
+                    recordType!OKKP_Abgleich.fields.code: local!a.code,
+                    recordType!OKKP_Abgleich.fields.merkmal: local!a.merkmal,
+                    recordType!OKKP_Abgleich.fields.vergleichsart: local!a.vergleichsart,
+                    recordType!OKKP_Abgleich.fields.toleranz: local!a.toleranz,
+                    recordType!OKKP_Abgleich.fields.reihenfolge: local!a.reihenfolge,
+                    recordType!OKKP_Abgleich.fields.aktiv: true,
+                    recordType!OKKP_Abgleich.relationships.okkpAbgleichfeld: a!forEach(
                       local!a.felder,
-                      recordType!KK_AbgleichFeld(
-                        recordType!KK_AbgleichFeld.fields.feldId: index(local!fIds, index(wherecontains(tostring(fv!item), local!fCodes), 1, 0), null),
-                        recordType!KK_AbgleichFeld.fields.reihenfolge: fv!index
+                      recordType!OKKP_AbgleichFeld(
+                        recordType!OKKP_AbgleichFeld.fields.feldId: index(local!fIds, index(wherecontains(tostring(fv!item), local!fCodes), 1, 0), null),
+                        recordType!OKKP_AbgleichFeld.fields.reihenfolge: fv!index
                       )
                     )
                   )

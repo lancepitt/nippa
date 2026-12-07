@@ -1,7 +1,7 @@
 /* PRF-500-06 Vertragsort und Vertragsdatum eingetragen. ri!daten (Map: codes, werte, parameter) */
 a!localVariables(
-  local!o: rule!KK_WertVon(ri!daten, "DOK-0073"),
-  local!d: rule!KK_WertVon(ri!daten, "DOK-0074"),
+  local!o: rule!OKKP_WertVon(ri!daten, "DOK-0073"),
+  local!d: rule!OKKP_WertVon(ri!daten, "DOK-0074"),
   local!werte: "Ort " & local!o & " | Datum " & local!d,
   if(
     and(local!o <> "", local!d <> ""),

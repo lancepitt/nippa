@@ -1,8 +1,8 @@
 /* PRF-500-06 Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock. ri!daten (Map: codes, werte, parameter)
    Das LLM beantwortet Feld DOK-0188 mit Ja oder Nein. */
 a!localVariables(
-  local!u: trim(lower(rule!KK_WertVon(ri!daten, "DOK-0188"))),
-  local!werte: "Alle mit Geburtsdatum: " & if(local!u = "", "nicht ausgelesen", rule!KK_WertVon(ri!daten, "DOK-0188")),
+  local!u: trim(lower(rule!OKKP_WertVon(ri!daten, "DOK-0188"))),
+  local!werte: "Alle mit Geburtsdatum: " & if(local!u = "", "nicht ausgelesen", rule!OKKP_WertVon(ri!daten, "DOK-0188")),
   if(
     left(local!u, 2) = "ja",
     a!map(status: "ERFUELLT", grund: "", werte: local!werte),
