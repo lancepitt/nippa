@@ -1,110 +1,78 @@
 Aktueller Auftrag an den Appian-Assistenten
-Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 10 von 10
+Stand: 2026-12-07 | Thema: Auslesen mit AI Skill, Schritt 1 und 2 von 6
+Interface OKKP_Kreditkontrolle ist fertig (Teile 1 bis 10). Alle Schritte stehen in assistent_ai_skill.txt.
+„(von Hand)“ = selbst im Designer, „(Assistent)“ = Auftrag an den Assistenten.
 
-Teile 1 bis 9 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
+Auslesen mit Appian AI Skill statt Azure: Schritt für Schritt
+Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
+
+Aufbau: Interface (Knopf „Hochladen und auslesen“) startet das Prozessmodell OKKP_PM_Auslesen.
+Das Prozessmodell ruft je hochgeladenem Dokument den AI Skill OKKP_SKILL_Auslesen auf (Knoten „Execute Generative AI Skill“)
+und gibt die Antworten zurück. Die Prompts baut rule!OKKP_AuslesePrompts, die Antworten wertet rule!OKKP_AntwortenAuswerten aus.
+AI Skills laufen laut Appian-Doku nur in Prozessmodellen, deshalb der Umweg.
+Damit entfallen: Rule OKKP_LlmAuslesen, Integrations OKKP_INT_*, Connected System (Azure).
+Dokumente: nur kurz in Appian, der Prozess löscht sie nach dem Auslesen; gespeichert werden nur Werte und Ergebnisse.
+
+Schritte 1, 4, 5 von Hand im Designer, Schritte 2, 3, 6 als Auftrag an den Assistenten.
+Reihenfolge einhalten, nach jedem Schritt speichern.
 
 ======================================================================
-Teil 10: Speichern (zuerst Rule OKKP_ErgebnisBauen ergänzen)
+Schritt 1 (von Hand): AI Skill OKKP_SKILL_Auslesen
+======================================================================
+1. New > AI Skill > Prompt Builder (General purpose). Name OKKP_SKILL_Auslesen, Ordner „OKKP Rules & Constants“.
+2. Modell: das stärkste angebotene Modell, das PDFs mit Bildanteil lesen kann (laut Doku z. B. Claude 4 oder neuer).
+3. Temperature: 0 (so niedrig wie möglich).
+4. Prompt (wird zur Laufzeit durch den Runtime Prompt ersetzt, muss aber gefüllt sein):
+   Lies die angefragten Felder aus dem Dokument aus und antworte ausschließlich mit JSON.
+5. Speichern. Falls der Skill ein Testdokument verlangt: ein Demo-Dokument aus Demo-Dokumente nehmen (nur erfundene Daten).
+
+======================================================================
+Schritt 2 (Assistent): Expression Rule OKKP_AuslesePrompts
 ======================================================================
 Auftrag:
-a) Bearbeite die Expression Rule OKKP_ErgebnisBauen in der Application „Kreditkontrolle im Kreditprozess“: Füge einen dritten Rule Input prueflaufId vom Typ Number (Integer) hinzu (nach ergebnisse und bewertungen) und ersetze den Code durch diesen. Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ die Expression Rule OKKP_AuslesePrompts im Ordner „OKKP Rules & Constants“ an.
+Beschreibung: Baut je hochgeladenem Dokument den Prompt für den AI Skill (Feldliste mit Code, Bezeichnung, Format; Antwort als JSON).
+Rule Inputs in genau dieser Reihenfolge:
+1. felder | Typ Map mit Häkchen Array (Liste)
+2. dokumente | Typ Map mit Häkchen Array (Liste)
+3. dateien | Typ Number (Integer) mit Häkchen Array (Liste)
+Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
 ANFANG CODE
-/* Ergebnis-Maps aus OKKP_PruefeAlle -> Liste OKKP_Ergebnis zum Speichern (prueflaufId aus ri!prueflaufId, wird einzeln geschrieben).
-   ri!ergebnisse (Map-Liste), ri!bewertungen (Map-Liste: status, kommentar; gleiche Reihenfolge), ri!prueflaufId (Number (Integer)) */
-a!forEach(
-  ri!ergebnisse,
-  a!localVariables(
-    local!b: index(ri!bewertungen, fv!index, a!map(status: "", kommentar: "")),
-    local!auff: or(tostring(fv!item.status) = "ABWEICHUNG", tostring(fv!item.status) = "ZU_PRUEFEN"),
-    recordType!OKKP_Ergebnis(
-      recordType!OKKP_Ergebnis.fields.prueflaufId: ri!prueflaufId,
-      recordType!OKKP_Ergebnis.fields.ebene: fv!item.ebene,
-      recordType!OKKP_Ergebnis.fields.bezugCode: fv!item.bezugCode,
-      recordType!OKKP_Ergebnis.fields.pruefung: fv!item.pruefung,
-      recordType!OKKP_Ergebnis.fields.werte: left(tostring(fv!item.werte), 4000),
-      recordType!OKKP_Ergebnis.fields.status: fv!item.status,
-      recordType!OKKP_Ergebnis.fields.grund: left(tostring(fv!item.grund), 1000),
-      recordType!OKKP_Ergebnis.fields.rang: fv!item.rang,
-      recordType!OKKP_Ergebnis.fields.bewertung: if(local!auff, tostring(local!b.status), null),
-      recordType!OKKP_Ergebnis.fields.kommentar: if(local!auff, tostring(local!b.kommentar), null),
-      recordType!OKKP_Ergebnis.fields.bewertetVon: if(local!auff, tostring(loggedInUser()), null),
-      recordType!OKKP_Ergebnis.fields.bewertetAm: if(local!auff, now(), null)
+/* Prompts für den AI Skill (Execute Generative AI Skill, Runtime Prompt): einer je hochgeladenem Dokument, in der Reihenfolge der hochgeladenen Dokumente.
+   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp in der Reihenfolge von ri!dokumente, 0 = keins) -> Liste Text.
+   Neue Felder brauchen keine Codeänderung: die Feldliste kommt aus OKKP_Feld. */
+a!localVariables(
+  local!fDokIds: tointeger(a!forEach(ri!felder, fv!item.dokumenttypId)),
+  local!formate: a!map(
+    BETRAG: "Betrag im Format € 1.234,56",
+    ZAHL: "Zahl im deutschen Format, z. B. 1.234,5",
+    PROZENT: "Prozentwert im Format 3,25 %",
+    DATUM: "Datum im Format TT.MM.JJJJ",
+    IBAN: "IBAN mit Leerzeichen in Vierergruppen",
+    JANEIN: "Ja, wenn die Unterschrift vorhanden ist, sonst Nein"
+  ),
+  local!pos: where(a!forEach(ri!dateien, tointeger(fv!item) <> 0)),
+  a!forEach(
+    local!pos,
+    a!localVariables(
+      local!d: index(ri!dokumente, fv!item, null),
+      local!fp: wherecontains(tointeger(local!d.dokumenttypId), local!fDokIds),
+      local!liste: joinarray(
+        a!forEach(
+          index(ri!felder, local!fp, {}),
+          fv!item.code & " | " & fv!item.label & " | "
+            & index(local!formate, tostring(fv!item.typ), "Text wie im Dokument")
+        ),
+        char(10)
+      ),
+      "Du liest Felder aus einem Kreditdokument einer Bank aus. Dokumenttyp: " & local!d.name & char(10)
+        & "Gib jedes angefragte Feld genau einmal zurück, mit seinem Code. Übernimm den Wert so, wie er im Dokument steht, im angegebenen Format. "
+        & "Erfinde nichts: fehlt ein Feld im Dokument, gib wert als leeren Text und sicherheit 0 zurück. "
+        & "sicherheit ist eine Zahl von 0 bis 1 und gibt an, wie sicher der Wert eindeutig und richtig gelesen ist." & char(10)
+        & "Antworte ausschließlich mit JSON, ohne Markdown und ohne weiteren Text, genau in dieser Form:" & char(10)
+        & "{""felder"": [{""code"": ""DOK-0001"", ""wert"": ""…"", ""sicherheit"": 0.9}]}" & char(10)
+        & "Felder (Code | Bezeichnung | Format):" & char(10) & local!liste
     )
   )
 )
 ENDE CODE
-
-Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-b) Im Block if(not(local!zeigeErgebnis), {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach den Tabellen je Ebene). Der Knopf schreibt zuerst den Prüflauf, dann Werte und Ergebnisse einzeln. Dokumente werden nicht gespeichert (Demo).
-Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
-ANFANG CODE
-/* Speichern */
-if(
-  local!nurLesen,
-  {},
-  {
-    a!richTextDisplayField(
-      labelPosition: "COLLAPSED",
-      value: a!richTextItem(text: local!fehler, color: "NEGATIVE"),
-      showWhen: local!fehler <> ""
-    ),
-    a!buttonArrayLayout(
-      buttons: {
-        a!buttonWidget(label: "Zurück", style: "OUTLINE", saveInto: a!save(local!schritt, 3)),
-        a!buttonWidget(
-          label: "Prüfung speichern",
-          style: "SOLID",
-          saveInto: a!writeRecords(
-            records: recordType!OKKP_Prueflauf(
-              recordType!OKKP_Prueflauf.fields.antragsnummer: left(local!antragAnz, 50),
-              recordType!OKKP_Prueflauf.fields.kreditnehmer: local!knAnz,
-              recordType!OKKP_Prueflauf.fields.status: "Geprüft",
-              recordType!OKKP_Prueflauf.fields.anzahlAbweichungen: count(wherecontains("ABWEICHUNG", local!statusListe)),
-              recordType!OKKP_Prueflauf.fields.anzahlZuPruefen: 0,
-              recordType!OKKP_Prueflauf.fields.gestartetAm: local!start,
-              recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
-              recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
-              recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser())
-            ),
-            onSuccess: {
-              a!save(local!neuId, tointeger(fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId])),
-              a!writeRecords(
-                records: a!forEach(
-                  local!st.felder,
-                  recordType!OKKP_Wert(
-                    recordType!OKKP_Wert.fields.prueflaufId: local!neuId,
-                    recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
-                    recordType!OKKP_Wert.fields.wert: index(local!werte, fv!index, ""),
-                    recordType!OKKP_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
-                    recordType!OKKP_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
-                  )
-                ),
-                onSuccess: a!writeRecords(
-                  records: rule!OKKP_ErgebnisBauen(
-                    ergebnisse: local!ergNeu,
-                    bewertungen: {},
-                    prueflaufId: local!neuId
-                  ),
-                  onSuccess: {
-                    a!save(local!offenId, local!neuId),
-                    a!save(local!nurAuff, {true, true, true}),
-                    a!save(local!fehler, ""),
-                    a!save(local!modus, "ansicht")
-                  },
-                  onError: a!save(local!fehler, "Prüflauf und Werte gespeichert, Ergebnisse nicht")
-                ),
-                onError: a!save(local!fehler, "Prüflauf gespeichert, Werte nicht")
-              )
-            },
-            onError: a!save(local!fehler, "Speichern fehlgeschlagen")
-          )
-        )
-      },
-      align: "END"
-    )
-  }
-)
-ENDE CODE
-
-Danach selbst prüfen: Prüfung bis Schritt 4 durchklicken, „Prüfung speichern“: Ansicht wechselt auf „Prüflauf …“, in der Liste steht ein Eintrag. Bei Fehler steht rot, welcher Teil nicht gespeichert wurde.
