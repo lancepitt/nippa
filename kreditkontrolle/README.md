@@ -9,7 +9,7 @@ Gehört zur Bauanleitung „Bauanleitung Pilot Kreditkontrolle“. Den Code imme
 | `3 Interface` | Interface OKKP_Kreditkontrolle | 7 |
 | `expression_rules.csv` | Alle 23 Rules mit Beschreibung, Rule Inputs in Reihenfolge, Code-Datei und Voraussetzung, zum Anlegen in einem Rutsch | 5 und 6 |
 | `record_types_felder.csv` | 9 Record Types (from scratch) mit allen 69 Feldern, Typ (Text bis 255, Long Text darüber), Länge und Primärschlüssel, in Anlege-Reihenfolge | 3 |
-| `assistent_record_types.txt` | Fertige Aufträge an den Appian-Assistenten: je Record Type einer, zuletzt die Beziehungen | 3 |
+| `assistent_record_types.txt` | Fertige Aufträge an den Appian-Assistenten mit allen Feldern direkt im Text (ohne CSV): je Record Type einer, zuletzt die Beziehungen | 3 |
 | `record_types_beziehungen.csv` | 16 Beziehungen; die mit vom_code_benoetigt = ja braucht der Code zwingend | 3 |
 | `tests_expression_rules.txt` | 28 Tests für die Rules 01 bis 18, je Input ein Wert pro Zeile zum Kopieren | 5 |
 | `4 Alternative SQL` | Tabellen und Stammdaten als SQL, nur mit Datenbankzugriff | Anhang D |

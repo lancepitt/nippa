@@ -1,60 +1,171 @@
 Aufträge an den Appian-Assistenten: Record Types anlegen
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
 
-So geht es: Je Record Type einen Auftrag unten kopieren, darunter den Inhalt von record_types_felder.csv einfügen
-(https://github.com/lancepitt/nippa/blob/main/kreditkontrolle/record_types_felder.csv) und abschicken.
-Danach prüfen: Feldnamen genau wie in der CSV, Schlüsselfeld richtig benannt, Typen (Text / Long Text / Number / Boolean / Date and Time).
-Reihenfolge einhalten. Beziehungen erst ganz am Ende (letzter Auftrag), wenn alle 9 Record Types stehen.
+So geht es: Je Record Type den ganzen Auftrag (von „Lege“ bis zur letzten Feldzeile) kopieren und abschicken.
+Danach prüfen: Feldnamen genau wie hier, Schlüsselfeld richtig benannt (nicht id), Typen stimmen.
+Reihenfolge einhalten. Beziehungen erst ganz am Ende (Auftrag 10), wenn alle 9 Record Types stehen.
+OKKP_Dokumenttyp schon angelegt? Dann Auftrag 1 überspringen.
 
 
 ======================================================================
 Auftrag 1: OKKP_Dokumenttyp
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Dokumenttyp an (Plural OKKP_Dokumenttypen), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Dokumenttyp. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Dokumenttyp an, mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Noch keine Beziehungen anlegen. Feldnamen und Typen exakt übernehmen, nie Extra Long Text.
+Plural: OKKP_Dokumenttypen
+Beschreibung: Die drei Dokumentarten: Finanzierungsantrag mit Bewilligung (FA), Abstattungskreditvertrag (AKV), Sicherheitenansicht SMS (SMS).
+Felder (Name | Typ | Hinweis):
+- dokumenttypId | Number (Integer) | Primärschlüssel, Wert wird automatisch vergeben, Name genau so (nicht id)
+- code | Text | max. 10 Zeichen
+- name | Text | max. 100 Zeichen
+- reihenfolge | Number (Integer)
+- aktiv | Boolean
 
 ======================================================================
 Auftrag 2: OKKP_Feld
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Feld an (Plural OKKP_Felder), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Feld. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Feld an, mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Noch keine Beziehungen anlegen. Feldnamen und Typen exakt übernehmen, nie Extra Long Text.
+Plural: OKKP_Felder
+Beschreibung: Die 103 Felder, die das LLM ausliest und Ebene 1 prüft.
+Felder (Name | Typ | Hinweis):
+- feldId | Number (Integer) | Primärschlüssel, Wert wird automatisch vergeben, Name genau so (nicht id)
+- dokumenttypId | Number (Integer) | Verweis auf OKKP_Dokumenttyp (nur Integer-Feld, Beziehung kommt später)
+- code | Text | max. 50 Zeichen; eindeutig
+- abschnitt | Text | max. 100 Zeichen
+- label | Text | max. 255 Zeichen
+- typ | Text | max. 10 Zeichen; Werte: TEXT, BETRAG, ZAHL, PROZENT, DATUM, IBAN, JANEIN
+- pflicht | Boolean
+- minWert | Number (Decimal)
+- maxWert | Number (Decimal)
+- reihenfolge | Number (Integer)
+- aktiv | Boolean
 
 ======================================================================
 Auftrag 3: OKKP_Abgleich
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Abgleich an (Plural OKKP_Abgleiche), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Abgleich. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Abgleich an, mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Noch keine Beziehungen anlegen. Feldnamen und Typen exakt übernehmen, nie Extra Long Text.
+Plural: OKKP_Abgleiche
+Beschreibung: Die 11 Merkmale, die Ebene 2 über die Dokumente vergleicht.
+Felder (Name | Typ | Hinweis):
+- abgleichId | Number (Integer) | Primärschlüssel, Wert wird automatisch vergeben, Name genau so (nicht id)
+- code | Text | max. 10 Zeichen
+- merkmal | Text | max. 255 Zeichen
+- vergleichsart | Text | max. 10 Zeichen; Werte: TEXT, WERT, ENTHAELT
+- toleranz | Number (Decimal)
+- reihenfolge | Number (Integer)
+- aktiv | Boolean
 
 ======================================================================
 Auftrag 4: OKKP_AbgleichFeld
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_AbgleichFeld an (Plural OKKP_AbgleichFelder), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_AbgleichFeld. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_AbgleichFeld an, mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Noch keine Beziehungen anlegen. Feldnamen und Typen exakt übernehmen, nie Extra Long Text.
+Plural: OKKP_AbgleichFelder
+Beschreibung: Welche Felder je Merkmal verglichen werden (24 Zeilen).
+Felder (Name | Typ | Hinweis):
+- abgleichFeldId | Number (Integer) | Primärschlüssel, Wert wird automatisch vergeben, Name genau so (nicht id)
+- abgleichId | Number (Integer) | Verweis auf OKKP_Abgleich (nur Integer-Feld, Beziehung kommt später)
+- feldId | Number (Integer) | Verweis auf OKKP_Feld (nur Integer-Feld, Beziehung kommt später)
+- reihenfolge | Number (Integer)
 
 ======================================================================
 Auftrag 5: OKKP_FachRegel
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_FachRegel an (Plural OKKP_FachRegeln), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_FachRegel. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_FachRegel an, mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Noch keine Beziehungen anlegen. Feldnamen und Typen exakt übernehmen, nie Extra Long Text.
+Plural: OKKP_FachRegeln
+Beschreibung: Die 7 fachlichen Regeln für Ebene 3.
+Felder (Name | Typ | Hinweis):
+- fachRegelId | Number (Integer) | Primärschlüssel, Wert wird automatisch vergeben, Name genau so (nicht id)
+- code | Text | max. 10 Zeichen
+- bezeichnung | Text | max. 255 Zeichen
+- beschreibung | Long Text | max. 1000 Zeichen
+- parameter | Text | max. 255 Zeichen
+- reihenfolge | Number (Integer)
+- aktiv | Boolean
 
 ======================================================================
 Auftrag 6: OKKP_Prueflauf
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Prueflauf an (Plural OKKP_Prueflaeufe), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Prueflauf. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Prueflauf an, mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Noch keine Beziehungen anlegen. Feldnamen und Typen exakt übernehmen, nie Extra Long Text.
+Plural: OKKP_Prueflaeufe
+Beschreibung: Ein gespeicherter Prüflauf.
+Felder (Name | Typ | Hinweis):
+- prueflaufId | Number (Integer) | Primärschlüssel, Wert wird automatisch vergeben, Name genau so (nicht id)
+- antragsnummer | Text | max. 50 Zeichen
+- kreditnehmer | Text | max. 255 Zeichen
+- status | Text | max. 20 Zeichen
+- anzahlAbweichungen | Number (Integer)
+- anzahlZuPruefen | Number (Integer)
+- gestartetVon | Text | max. 255 Zeichen
+- gestartetAm | Date and Time
+- abgeschlossenVon | Text | max. 255 Zeichen
+- abgeschlossenAm | Date and Time
 
 ======================================================================
 Auftrag 7: OKKP_Dokument
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Dokument an (Plural OKKP_Dokumente), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Dokument. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Dokument an, mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Noch keine Beziehungen anlegen. Feldnamen und Typen exakt übernehmen, nie Extra Long Text.
+Plural: OKKP_Dokumente
+Beschreibung: Die hochgeladenen PDFs je Prüflauf.
+Felder (Name | Typ | Hinweis):
+- dokumentId | Number (Integer) | Primärschlüssel, Wert wird automatisch vergeben, Name genau so (nicht id)
+- prueflaufId | Number (Integer) | Verweis auf OKKP_Prueflauf (nur Integer-Feld, Beziehung kommt später)
+- dokumenttypId | Number (Integer) | Verweis auf OKKP_Dokumenttyp (nur Integer-Feld, Beziehung kommt später)
+- datei | Number (Integer) | ID des Appian-Dokuments
+- dateiname | Text | max. 255 Zeichen
+- hochgeladenAm | Date and Time
 
 ======================================================================
 Auftrag 8: OKKP_Wert
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Wert an (Plural OKKP_Werte), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Wert. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Wert an, mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Noch keine Beziehungen anlegen. Feldnamen und Typen exakt übernehmen, nie Extra Long Text.
+Plural: OKKP_Werte
+Beschreibung: Ein Wert je Feld und Prüflauf.
+Felder (Name | Typ | Hinweis):
+- wertId | Number (Integer) | Primärschlüssel, Wert wird automatisch vergeben, Name genau so (nicht id)
+- prueflaufId | Number (Integer) | Verweis auf OKKP_Prueflauf (nur Integer-Feld, Beziehung kommt später)
+- feldId | Number (Integer) | Verweis auf OKKP_Feld (nur Integer-Feld, Beziehung kommt später)
+- wert | Long Text | max. 4000 Zeichen
+- lesesicherheit | Number (Decimal)
+- herkunft | Text | max. 20 Zeichen
 
 ======================================================================
 Auftrag 9: OKKP_Ergebnis
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Ergebnis an (Plural OKKP_Ergebnisse), mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Beschreibung und Felder genau laut der folgenden CSV, nur die Zeilen mit record_type = OKKP_Ergebnis. Das Feld mit primaerschluessel = ja ist der Primärschlüssel und wird automatisch vergeben; sein Name muss exakt so bleiben (nicht id). Den Typ aus der Spalte typ übernehmen, nie Extra Long Text. Noch keine Beziehungen anlegen.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ den Record Type OKKP_Ergebnis an, mit neuem Datenmodell (from scratch) in der Datenbank im Schema dbo. Noch keine Beziehungen anlegen. Feldnamen und Typen exakt übernehmen, nie Extra Long Text.
+Plural: OKKP_Ergebnisse
+Beschreibung: Ein Ergebnis je Prüfung und Prüflauf.
+Felder (Name | Typ | Hinweis):
+- ergebnisId | Number (Integer) | Primärschlüssel, Wert wird automatisch vergeben, Name genau so (nicht id)
+- prueflaufId | Number (Integer) | Verweis auf OKKP_Prueflauf (nur Integer-Feld, Beziehung kommt später)
+- ebene | Number (Integer)
+- bezugCode | Text | max. 50 Zeichen
+- pruefung | Text | max. 255 Zeichen
+- werte | Long Text | max. 4000 Zeichen
+- status | Text | max. 20 Zeichen
+- grund | Long Text | max. 1000 Zeichen
+- rang | Number (Integer)
+- bewertung | Text | max. 30 Zeichen
+- kommentar | Long Text | max. 1000 Zeichen
+- bewertetVon | Text | max. 255 Zeichen
+- bewertetAm | Date and Time
 
 ======================================================================
 Auftrag 10: Beziehungen (erst wenn alle 9 Record Types stehen)
 ======================================================================
-Lege in der Application „Kreditkontrolle im Kreditprozess“ die Beziehungen zwischen den OKKP-Record-Types genau laut der folgenden CSV an. Je Zeile: im Record Type aus Spalte record_type eine Beziehung mit dem Namen aus Spalte beziehung zum Record Type aus Spalte ziel, Art laut Spalte art, verknüpft über die Felder aus Spalte verknuepfung (links Feld im eigenen Record Type, rechts im Ziel). Namen exakt übernehmen. Neue Felder oder Tabellen dabei nicht anlegen.
-(darunter den Inhalt von record_types_beziehungen.csv einfügen:
-https://github.com/lancepitt/nippa/blob/main/kreditkontrolle/record_types_beziehungen.csv)
+Lege in der Application „Kreditkontrolle im Kreditprozess“ die folgenden Beziehungen zwischen den OKKP-Record-Types an. Je Zeile: im erstgenannten Record Type eine Beziehung mit genau diesem Namen zum Ziel-Record-Type, mit der genannten Art, verknüpft über die genannten Felder (links Feld im eigenen Record Type, rechts Feld im Ziel). Namen exakt übernehmen. Keine neuen Felder oder Tabellen anlegen.
+Beziehungen (Record Type | Name der Beziehung | Ziel | Art | Verknüpfung):
+- OKKP_Feld | okkpDokumenttyp | OKKP_Dokumenttyp | Many to One | dokumenttypId = dokumenttypId
+- OKKP_Dokumenttyp | okkpFeld | OKKP_Feld | One to Many | dokumenttypId = dokumenttypId
+- OKKP_Abgleich | okkpAbgleichfeld | OKKP_AbgleichFeld | One to Many | abgleichId = abgleichId
+- OKKP_Prueflauf | okkpWert | OKKP_Wert | One to Many | prueflaufId = prueflaufId
+- OKKP_Prueflauf | okkpErgebnis | OKKP_Ergebnis | One to Many | prueflaufId = prueflaufId
+- OKKP_Prueflauf | okkpDokument | OKKP_Dokument | One to Many | prueflaufId = prueflaufId
+- OKKP_Dokumenttyp | okkpDokument | OKKP_Dokument | One to Many | dokumenttypId = dokumenttypId
+- OKKP_Feld | okkpAbgleichfeld | OKKP_AbgleichFeld | One to Many | feldId = feldId
+- OKKP_Feld | okkpWert | OKKP_Wert | One to Many | feldId = feldId
+- OKKP_AbgleichFeld | okkpAbgleich | OKKP_Abgleich | Many to One | abgleichId = abgleichId
+- OKKP_AbgleichFeld | okkpFeld | OKKP_Feld | Many to One | feldId = feldId
+- OKKP_Dokument | okkpPrueflauf | OKKP_Prueflauf | Many to One | prueflaufId = prueflaufId
+- OKKP_Dokument | okkpDokumenttyp | OKKP_Dokumenttyp | Many to One | dokumenttypId = dokumenttypId
+- OKKP_Wert | okkpPrueflauf | OKKP_Prueflauf | Many to One | prueflaufId = prueflaufId
+- OKKP_Wert | okkpFeld | OKKP_Feld | Many to One | feldId = feldId
+- OKKP_Ergebnis | okkpPrueflauf | OKKP_Prueflauf | Many to One | prueflaufId = prueflaufId
