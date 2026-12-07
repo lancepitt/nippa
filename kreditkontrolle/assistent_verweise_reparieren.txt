@@ -1,0 +1,34 @@
+Auftrag an den Appian-Assistenten: Record-Type-Verweise reparieren
+Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
+
+Wann: Code wurde von Hand eingefügt und Appian meldet
+„Domain recordType cannot be used as constructor“ oder rote recordType!-Stellen.
+So geht es: Den Block zwischen den Linien kopieren und abschicken. Für ein anderes Objekt
+den Namen in Zeile 1 und die Liste der Record Types anpassen (unten eine Vorlage).
+
+
+======================================================================
+Auftrag: OKKP_Einrichtung reparieren
+======================================================================
+Das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“ hat den Syntaxfehler „function a!forEach parameter 2: Domain recordType cannot be used as constructor“.
+Ursache: Ich habe den Code als Text eingefügt. Deshalb sind die Ausdrücke recordType!OKKP_Dokumenttyp, recordType!OKKP_Feld, recordType!OKKP_FachRegel, recordType!OKKP_Abgleich und recordType!OKKP_AbgleichFeld keine echten Verweise auf die Record Types, sondern nur Text.
+Diese fünf Record Types gibt es in der Application schon, mit genau diesen Namen und Feldern.
+Bitte bearbeite das bestehende Interface: Ersetze jeden dieser Ausdrücke durch einen echten Verweis auf den vorhandenen Record Type, so als hätte man ihn über die Autovervollständigung ausgewählt. Das gilt auch für alle Feldverweise wie recordType!OKKP_Feld.fields.code, die auf das vorhandene Feld gleichen Namens zeigen sollen.
+Sonst nichts am Code ändern. Am Ende muss sich das Interface ohne Syntaxfehler speichern lassen.
+======================================================================
+
+
+Falls er das nicht versteht, von Hand: Bei jedem der fünf Datensatz-Bausteine (recordType!OKKP_Dokumenttyp( , recordType!OKKP_Feld( ,
+recordType!OKKP_FachRegel( , recordType!OKKP_Abgleich( , recordType!OKKP_AbgleichFeld( ) den Teil vor der Klammer löschen,
+„recordType!OKKP_“ neu tippen und den Record Type aus der Vorschlagsliste wählen. Rote Feldnamen danach genauso neu auswählen (.fields. tippen).
+
+
+======================================================================
+Vorlage für andere Objekte
+======================================================================
+Das Objekt <NAME> in der Application „Kreditkontrolle im Kreditprozess“ hat den Syntaxfehler „<FEHLERMELDUNG>“.
+Ursache: Ich habe den Code als Text eingefügt. Deshalb sind die Ausdrücke <recordType!OKKP_… aufzählen> keine echten Verweise auf die Record Types, sondern nur Text.
+Diese Record Types gibt es in der Application schon, mit genau diesen Namen, Feldern und Beziehungen.
+Bitte bearbeite das bestehende Objekt: Ersetze jeden dieser Ausdrücke durch einen echten Verweis auf den vorhandenen Record Type, so als hätte man ihn über die Autovervollständigung ausgewählt. Das gilt auch für alle Feld- und Beziehungsverweise (recordType!OKKP_….fields.… und recordType!OKKP_….relationships.…), die auf das vorhandene Feld bzw. die vorhandene Beziehung gleichen Namens zeigen sollen.
+Sonst nichts am Code ändern. Am Ende muss sich das Objekt ohne Syntaxfehler speichern lassen.
+======================================================================
