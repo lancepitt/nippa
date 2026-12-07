@@ -5,7 +5,8 @@ Vorher: altes Interface OKKP_Einrichtung löschen (falls noch da).
 So geht es: Je Schritt den Auftrag von „Auftrag:“ bis zur Zeile vor „Danach selbst prüfen“ kopieren und abschicken.
 Nach jedem Schritt speichern und prüfen, erst dann den nächsten. Bei einem Fehler nicht weiter, sondern Fehlermeldung melden.
 Schritte 1 bis 6 bauen dasselbe Interface wie 1 Einrichtung/OKKP_Einrichtung.txt, nur in kleinen Stücken.
-Hinweis: Dokumenttypen und fachliche Regeln stehen schon in den Tabellen, deren Knöpfe sind deshalb grau. Das ist richtig.
+Jetzt nötig: Schritte 1, 4, 5, 6. Dokumenttypen und fachliche Regeln stehen schon in den Tabellen.
+Schritte 2 und 3 nur für eine neue, leere Umgebung (z. B. TEST oder PROD), dort alle sechs der Reihe nach.
 
 ======================================================================
 Schritt 1: Grundgerüst mit Zählern
@@ -107,7 +108,7 @@ ENDE CODE
 Danach selbst prüfen: Vorschau zeigt 5 Zeilen, Dokumenttypen 3 von 3, Felder 0 von 103, Fachliche Regeln 7 von 7, Abgleiche 0 von 11, Feldzuordnungen 0 von 24.
 
 ======================================================================
-Schritt 2: Knopf 1 Dokumenttypen
+Schritt 2: Knopf 1 Dokumenttypen (nur in neuer, leerer Umgebung)
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
@@ -119,7 +120,7 @@ ANFANG CODE
     a!map(code: "SMS", name: "Sicherheitenansicht SMS", reihenfolge: 3)
   },
 ENDE CODE
-b) Füge in a!buttonArrayLayout bei buttons diesen Knopf ein:
+b) Füge in a!buttonArrayLayout bei buttons diesen Knopf ein (Knöpfe nach der Nummer in der Beschriftung ordnen):
 ANFANG CODE
   a!buttonWidget(
     label: "1 | Dokumenttypen anlegen",
@@ -145,7 +146,7 @@ Alle recordType!OKKP_…-Ausdrücke sind echte Verweise auf die vorhandenen Reco
 Danach selbst prüfen: Knopf „1 | Dokumenttypen anlegen“ ist da und grau (Dokumenttypen schon 3 von 3).
 
 ======================================================================
-Schritt 3: Knopf 3 Fachliche Regeln
+Schritt 3: Knopf 3 Fachliche Regeln (nur in neuer, leerer Umgebung)
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
@@ -161,7 +162,7 @@ ANFANG CODE
     a!map(code: "P500_06B", bezeichnung: "PRF-500-06 Vertragsparteien mit Geburtsdatum am Unterschriftenblock", beschreibung: "Alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock (DOK-0188, Ja oder Nein laut Auslesen).", parameter: null, reihenfolge: 7)
   },
 ENDE CODE
-b) Füge in a!buttonArrayLayout bei buttons nach dem Knopf 1 diesen Knopf ein:
+b) Füge in a!buttonArrayLayout bei buttons diesen Knopf ein (Knöpfe nach der Nummer in der Beschriftung ordnen):
 ANFANG CODE
   a!buttonWidget(
     label: "3 | Fachliche Regeln anlegen",
@@ -302,7 +303,7 @@ ENDE CODE
 
 Teil b, Auftrag:
 Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
-Füge in a!buttonArrayLayout bei buttons zwischen Knopf 1 und Knopf 3 diesen Knopf ein. Die Variable local!felder gibt es schon.
+Füge in a!buttonArrayLayout bei buttons diesen Knopf ein (Knöpfe nach der Nummer in der Beschriftung ordnen). Die Variable local!felder gibt es schon.
 ANFANG CODE
   a!buttonWidget(
     label: "2 | Felder anlegen",
@@ -352,7 +353,7 @@ ANFANG CODE
     a!map(code: "B11", merkmal: "Sicherheitsart", vergleichsart: "TEXT", toleranz: null, reihenfolge: 11, felder: {"DOK-0048", "DOK-0069", "SMS-0002"})
   },
 ENDE CODE
-b) Füge in a!buttonArrayLayout bei buttons nach Knopf 3 diesen Knopf ein:
+b) Füge in a!buttonArrayLayout bei buttons diesen Knopf ein (Knöpfe nach der Nummer in der Beschriftung ordnen):
 ANFANG CODE
   a!buttonWidget(
     label: "4 | Abgleiche anlegen",
@@ -389,7 +390,7 @@ ANFANG CODE
   local!benoetigt: union(touniformstring(a!flatten(a!forEach(local!abgl, fv!item.felder))), touniformstring({})),
   local!fehlend: difference(local!benoetigt, local!fCodes),
 ENDE CODE
-b) Füge in a!buttonArrayLayout bei buttons nach Knopf 4 diesen Knopf ein:
+b) Füge in a!buttonArrayLayout bei buttons diesen Knopf ein (Knöpfe nach der Nummer in der Beschriftung ordnen):
 ANFANG CODE
   a!buttonWidget(
     label: "5 | Feldzuordnungen der Abgleiche anlegen",
