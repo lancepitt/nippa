@@ -1,58 +1,85 @@
 Aktueller Auftrag an den Appian-Assistenten
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 3 von 10
+Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 4 von 10
 
-Teile 1 bis 2 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
+Teile 1 bis 3 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
 
 ======================================================================
-Teil 3: Neue Prüfung: Kopf mit den 4 Schritten
+Teil 4: Schritt 1 Dokumente hochladen
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Füge in a!headerContentLayout bei contents nach dem Block der Liste diesen Block als zweites Element ein. Er ist nur bei local!modus = "neu" sichtbar; seine innere Liste { … } wird in den nächsten Teilen erweitert.
+Im Block if(local!modus <> "neu", {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach a!sectionLayout „Neue Prüfung“). Es nutzt cons!OKKP_ORDNER_DOKUMENTE und rule!OKKP_LlmAuslesen.
 Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 ANFANG CODE
+/* Schritt 1 */
 if(
-  local!modus <> "neu",
+  local!schritt <> 1,
   {},
-  {
-    a!sectionLayout(
-      label: "Neue Prüfung",
-      labelSize: "MEDIUM",
-      contents: {
-        a!columnsLayout(
-          columns: a!forEach(
-            {"Dokumente hochladen", "Felder auslesen", "Prüfen", "Abgleich und Ergebnis"},
-            a!columnLayout(
-              contents: a!cardLayout(
-                contents: a!richTextDisplayField(
-                  labelPosition: "COLLAPSED",
-                  value: a!richTextItem(
-                    text: fv!index & "  " & fv!item,
-                    style: if(fv!index = local!schritt, "STRONG", "PLAIN"),
-                    color: if(fv!index <= local!schritt, "ACCENT", "SECONDARY")
-                  )
-                ),
-                showBorder: false,
-                style: if(fv!index = local!schritt, "ACCENT", "NONE"),
-                padding: "STANDARD"
+  a!sectionLayout(
+    label: "Dokumente hochladen",
+    contents: {
+      a!textField(
+        label: "Antragsnummer",
+        instructions: "Leer lassen: Kundennummer aus dem Finanzierungsantrag",
+        value: local!antragsnr,
+        saveInto: local!antragsnr
+      ),
+      a!columnsLayout(
+        columns: a!forEach(
+          local!st.dokumente,
+          a!columnLayout(
+            contents: a!fileUploadField(
+              label: fv!item.name,
+              target: cons!OKKP_ORDNER_DOKUMENTE,
+              maxSelections: 1,
+              value: if(index(local!dateien, fv!index, 0) = 0, null, todocument(index(local!dateien, fv!index, 0))),
+              saveInto: a!save(
+                local!dateien,
+                a!update(
+                  local!dateien,
+                  fv!index,
+                  if(a!isNullOrEmpty(save!value), 0, tointeger(index(save!value, 1, 0)))
+                )
               )
             )
-          ),
-          spacing: "DENSE"
-        ),
-        a!buttonArrayLayout(
-          buttons: a!buttonWidget(
-            label: "Abbrechen",
-            style: "LINK",
-            saveInto: a!save(local!modus, "liste")
-          ),
-          align: "END"
+          )
         )
-      }
-    )
-  }
+      ),
+      a!richTextDisplayField(
+        labelPosition: "COLLAPSED",
+        value: a!richTextItem(text: local!fehler, color: "NEGATIVE"),
+        showWhen: local!fehler <> ""
+      ),
+      a!buttonArrayLayout(
+        buttons: {
+          a!buttonWidget(
+            label: "Werte von Hand erfassen",
+            style: "OUTLINE",
+            saveInto: {a!save(local!fehler, ""), a!save(local!schritt, 2)}
+          ),
+          a!buttonWidget(
+            label: "Hochladen und auslesen",
+            style: "SOLID",
+            disabled: and(a!forEach(local!dateien, fv!item = 0)),
+            saveInto: a!submitUploadedFiles(
+              onSuccess: {
+                a!save(local!llm, rule!OKKP_LlmAuslesen(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)),
+                a!save(local!werte, local!llm.werte),
+                a!save(local!sicherheiten, local!llm.sicherheiten),
+                a!save(local!herkuenfte, local!llm.herkuenfte),
+                a!save(local!fehler, local!llm.fehler),
+                a!save(local!schritt, if(local!llm.fehler = "", 2, 1))
+              },
+              onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
+            )
+          )
+        },
+        align: "END"
+      )
+    }
+  )
 )
 ENDE CODE
 
-Danach selbst prüfen: „Neue Prüfung“ klicken: Kopf mit 1 Dokumente hochladen | 2 Felder auslesen | 3 Prüfen | 4 Abgleich und Ergebnis, „Abbrechen“ führt zurück zur Liste.
+Danach selbst prüfen: Schritt 1 zeigt Antragsnummer, drei Upload-Felder und die Knöpfe „Werte von Hand erfassen“ und „Hochladen und auslesen“. Auslesen geht erst mit Azure, deshalb hier noch nicht klicken.
