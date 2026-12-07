@@ -187,7 +187,7 @@ Teil 4: Schritt 1 Dokumente hochladen
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Im Block if(local!modus <> "neu", {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach a!sectionLayout „Neue Prüfung“). Es nutzt cons!OKKP_ORDNER_DOKUMENTE und rule!OKKP_LlmAuslesen.
+Im Block if(local!modus <> "neu", {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach a!sectionLayout „Neue Prüfung“). Es nutzt cons!OKKP_ORDNER_DOKUMENTE, cons!OKKP_PM_AUSLESEN, rule!OKKP_AuslesePrompts und rule!OKKP_AntwortenAuswerten (siehe assistent_ai_skill.txt, vorher anlegen).
 Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 ANFANG CODE
 /* Schritt 1 */
@@ -241,14 +241,31 @@ if(
             style: "SOLID",
             disabled: and(a!forEach(local!dateien, fv!item = 0)),
             saveInto: a!submitUploadedFiles(
-              onSuccess: {
-                a!save(local!llm, rule!OKKP_LlmAuslesen(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)),
-                a!save(local!werte, local!llm.werte),
-                a!save(local!sicherheiten, local!llm.sicherheiten),
-                a!save(local!herkuenfte, local!llm.herkuenfte),
-                a!save(local!fehler, local!llm.fehler),
-                a!save(local!schritt, if(local!llm.fehler = "", 2, 1))
-              },
+              onSuccess: a!startProcess(
+                processModel: cons!OKKP_PM_AUSLESEN,
+                processParameters: a!map(
+                  dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
+                  prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
+                ),
+                onSuccess: {
+                  a!save(
+                    local!llm,
+                    rule!OKKP_AntwortenAuswerten(
+                      felder: local!st.felder,
+                      dokumente: local!st.dokumente,
+                      dateien: local!dateien,
+                      antworten: fv!processInfo.pv.antworten,
+                      fehler: fv!processInfo.pv.fehler
+                    )
+                  ),
+                  a!save(local!werte, local!llm.werte),
+                  a!save(local!sicherheiten, local!llm.sicherheiten),
+                  a!save(local!herkuenfte, local!llm.herkuenfte),
+                  a!save(local!fehler, local!llm.fehler),
+                  a!save(local!schritt, if(local!llm.fehler = "", 2, 1))
+                },
+                onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+              ),
               onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
             )
           )

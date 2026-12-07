@@ -1,0 +1,41 @@
+/* Antworten des AI Skills (aus dem Prozessmodell OKKP_PM_Auslesen) in Werte je Feld umsetzen.
+   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp, 0 = keins),
+   ri!antworten, ri!fehler (Text-Listen, je hochgeladenem Dokument in dessen Reihenfolge)
+   -> a!map(werte, sicherheiten, herkuenfte, fehler), Listen in der Reihenfolge von ri!felder. */
+a!localVariables(
+  local!pos: where(a!forEach(ri!dateien, tointeger(fv!item) <> 0)),
+  local!je: a!forEach(
+    local!pos,
+    a!localVariables(
+      local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
+      local!text: tostring(index(ri!antworten, fv!index, "")),
+      local!f: tostring(index(ri!fehler, fv!index, "")),
+      local!json: trim(substitute(substitute(local!text, "```json", ""), "```", "")),
+      local!ok: and(local!json <> "", left(local!json, 1) = "{"),
+      local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
+      a!map(
+        codes: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "code", "")))),
+        werte: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "wert", "")))),
+        sicherheiten: a!forEach(local!felder, todecimal(index(fv!item, "sicherheit", null))),
+        fehler: if(
+          local!f <> "",
+          local!name & ": " & local!f,
+          if(local!ok, "", local!name & ": Antwort des AI Skills nicht lesbar")
+        )
+      )
+    )
+  ),
+  local!codes: touniformstring(a!flatten(a!forEach(local!je, fv!item.codes))),
+  local!werte: touniformstring(a!flatten(a!forEach(local!je, fv!item.werte))),
+  local!sich: todecimal(a!flatten(a!forEach(local!je, fv!item.sicherheiten))),
+  local!idx: a!forEach(
+    ri!felder,
+    a!localVariables(local!i: wherecontains(tostring(fv!item.code), local!codes), if(count(local!i) = 0, 0, local!i[1]))
+  ),
+  a!map(
+    werte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "", index(local!werte, fv!item, "")))),
+    sicherheiten: a!forEach(local!idx, if(fv!item = 0, null, index(local!sich, fv!item, null))),
+    herkuenfte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "Erfasst", "Ausgelesen"))),
+    fehler: joinarray(reject(fn!isnull, a!forEach(local!je, if(fv!item.fehler = "", null, fv!item.fehler))), " | ")
+  )
+)

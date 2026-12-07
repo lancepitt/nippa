@@ -282,14 +282,31 @@ a!localVariables(
                       style: "SOLID",
                       disabled: and(a!forEach(local!dateien, fv!item = 0)),
                       saveInto: a!submitUploadedFiles(
-                        onSuccess: {
-                          a!save(local!llm, rule!OKKP_LlmAuslesen(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)),
-                          a!save(local!werte, local!llm.werte),
-                          a!save(local!sicherheiten, local!llm.sicherheiten),
-                          a!save(local!herkuenfte, local!llm.herkuenfte),
-                          a!save(local!fehler, local!llm.fehler),
-                          a!save(local!schritt, if(local!llm.fehler = "", 2, 1))
-                        },
+                        onSuccess: a!startProcess(
+                          processModel: cons!OKKP_PM_AUSLESEN,
+                          processParameters: a!map(
+                            dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
+                            prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
+                          ),
+                          onSuccess: {
+                            a!save(
+                              local!llm,
+                              rule!OKKP_AntwortenAuswerten(
+                                felder: local!st.felder,
+                                dokumente: local!st.dokumente,
+                                dateien: local!dateien,
+                                antworten: fv!processInfo.pv.antworten,
+                                fehler: fv!processInfo.pv.fehler
+                              )
+                            ),
+                            a!save(local!werte, local!llm.werte),
+                            a!save(local!sicherheiten, local!llm.sicherheiten),
+                            a!save(local!herkuenfte, local!llm.herkuenfte),
+                            a!save(local!fehler, local!llm.fehler),
+                            a!save(local!schritt, if(local!llm.fehler = "", 2, 1))
+                          },
+                          onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+                        ),
                         onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
                       )
                     )

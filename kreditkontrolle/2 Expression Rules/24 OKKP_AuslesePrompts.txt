@@ -1,0 +1,37 @@
+/* Prompts für den AI Skill (Execute Generative AI Skill, Runtime Prompt): einer je hochgeladenem Dokument, in der Reihenfolge der hochgeladenen Dokumente.
+   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp in der Reihenfolge von ri!dokumente, 0 = keins) -> Liste Text.
+   Neue Felder brauchen keine Codeänderung: die Feldliste kommt aus OKKP_Feld. */
+a!localVariables(
+  local!fDokIds: tointeger(a!forEach(ri!felder, fv!item.dokumenttypId)),
+  local!formate: a!map(
+    BETRAG: "Betrag im Format € 1.234,56",
+    ZAHL: "Zahl im deutschen Format, z. B. 1.234,5",
+    PROZENT: "Prozentwert im Format 3,25 %",
+    DATUM: "Datum im Format TT.MM.JJJJ",
+    IBAN: "IBAN mit Leerzeichen in Vierergruppen",
+    JANEIN: "Ja, wenn die Unterschrift vorhanden ist, sonst Nein"
+  ),
+  local!pos: where(a!forEach(ri!dateien, tointeger(fv!item) <> 0)),
+  a!forEach(
+    local!pos,
+    a!localVariables(
+      local!d: index(ri!dokumente, fv!item, null),
+      local!fp: wherecontains(tointeger(local!d.dokumenttypId), local!fDokIds),
+      local!liste: joinarray(
+        a!forEach(
+          index(ri!felder, local!fp, {}),
+          fv!item.code & " | " & fv!item.label & " | "
+            & index(local!formate, tostring(fv!item.typ), "Text wie im Dokument")
+        ),
+        char(10)
+      ),
+      "Du liest Felder aus einem Kreditdokument einer Bank aus. Dokumenttyp: " & local!d.name & char(10)
+        & "Gib jedes angefragte Feld genau einmal zurück, mit seinem Code. Übernimm den Wert so, wie er im Dokument steht, im angegebenen Format. "
+        & "Erfinde nichts: fehlt ein Feld im Dokument, gib wert als leeren Text und sicherheit 0 zurück. "
+        & "sicherheit ist eine Zahl von 0 bis 1 und gibt an, wie sicher der Wert eindeutig und richtig gelesen ist." & char(10)
+        & "Antworte ausschließlich mit JSON, ohne Markdown und ohne weiteren Text, genau in dieser Form:" & char(10)
+        & "{""felder"": [{""code"": ""DOK-0001"", ""wert"": ""…"", ""sicherheit"": 0.9}]}" & char(10)
+        & "Felder (Code | Bezeichnung | Format):" & char(10) & local!liste
+    )
+  )
+)
