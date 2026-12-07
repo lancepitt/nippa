@@ -385,8 +385,11 @@ Schritt 6: Knopf 5 Feldzuordnungen
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
-a) Füge direkt vor local!zeile diese zwei lokalen Variablen ein:
+a) Füge direkt vor local!zeile diese fünf lokalen Variablen ein:
 ANFANG CODE
+  local!pAbgl: touniformstring(a!flatten(a!forEach(local!abgl, a!localVariables(local!ac: fv!item.code, a!forEach(fv!item.felder, local!ac))))),
+  local!pFeld: touniformstring(a!flatten(a!forEach(local!abgl, fv!item.felder))),
+  local!pPos: tointeger(a!flatten(a!forEach(local!abgl, a!forEach(fv!item.felder, fv!index)))),
   local!benoetigt: union(touniformstring(a!flatten(a!forEach(local!abgl, fv!item.felder))), touniformstring({})),
   local!fehlend: difference(local!benoetigt, local!fCodes),
 ENDE CODE
@@ -397,21 +400,12 @@ ANFANG CODE
     style: "SOLID",
     disabled: or(local!nZuord > 0, count(local!abglListe) < 11, count(local!feldListe) = 0, count(local!fehlend) > 0),
     saveInto: a!writeRecords(
-      records: a!flatten(
-        a!forEach(
-          local!abgl,
-          a!localVariables(
-            local!aId: index(local!aIds, index(wherecontains(tostring(fv!item.code), local!aCodes), 1, 0), null),
-            local!aFelder: fv!item.felder,
-            a!forEach(
-              local!aFelder,
-              recordType!OKKP_AbgleichFeld(
-                recordType!OKKP_AbgleichFeld.fields.abgleichId: local!aId,
-                recordType!OKKP_AbgleichFeld.fields.feldId: index(local!fIds, index(wherecontains(tostring(fv!item), local!fCodes), 1, 0), null),
-                recordType!OKKP_AbgleichFeld.fields.reihenfolge: fv!index
-              )
-            )
-          )
+      records: a!forEach(
+        enumerate(count(local!pFeld)) + 1,
+        recordType!OKKP_AbgleichFeld(
+          recordType!OKKP_AbgleichFeld.fields.abgleichId: index(local!aIds, index(wherecontains(index(local!pAbgl, fv!item, ""), local!aCodes), 1, 0), null),
+          recordType!OKKP_AbgleichFeld.fields.feldId: index(local!fIds, index(wherecontains(index(local!pFeld, fv!item, ""), local!fCodes), 1, 0), null),
+          recordType!OKKP_AbgleichFeld.fields.reihenfolge: index(local!pPos, fv!item, null)
         )
       ),
       onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 5 erledigt")},

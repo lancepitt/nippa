@@ -1,32 +1,45 @@
 Aktueller Auftrag an den Appian-Assistenten
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: OKKP_Einrichtung, Knopf 5 (Feldzuordnungen) macht nichts
+Stand: 2026-12-07 | Thema: OKKP_Einrichtung, Knopf 5 schreibt 0 Zuordnungen (Meldung „erledigt“, aber 0 von 24)
+
+Ursache: Knopf 5 baut die Datensätze in zwei verschachtelten Schleifen; das ergibt in Appian eine leere Liste.
+Neu: erst drei flache Listen (Abgleich-Code, Feld-Code, Position je Zuordnung), dann eine einfache Schleife wie bei Knopf 2 und 4.
 
 ======================================================================
 Auftrag
 ======================================================================
 Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
-Füge in a!sectionLayout bei contents ganz oben (als erstes Element, vor der Zählerzeile) dieses Feld ein.
-Es zeigt vorübergehend Prüfwerte an und wird später wieder entfernt. Sonst nichts am Code ändern.
-Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
-
+a) Füge in a!localVariables direkt vor local!benoetigt diese drei lokalen Variablen ein:
 ANFANG CODE
-a!richTextDisplayField(
-  labelPosition: "COLLAPSED",
-  value: "PRÜFWERTE | Abgleiche: " & count(local!abglListe)
-    & " | Felder: " & count(local!feldListe)
-    & " | fehlende Codes: " & count(local!fehlend)
-    & " (" & joinarray(local!fehlend, ", ") & ")"
-    & " | Zuordnungen: " & local!nZuord
-    & " | Codes Abgleiche: " & joinarray(local!aCodes, ", ")
-    & " | zu schreibende Zuordnungen: " & count(a!flatten(a!forEach(local!abgl, fv!item.felder)))
-)
+  local!pAbgl: touniformstring(a!flatten(a!forEach(local!abgl, a!localVariables(local!ac: fv!item.code, a!forEach(fv!item.felder, local!ac))))),
+  local!pFeld: touniformstring(a!flatten(a!forEach(local!abgl, fv!item.felder))),
+  local!pPos: tointeger(a!flatten(a!forEach(local!abgl, a!forEach(fv!item.felder, fv!index)))),
 ENDE CODE
+b) Ersetze den kompletten Knopf mit der Beschriftung „5 | Feldzuordnungen der Abgleiche anlegen“ (das ganze a!buttonWidget) durch diesen:
+ANFANG CODE
+  a!buttonWidget(
+    label: "5 | Feldzuordnungen der Abgleiche anlegen",
+    style: "SOLID",
+    disabled: or(local!nZuord > 0, count(local!abglListe) < 11, count(local!feldListe) = 0, count(local!fehlend) > 0),
+    saveInto: a!writeRecords(
+      records: a!forEach(
+        enumerate(count(local!pFeld)) + 1,
+        recordType!OKKP_AbgleichFeld(
+          recordType!OKKP_AbgleichFeld.fields.abgleichId: index(local!aIds, index(wherecontains(index(local!pAbgl, fv!item, ""), local!aCodes), 1, 0), null),
+          recordType!OKKP_AbgleichFeld.fields.feldId: index(local!fIds, index(wherecontains(index(local!pFeld, fv!item, ""), local!fCodes), 1, 0), null),
+          recordType!OKKP_AbgleichFeld.fields.reihenfolge: index(local!pPos, fv!item, null)
+        )
+      ),
+      onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 5 erledigt")},
+      onError: a!save(local!meldung, "Schritt 5 fehlgeschlagen")
+    )
+  )
+ENDE CODE
+c) Entferne das Feld mit dem Text „PRÜFWERTE | …“ wieder (das a!richTextDisplayField ganz oben in contents).
+recordType!OKKP_AbgleichFeld und seine Felder sind echte Verweise auf den vorhandenen Record Type, so als wären sie über die Autovervollständigung gewählt. Sonst nichts am Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 
 ======================================================================
 Danach (Nutzer)
 ======================================================================
-Vorschau öffnen und melden:
-1. die Zeile „PRÜFWERTE | …“ vollständig
-2. ist Knopf 5 grau oder klickbar?
-3. welche Meldung erscheint nach dem Klick (Schritt 5 erledigt | fehlgeschlagen | keine)?
+Knopf 5 klicken: „Schritt 5 erledigt“ und Feldzuordnungen der Abgleiche 24 von 24.
+Falls weiter 0 von 24: im Record Type OKKP_AbgleichFeld unter „Data“ nachsehen, ob dort Zeilen stehen, und melden.
