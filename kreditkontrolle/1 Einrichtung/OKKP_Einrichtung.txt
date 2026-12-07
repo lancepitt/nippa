@@ -1,6 +1,7 @@
 /* OKKP_Einrichtung: legt die Stammdaten der Kreditkontrolle einmalig an (erzeugt aus rlb_felder.py, nur Struktur, keine Kundendaten).
-   3 Dokumenttypen mit 103 Feldern, 7 fachliche Regeln, 11 Abgleiche mit 24 Feldzuordnungen.
-   Die Schritte der Reihe nach klicken. Jeder Schritt geht nur, solange sein Record Type leer ist. Danach wird das Interface nicht mehr gebraucht. */
+   3 Dokumenttypen, 103 Felder, 7 fachliche Regeln, 11 Abgleiche, 24 Feldzuordnungen.
+   Die Schritte 1 bis 5 der Reihe nach klicken. Jeder Schritt geht nur, solange sein Record Type leer ist und seine Vorgänger stehen.
+   Jeder Record Type wird einzeln geschrieben, Verweise (dokumenttypId, abgleichId, feldId) über den Code nachgeschlagen; keine verschachtelten Beziehungen. */
 a!localVariables(
   local!lauf: 0,
   local!meldung: "",
@@ -154,15 +155,6 @@ a!localVariables(
     ).totalCount,
     refreshOnVarChange: local!lauf
   ),
-  local!nAbgl: a!refreshVariable(
-    value: a!queryRecordType(
-      recordType: recordType!OKKP_Abgleich,
-      fields: recordType!OKKP_Abgleich.fields.abgleichId,
-      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
-      fetchTotalCount: true
-    ).totalCount,
-    refreshOnVarChange: local!lauf
-  ),
   local!nZuord: a!refreshVariable(
     value: a!queryRecordType(
       recordType: recordType!OKKP_AbgleichFeld,
@@ -172,6 +164,16 @@ a!localVariables(
     ).totalCount,
     refreshOnVarChange: local!lauf
   ),
+  local!dokListe: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_Dokumenttyp,
+      fields: {recordType!OKKP_Dokumenttyp.fields.dokumenttypId, recordType!OKKP_Dokumenttyp.fields.code},
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+    ).data,
+    refreshOnVarChange: local!lauf
+  ),
+  local!dCodes: touniformstring(a!forEach(local!dokListe, fv!item[recordType!OKKP_Dokumenttyp.fields.code])),
+  local!dIds: tointeger(a!forEach(local!dokListe, fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId])),
   local!feldListe: a!refreshVariable(
     value: a!queryRecordType(
       recordType: recordType!OKKP_Feld,
@@ -182,6 +184,16 @@ a!localVariables(
   ),
   local!fCodes: touniformstring(a!forEach(local!feldListe, fv!item[recordType!OKKP_Feld.fields.code])),
   local!fIds: tointeger(a!forEach(local!feldListe, fv!item[recordType!OKKP_Feld.fields.feldId])),
+  local!abglListe: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_Abgleich,
+      fields: {recordType!OKKP_Abgleich.fields.abgleichId, recordType!OKKP_Abgleich.fields.code},
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+    ).data,
+    refreshOnVarChange: local!lauf
+  ),
+  local!aCodes: touniformstring(a!forEach(local!abglListe, fv!item[recordType!OKKP_Abgleich.fields.code])),
+  local!aIds: tointeger(a!forEach(local!abglListe, fv!item[recordType!OKKP_Abgleich.fields.abgleichId])),
   local!benoetigt: union(touniformstring(a!flatten(a!forEach(local!abgl, fv!item.felder))), touniformstring({})),
   local!fehlend: difference(local!benoetigt, local!fCodes),
   local!zeile: a!forEach(
@@ -189,7 +201,7 @@ a!localVariables(
       a!map(name: "Dokumenttypen", ist: local!nDok, soll: 3),
       a!map(name: "Felder", ist: count(local!feldListe), soll: 103),
       a!map(name: "Fachliche Regeln", ist: local!nRegel, soll: 7),
-      a!map(name: "Abgleiche", ist: local!nAbgl, soll: 11),
+      a!map(name: "Abgleiche", ist: count(local!abglListe), soll: 11),
       a!map(name: "Feldzuordnungen der Abgleiche", ist: local!nZuord, soll: 24)
     },
     a!richTextItem(
@@ -210,32 +222,17 @@ a!localVariables(
         align: "START",
         buttons: {
           a!buttonWidget(
-            label: "1 | Dokumenttypen und Felder anlegen",
+            label: "1 | Dokumenttypen anlegen",
             style: "SOLID",
-            disabled: or(local!nDok > 0, count(local!feldListe) > 0),
+            disabled: local!nDok > 0,
             saveInto: a!writeRecords(
               records: a!forEach(
                 local!dok,
-                a!localVariables(
-                  local!d: fv!item,
-                  recordType!OKKP_Dokumenttyp(
-                    recordType!OKKP_Dokumenttyp.fields.code: local!d.code,
-                    recordType!OKKP_Dokumenttyp.fields.name: local!d.name,
-                    recordType!OKKP_Dokumenttyp.fields.reihenfolge: local!d.reihenfolge,
-                    recordType!OKKP_Dokumenttyp.fields.aktiv: true,
-                    recordType!OKKP_Dokumenttyp.relationships.okkpFeld: a!forEach(
-                      index(local!felder, wherecontains(tostring(local!d.code), touniformstring(local!felder.dok)), {}),
-                      recordType!OKKP_Feld(
-                        recordType!OKKP_Feld.fields.code: fv!item.code,
-                        recordType!OKKP_Feld.fields.abschnitt: fv!item.abschnitt,
-                        recordType!OKKP_Feld.fields.label: fv!item.label,
-                        recordType!OKKP_Feld.fields.typ: fv!item.typ,
-                        recordType!OKKP_Feld.fields.pflicht: fv!item.pflicht,
-                        recordType!OKKP_Feld.fields.reihenfolge: fv!item.reihenfolge,
-                        recordType!OKKP_Feld.fields.aktiv: true
-                      )
-                    )
-                  )
+                recordType!OKKP_Dokumenttyp(
+                  recordType!OKKP_Dokumenttyp.fields.code: fv!item.code,
+                  recordType!OKKP_Dokumenttyp.fields.name: fv!item.name,
+                  recordType!OKKP_Dokumenttyp.fields.reihenfolge: fv!item.reihenfolge,
+                  recordType!OKKP_Dokumenttyp.fields.aktiv: true
                 )
               ),
               onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 1 erledigt")},
@@ -243,7 +240,29 @@ a!localVariables(
             )
           ),
           a!buttonWidget(
-            label: "2 | Fachliche Regeln anlegen",
+            label: "2 | Felder anlegen",
+            style: "SOLID",
+            disabled: or(count(local!feldListe) > 0, local!nDok < 3),
+            saveInto: a!writeRecords(
+              records: a!forEach(
+                local!felder,
+                recordType!OKKP_Feld(
+                  recordType!OKKP_Feld.fields.dokumenttypId: index(local!dIds, index(wherecontains(tostring(fv!item.dok), local!dCodes), 1, 0), null),
+                  recordType!OKKP_Feld.fields.code: fv!item.code,
+                  recordType!OKKP_Feld.fields.abschnitt: fv!item.abschnitt,
+                  recordType!OKKP_Feld.fields.label: fv!item.label,
+                  recordType!OKKP_Feld.fields.typ: fv!item.typ,
+                  recordType!OKKP_Feld.fields.pflicht: fv!item.pflicht,
+                  recordType!OKKP_Feld.fields.reihenfolge: fv!item.reihenfolge,
+                  recordType!OKKP_Feld.fields.aktiv: true
+                )
+              ),
+              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 2 erledigt")},
+              onError: a!save(local!meldung, "Schritt 2 fehlgeschlagen")
+            )
+          ),
+          a!buttonWidget(
+            label: "3 | Fachliche Regeln anlegen",
             style: "SOLID",
             disabled: local!nRegel > 0,
             saveInto: a!writeRecords(
@@ -258,29 +277,45 @@ a!localVariables(
                   recordType!OKKP_FachRegel.fields.aktiv: true
                 )
               ),
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 2 erledigt")},
-              onError: a!save(local!meldung, "Schritt 2 fehlgeschlagen")
+              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 3 erledigt")},
+              onError: a!save(local!meldung, "Schritt 3 fehlgeschlagen")
             )
           ),
           a!buttonWidget(
-            label: "3 | Abgleiche mit Feldzuordnungen anlegen",
+            label: "4 | Abgleiche anlegen",
             style: "SOLID",
-            disabled: or(local!nAbgl > 0, count(local!feldListe) = 0, count(local!fehlend) > 0),
+            disabled: count(local!abglListe) > 0,
             saveInto: a!writeRecords(
               records: a!forEach(
                 local!abgl,
-                a!localVariables(
-                  local!a: fv!item,
-                  recordType!OKKP_Abgleich(
-                    recordType!OKKP_Abgleich.fields.code: local!a.code,
-                    recordType!OKKP_Abgleich.fields.merkmal: local!a.merkmal,
-                    recordType!OKKP_Abgleich.fields.vergleichsart: local!a.vergleichsart,
-                    recordType!OKKP_Abgleich.fields.toleranz: local!a.toleranz,
-                    recordType!OKKP_Abgleich.fields.reihenfolge: local!a.reihenfolge,
-                    recordType!OKKP_Abgleich.fields.aktiv: true,
-                    recordType!OKKP_Abgleich.relationships.okkpAbgleichfeld: a!forEach(
-                      local!a.felder,
+                recordType!OKKP_Abgleich(
+                  recordType!OKKP_Abgleich.fields.code: fv!item.code,
+                  recordType!OKKP_Abgleich.fields.merkmal: fv!item.merkmal,
+                  recordType!OKKP_Abgleich.fields.vergleichsart: fv!item.vergleichsart,
+                  recordType!OKKP_Abgleich.fields.toleranz: fv!item.toleranz,
+                  recordType!OKKP_Abgleich.fields.reihenfolge: fv!item.reihenfolge,
+                  recordType!OKKP_Abgleich.fields.aktiv: true
+                )
+              ),
+              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 4 erledigt")},
+              onError: a!save(local!meldung, "Schritt 4 fehlgeschlagen")
+            )
+          ),
+          a!buttonWidget(
+            label: "5 | Feldzuordnungen der Abgleiche anlegen",
+            style: "SOLID",
+            disabled: or(local!nZuord > 0, count(local!abglListe) < 11, count(local!feldListe) = 0, count(local!fehlend) > 0),
+            saveInto: a!writeRecords(
+              records: a!flatten(
+                a!forEach(
+                  local!abgl,
+                  a!localVariables(
+                    local!aId: index(local!aIds, index(wherecontains(tostring(fv!item.code), local!aCodes), 1, 0), null),
+                    local!aFelder: fv!item.felder,
+                    a!forEach(
+                      local!aFelder,
                       recordType!OKKP_AbgleichFeld(
+                        recordType!OKKP_AbgleichFeld.fields.abgleichId: local!aId,
                         recordType!OKKP_AbgleichFeld.fields.feldId: index(local!fIds, index(wherecontains(tostring(fv!item), local!fCodes), 1, 0), null),
                         recordType!OKKP_AbgleichFeld.fields.reihenfolge: fv!index
                       )
@@ -288,8 +323,8 @@ a!localVariables(
                   )
                 )
               ),
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 3 erledigt")},
-              onError: a!save(local!meldung, "Schritt 3 fehlgeschlagen")
+              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 5 erledigt")},
+              onError: a!save(local!meldung, "Schritt 5 fehlgeschlagen")
             )
           )
         }
@@ -297,7 +332,7 @@ a!localVariables(
       a!richTextDisplayField(
         labelPosition: "COLLAPSED",
         value: a!richTextItem(
-          text: "Schritt 3 wartet auf Felder mit diesen Codes: " & joinarray(local!fehlend, ", "),
+          text: "Schritt 5 wartet auf Felder mit diesen Codes: " & joinarray(local!fehlend, ", "),
           color: "NEGATIVE"
         ),
         showWhen: and(count(local!feldListe) > 0, count(local!fehlend) > 0)
