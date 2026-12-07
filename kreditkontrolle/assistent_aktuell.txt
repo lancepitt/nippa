@@ -1,52 +1,82 @@
 Aktueller Auftrag an den Appian-Assistenten
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 1 von 10
+Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 2 von 10
 
-Einrichtung ist fertig (alle fünf Zeilen voll). Jetzt das Interface OKKP_Kreditkontrolle in 10 Teilen,
-alle Teile stehen in assistent_kreditkontrolle_teile.txt. Hier immer nur der nächste.
-Vorher: altes Interface OKKP_Kreditkontrolle löschen, falls noch da.
+Teile 1 bis 1 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
 
 ======================================================================
-Teil 1: Grundgerüst mit Stammdaten und Zustand
+Teil 2: Liste der Prüfläufe
 ======================================================================
 Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ das Interface OKKP_Kreditkontrolle im Ordner „OKKP Rules & Constants“ an, ohne Rule Inputs, mit genau diesem Code. Es lädt die Stammdaten über rule!OKKP_Stammdaten und legt die Zustandsvariablen an; die Seite ist noch leer. Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
+Füge in a!headerContentLayout bei contents (noch leer) diesen Block als erstes Element ein. Er zeigt die Liste der gespeicherten Prüfläufe aus dem Record Type OKKP_Prueflauf und den Knopf „Neue Prüfung“.
+Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 ANFANG CODE
-/* Kreditkontrolle: eine Seite mit Prüfläufe-Liste, neuer Prüfung (4 Schritte) und Ansicht gespeicherter Prüfläufe.
-   Keine Konfiguration in der Oberfläche: Felder, Abgleiche und Regeln kommen aus den Tabellen bzw. Expression Rules.
-   Zustand: local!modus "liste" | "neu" | "ansicht"; Feldlisten (werte, sicherheiten, herkuenfte) laufen parallel zu local!st.felder. */
-a!localVariables(
-  local!st: rule!OKKP_Stammdaten(),
-  local!fCodes: touniformstring(a!forEach(local!st.felder, fv!item.code)),
-  local!fIdListe: tointeger(a!forEach(local!st.felder, fv!item.feldId)),
-  local!fDokIds: tointeger(a!forEach(local!st.felder, fv!item.dokumenttypId)),
-  local!stCodes: {"ABWEICHUNG", "ZU_PRUEFEN", "ERFUELLT", "NICHT_ANWENDBAR"},
-  local!tagItems: {
-    a!tagItem(text: "Abweichung", backgroundColor: "#FDECEA", textColor: "#B3261E"),
-    a!tagItem(text: "Zu prüfen", backgroundColor: "#FFF4E0", textColor: "#8A5300"),
-    a!tagItem(text: "Erfüllt", backgroundColor: "#E8F5E9", textColor: "#1B5E20"),
-    a!tagItem(text: "Nicht anwendbar", backgroundColor: "#EEEEEE", textColor: "#555555")
-  },
-  local!ebenenNamen: {"Ebene 1 | Felder", "Ebene 2 | Abgleich der Dokumente", "Ebene 3 | Fachliche Regeln"},
-  /* Zustand */
-  local!modus: "liste",
-  local!offenId: null,
-  local!schritt: 1,
-  local!antragsnr: "",
-  local!dateien: a!forEach(local!st.dokumente, 0),
-  local!llm: null,
-  local!aktivDok: 1,
-  local!werte: a!forEach(local!st.felder, ""),
-  local!sicherheiten: a!forEach(local!st.felder, 1),
-  local!herkuenfte: a!forEach(local!st.felder, "Erfasst"),
-  local!nurAuff: {true, true, true},
-  local!start: now(),
-  local!fehler: "",
-  local!neuId: null,,
-  a!headerContentLayout(
-    contents: {}
+if(
+  local!modus <> "liste",
+  {},
+  a!sectionLayout(
+    label: "Prüfläufe",
+    labelSize: "MEDIUM",
+    contents: {
+      a!buttonArrayLayout(
+        buttons: a!buttonWidget(label: "Neue Prüfung", style: "SOLID", saveInto: {
+      a!save(local!modus, "neu"),
+      a!save(local!offenId, null),
+      a!save(local!schritt, 1),
+      a!save(local!antragsnr, ""),
+      a!save(local!dateien, a!forEach(local!st.dokumente, 0)),
+      a!save(local!aktivDok, 1),
+      a!save(local!werte, a!forEach(local!st.felder, "")),
+      a!save(local!sicherheiten, a!forEach(local!st.felder, 1)),
+      a!save(local!herkuenfte, a!forEach(local!st.felder, "Erfasst")),
+      a!save(local!nurAuff, {true, true, true}),
+      a!save(local!start, now()),
+      a!save(local!fehler, "")
+        }),
+        align: "END"
+      ),
+      a!gridField(
+        data: recordType!OKKP_Prueflauf,
+        columns: {
+          a!gridColumn(
+            label: "Antrag / Kunde",
+            sortField: recordType!OKKP_Prueflauf.fields.antragsnummer,
+            value: a!linkField(
+              links: a!dynamicLink(
+                label: fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer],
+                saveInto: {
+                  a!save(local!offenId, fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId]),
+                  a!save(local!nurAuff, {true, true, true}),
+                  a!save(local!modus, "ansicht")
+                }
+              )
+            )
+          ),
+          a!gridColumn(
+            label: "Kreditnehmer",
+            sortField: recordType!OKKP_Prueflauf.fields.kreditnehmer,
+            value: fv!row[recordType!OKKP_Prueflauf.fields.kreditnehmer]
+          ),
+          a!gridColumn(
+            label: "Geprüft am",
+            sortField: recordType!OKKP_Prueflauf.fields.abgeschlossenAm,
+            value: text(fv!row[recordType!OKKP_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy hh:mm")
+          ),
+          a!gridColumn(label: "Von", value: fv!row[recordType!OKKP_Prueflauf.fields.abgeschlossenVon]),
+          a!gridColumn(
+            label: "Abweichungen",
+            align: "END",
+            value: fv!row[recordType!OKKP_Prueflauf.fields.anzahlAbweichungen]
+          )
+        },
+        initialSorts: a!sortInfo(field: recordType!OKKP_Prueflauf.fields.prueflaufId, ascending: false),
+        pageSize: 20,
+        emptyGridMessage: "Noch keine Prüfläufe gespeichert"
+      )
+    }
   )
 )
 ENDE CODE
 
-Danach selbst prüfen: Speichern ohne Fehler, Vorschau leer.
+Danach selbst prüfen: Vorschau zeigt „Prüfläufe“, Knopf „Neue Prüfung“ und „Noch keine Prüfläufe gespeichert“.
