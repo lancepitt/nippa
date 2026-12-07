@@ -1,79 +1,89 @@
 Aktueller Auftrag an den Appian-Assistenten
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 4 von 10
+Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 5 von 10
 
-Teile 1 bis 3 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
+Teile 1 bis 4 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
 
 ======================================================================
-Teil 4: Schritt 1 Dokumente hochladen
+Teil 5: Schritt 2 Felder auslesen
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Im Block if(local!modus <> "neu", {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach a!sectionLayout „Neue Prüfung“). Es nutzt cons!OKKP_ORDNER_DOKUMENTE und rule!OKKP_LlmAuslesen.
+Im Block if(local!modus <> "neu", {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach Schritt 1).
 Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 ANFANG CODE
-/* Schritt 1 */
+/* Schritt 2 */
 if(
-  local!schritt <> 1,
+  local!schritt <> 2,
   {},
   a!sectionLayout(
-    label: "Dokumente hochladen",
+    label: "Felder auslesen",
     contents: {
-      a!textField(
-        label: "Antragsnummer",
-        instructions: "Leer lassen: Kundennummer aus dem Finanzierungsantrag",
-        value: local!antragsnr,
-        saveInto: local!antragsnr
+      a!buttonArrayLayout(
+        buttons: a!forEach(
+          local!st.dokumente,
+          a!buttonWidget(
+            label: fv!item.name,
+            size: "SMALL",
+            style: if(fv!index = local!aktivDok, "SOLID", "OUTLINE"),
+            saveInto: a!save(local!aktivDok, fv!index)
+          )
+        ),
+        align: "START"
       ),
       a!columnsLayout(
-        columns: a!forEach(
-          local!st.dokumente,
+        columns: {
           a!columnLayout(
-            contents: a!fileUploadField(
-              label: fv!item.name,
-              target: cons!OKKP_ORDNER_DOKUMENTE,
-              maxSelections: 1,
-              value: if(index(local!dateien, fv!index, 0) = 0, null, todocument(index(local!dateien, fv!index, 0))),
-              saveInto: a!save(
-                local!dateien,
-                a!update(
-                  local!dateien,
-                  fv!index,
-                  if(a!isNullOrEmpty(save!value), 0, tointeger(index(save!value, 1, 0)))
-                )
+            contents: if(
+              index(local!dateien, local!aktivDok, 0) = 0,
+              a!cardLayout(
+                contents: a!richTextDisplayField(
+                  labelPosition: "COLLAPSED",
+                  align: "CENTER",
+                  value: a!richTextItem(
+                    text: "Kein Dokument hochgeladen",
+                    color: "SECONDARY",
+                    style: "EMPHASIS"
+                  )
+                ),
+                height: "TALL",
+                showBorder: true
+              ),
+              a!documentViewerField(
+                labelPosition: "COLLAPSED",
+                document: todocument(index(local!dateien, local!aktivDok, 0)),
+                height: "TALL"
+              )
+            )
+          ),
+          a!columnLayout(
+            contents: a!forEach(
+              wherecontains(tointeger(local!st.dokumente[local!aktivDok].dokumenttypId), local!fDokIds),
+              a!localVariables(
+                local!fi: fv!item,
+                local!herk: tostring(index(local!herkuenfte, local!fi, "")),
+                {
+                  a!textField(
+                    label: local!st.felder[local!fi].label,
+                    labelPosition: "ADJACENT",
+                    value: index(local!werte, local!fi, ""),
+                    instructions: if(local!herk = "Ausgelesen", "", local!herk),
+                    saveInto: {
+                      a!save(local!werte, a!update(local!werte, local!fi, save!value)),
+                      a!save(local!herkuenfte, a!update(local!herkuenfte, local!fi, "Korrigiert")),
+                      a!save(local!sicherheiten, a!update(local!sicherheiten, local!fi, 1))
+                    }
+                  )
+                }
               )
             )
           )
-        )
-      ),
-      a!richTextDisplayField(
-        labelPosition: "COLLAPSED",
-        value: a!richTextItem(text: local!fehler, color: "NEGATIVE"),
-        showWhen: local!fehler <> ""
+        }
       ),
       a!buttonArrayLayout(
         buttons: {
-          a!buttonWidget(
-            label: "Werte von Hand erfassen",
-            style: "OUTLINE",
-            saveInto: {a!save(local!fehler, ""), a!save(local!schritt, 2)}
-          ),
-          a!buttonWidget(
-            label: "Hochladen und auslesen",
-            style: "SOLID",
-            disabled: and(a!forEach(local!dateien, fv!item = 0)),
-            saveInto: a!submitUploadedFiles(
-              onSuccess: {
-                a!save(local!llm, rule!OKKP_LlmAuslesen(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)),
-                a!save(local!werte, local!llm.werte),
-                a!save(local!sicherheiten, local!llm.sicherheiten),
-                a!save(local!herkuenfte, local!llm.herkuenfte),
-                a!save(local!fehler, local!llm.fehler),
-                a!save(local!schritt, if(local!llm.fehler = "", 2, 1))
-              },
-              onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
-            )
-          )
+          a!buttonWidget(label: "Zurück", style: "OUTLINE", saveInto: a!save(local!schritt, 1)),
+          a!buttonWidget(label: "Prüfen", style: "SOLID", saveInto: a!save(local!schritt, 3))
         },
         align: "END"
       )
@@ -82,4 +92,4 @@ if(
 )
 ENDE CODE
 
-Danach selbst prüfen: Schritt 1 zeigt Antragsnummer, drei Upload-Felder und die Knöpfe „Werte von Hand erfassen“ und „Hochladen und auslesen“. Auslesen geht erst mit Azure, deshalb hier noch nicht klicken.
+Danach selbst prüfen: „Werte von Hand erfassen“ klicken: Schritt 2 zeigt die drei Dokument-Knöpfe und rechts die Felder des gewählten Dokuments zum Ausfüllen.
