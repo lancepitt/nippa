@@ -1,5 +1,7 @@
 # Kreditkontrolle im Kreditprozess (Präfix OKKP): Code zum Nachbau in Appian
 
+**Aktueller Auftrag an den Appian-Assistenten: `assistent_aktuell.txt`** (wird bei jedem neuen Schritt ersetzt).
+
 Gehört zur Bauanleitung „Bauanleitung Pilot Kreditkontrolle“. Den Code immer aus diesen Dateien kopieren. Alle Objekte heißen OKKP_… (Rules, Record Types, Constants); die Bauanleitung nennt noch das alte Präfix KK.
 
 | Ordner | Inhalt | Kapitel |

@@ -1,0 +1,32 @@
+Aktueller Auftrag an den Appian-Assistenten
+Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
+Stand: 2026-12-07 | Thema: OKKP_Einrichtung, Knopf 5 (Feldzuordnungen) macht nichts
+
+======================================================================
+Auftrag
+======================================================================
+Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
+Füge in a!sectionLayout bei contents ganz oben (als erstes Element, vor der Zählerzeile) dieses Feld ein.
+Es zeigt vorübergehend Prüfwerte an und wird später wieder entfernt. Sonst nichts am Code ändern.
+Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+
+ANFANG CODE
+a!richTextDisplayField(
+  labelPosition: "COLLAPSED",
+  value: "PRÜFWERTE | Abgleiche: " & count(local!abglListe)
+    & " | Felder: " & count(local!feldListe)
+    & " | fehlende Codes: " & count(local!fehlend)
+    & " (" & joinarray(local!fehlend, ", ") & ")"
+    & " | Zuordnungen: " & local!nZuord
+    & " | Codes Abgleiche: " & joinarray(local!aCodes, ", ")
+    & " | zu schreibende Zuordnungen: " & count(a!flatten(a!forEach(local!abgl, fv!item.felder)))
+)
+ENDE CODE
+
+======================================================================
+Danach (Nutzer)
+======================================================================
+Vorschau öffnen und melden:
+1. die Zeile „PRÜFWERTE | …“ vollständig
+2. ist Knopf 5 grau oder klickbar?
+3. welche Meldung erscheint nach dem Klick (Schritt 5 erledigt | fehlgeschlagen | keine)?
