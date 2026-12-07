@@ -1,0 +1,434 @@
+Einrichtung OKKP_Einrichtung Schritt für Schritt mit dem Appian-Assistenten aufbauen
+Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
+
+Vorher: altes Interface OKKP_Einrichtung löschen (falls noch da).
+So geht es: Je Schritt den Auftrag von „Auftrag:“ bis zur Zeile vor „Danach selbst prüfen“ kopieren und abschicken.
+Nach jedem Schritt speichern und prüfen, erst dann den nächsten. Bei einem Fehler nicht weiter, sondern Fehlermeldung melden.
+Schritte 1 bis 6 bauen dasselbe Interface wie 1 Einrichtung/OKKP_Einrichtung.txt, nur in kleinen Stücken.
+Hinweis: Dokumenttypen und fachliche Regeln stehen schon in den Tabellen, deren Knöpfe sind deshalb grau. Das ist richtig.
+
+======================================================================
+Schritt 1: Grundgerüst mit Zählern
+======================================================================
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ das Interface OKKP_Einrichtung im Ordner „OKKP Rules & Constants“ an, ohne Rule Inputs, mit genau diesem Code. Es liest nur die Anzahl der Datensätze aus fünf Record Types und zeigt sie an; die Knopfleiste ist noch leer. Alle recordType!OKKP_…-Ausdrücke sind echte Verweise auf die vorhandenen Record Types und deren Felder (so, als wären sie über die Autovervollständigung gewählt). Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+ANFANG CODE
+a!localVariables(
+  local!lauf: 0,
+  local!meldung: "",
+  local!nDok: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_Dokumenttyp,
+      fields: recordType!OKKP_Dokumenttyp.fields.dokumenttypId,
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
+      fetchTotalCount: true
+    ).totalCount,
+    refreshOnVarChange: local!lauf
+  ),
+  local!nRegel: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_FachRegel,
+      fields: recordType!OKKP_FachRegel.fields.fachRegelId,
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
+      fetchTotalCount: true
+    ).totalCount,
+    refreshOnVarChange: local!lauf
+  ),
+  local!nZuord: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_AbgleichFeld,
+      fields: recordType!OKKP_AbgleichFeld.fields.abgleichFeldId,
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1),
+      fetchTotalCount: true
+    ).totalCount,
+    refreshOnVarChange: local!lauf
+  ),
+  local!dokListe: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_Dokumenttyp,
+      fields: {recordType!OKKP_Dokumenttyp.fields.dokumenttypId, recordType!OKKP_Dokumenttyp.fields.code},
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+    ).data,
+    refreshOnVarChange: local!lauf
+  ),
+  local!dCodes: touniformstring(a!forEach(local!dokListe, fv!item[recordType!OKKP_Dokumenttyp.fields.code])),
+  local!dIds: tointeger(a!forEach(local!dokListe, fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId])),
+  local!feldListe: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_Feld,
+      fields: {recordType!OKKP_Feld.fields.feldId, recordType!OKKP_Feld.fields.code},
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+    ).data,
+    refreshOnVarChange: local!lauf
+  ),
+  local!fCodes: touniformstring(a!forEach(local!feldListe, fv!item[recordType!OKKP_Feld.fields.code])),
+  local!fIds: tointeger(a!forEach(local!feldListe, fv!item[recordType!OKKP_Feld.fields.feldId])),
+  local!abglListe: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_Abgleich,
+      fields: {recordType!OKKP_Abgleich.fields.abgleichId, recordType!OKKP_Abgleich.fields.code},
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+    ).data,
+    refreshOnVarChange: local!lauf
+  ),
+  local!aCodes: touniformstring(a!forEach(local!abglListe, fv!item[recordType!OKKP_Abgleich.fields.code])),
+  local!aIds: tointeger(a!forEach(local!abglListe, fv!item[recordType!OKKP_Abgleich.fields.abgleichId])),
+  local!zeile: a!forEach(
+    {
+      a!map(name: "Dokumenttypen", ist: local!nDok, soll: 3),
+      a!map(name: "Felder", ist: count(local!feldListe), soll: 103),
+      a!map(name: "Fachliche Regeln", ist: local!nRegel, soll: 7),
+      a!map(name: "Abgleiche", ist: count(local!abglListe), soll: 11),
+      a!map(name: "Feldzuordnungen der Abgleiche", ist: local!nZuord, soll: 24)
+    },
+    a!richTextItem(
+      text: fv!item.name & ": " & fv!item.ist & " von " & fv!item.soll & char(10),
+      color: if(fv!item.ist = fv!item.soll, "POSITIVE", "STANDARD")
+    )
+  ),
+  a!sectionLayout(
+    label: "Einrichtung der Stammdaten",
+    contents: {
+      a!richTextDisplayField(labelPosition: "COLLAPSED", value: local!zeile),
+      a!richTextDisplayField(
+        labelPosition: "COLLAPSED",
+        value: a!richTextItem(text: local!meldung, style: "STRONG"),
+        showWhen: local!meldung <> ""
+      ),
+      a!buttonArrayLayout(
+        align: "START",
+        buttons: {}
+      )
+    }
+  )
+)
+ENDE CODE
+
+Danach selbst prüfen: Vorschau zeigt 5 Zeilen, Dokumenttypen 3 von 3, Felder 0 von 103, Fachliche Regeln 7 von 7, Abgleiche 0 von 11, Feldzuordnungen 0 von 24.
+
+======================================================================
+Schritt 2: Knopf 1 Dokumenttypen
+======================================================================
+Auftrag:
+Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
+a) Füge direkt nach local!meldung diese lokale Variable ein:
+ANFANG CODE
+  local!dok: {
+    a!map(code: "FA", name: "Finanzierungsantrag mit Bewilligung", reihenfolge: 1),
+    a!map(code: "AKV", name: "Abstattungskreditvertrag", reihenfolge: 2),
+    a!map(code: "SMS", name: "Sicherheitenansicht SMS", reihenfolge: 3)
+  },
+ENDE CODE
+b) Füge in a!buttonArrayLayout bei buttons diesen Knopf ein:
+ANFANG CODE
+  a!buttonWidget(
+    label: "1 | Dokumenttypen anlegen",
+    style: "SOLID",
+    disabled: local!nDok > 0,
+    saveInto: a!writeRecords(
+      records: a!forEach(
+        local!dok,
+        recordType!OKKP_Dokumenttyp(
+          recordType!OKKP_Dokumenttyp.fields.code: fv!item.code,
+          recordType!OKKP_Dokumenttyp.fields.name: fv!item.name,
+          recordType!OKKP_Dokumenttyp.fields.reihenfolge: fv!item.reihenfolge,
+          recordType!OKKP_Dokumenttyp.fields.aktiv: true
+        )
+      ),
+      onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 1 erledigt")},
+      onError: a!save(local!meldung, "Schritt 1 fehlgeschlagen")
+    )
+  )
+ENDE CODE
+Alle recordType!OKKP_…-Ausdrücke sind echte Verweise auf die vorhandenen Record Types und deren Felder (so, als wären sie über die Autovervollständigung gewählt). Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+
+Danach selbst prüfen: Knopf „1 | Dokumenttypen anlegen“ ist da und grau (Dokumenttypen schon 3 von 3).
+
+======================================================================
+Schritt 3: Knopf 3 Fachliche Regeln
+======================================================================
+Auftrag:
+Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
+a) Füge direkt nach local!dok diese lokale Variable ein:
+ANFANG CODE
+  local!regeln: {
+    a!map(code: "P100_01A", bezeichnung: "PRF-100-01 Bewilligungsvermerk mit Bewilliger und Datum", beschreibung: "Bewilliger (DOK-0013) und Bewilligungsdatum (DOK-0014) im Finanzierungsantrag nicht leer.", parameter: null, reihenfolge: 1),
+    a!map(code: "P100_01B", bezeichnung: "PRF-100-01 Bewilligung nicht älter als 365 Tage", beschreibung: "Bewilligungsdatum (DOK-0014) zwischen heute minus 365 Tage und heute. Zu klären: Feldliste nennt 356 Tage.", parameter: "365", reihenfolge: 2),
+    a!map(code: "P100_03", bezeichnung: "PRF-100-03 Obligo vor und nach Finanzierung ausgewiesen", beschreibung: "Gesamtobligo vor (DOK-0001) und nach Finanzierung (DOK-0002) befüllt.", parameter: null, reihenfolge: 3),
+    a!map(code: "P200_05", bezeichnung: "PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte", beschreibung: "Im Kreditvertrag (DOK-0190) dürfen keine Platzhalter-Punkte stehen (fehlender Wert in SMART Desktop).", parameter: null, reihenfolge: 4),
+    a!map(code: "P500_04A", bezeichnung: "PRF-500-04 Auflagen aus dem Antrag stehen im Kreditvertrag", beschreibung: "Auflagen aus dem Finanzierungsantrag (DOK-0184) müssen im Kreditvertrag (DOK-0193) enthalten sein. Vergleich über die Wörter der Auflage, ab 80 Prozent Übereinstimmung erfüllt.", parameter: null, reihenfolge: 5),
+    a!map(code: "P500_06A", bezeichnung: "PRF-500-06 Vertragsort und Vertragsdatum eingetragen", beschreibung: "Vertragsort (DOK-0073) und Vertragsdatum (DOK-0074) im Kreditvertrag befüllt.", parameter: null, reihenfolge: 6),
+    a!map(code: "P500_06B", bezeichnung: "PRF-500-06 Vertragsparteien mit Geburtsdatum am Unterschriftenblock", beschreibung: "Alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock (DOK-0188, Ja oder Nein laut Auslesen).", parameter: null, reihenfolge: 7)
+  },
+ENDE CODE
+b) Füge in a!buttonArrayLayout bei buttons nach dem Knopf 1 diesen Knopf ein:
+ANFANG CODE
+  a!buttonWidget(
+    label: "3 | Fachliche Regeln anlegen",
+    style: "SOLID",
+    disabled: local!nRegel > 0,
+    saveInto: a!writeRecords(
+      records: a!forEach(
+        local!regeln,
+        recordType!OKKP_FachRegel(
+          recordType!OKKP_FachRegel.fields.code: fv!item.code,
+          recordType!OKKP_FachRegel.fields.bezeichnung: fv!item.bezeichnung,
+          recordType!OKKP_FachRegel.fields.beschreibung: fv!item.beschreibung,
+          recordType!OKKP_FachRegel.fields.parameter: fv!item.parameter,
+          recordType!OKKP_FachRegel.fields.reihenfolge: fv!item.reihenfolge,
+          recordType!OKKP_FachRegel.fields.aktiv: true
+        )
+      ),
+      onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 3 erledigt")},
+      onError: a!save(local!meldung, "Schritt 3 fehlgeschlagen")
+    )
+  )
+ENDE CODE
+Alle recordType!OKKP_…-Ausdrücke sind echte Verweise auf die vorhandenen Record Types und deren Felder (so, als wären sie über die Autovervollständigung gewählt). Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+
+Danach selbst prüfen: Knopf „3 | Fachliche Regeln anlegen“ ist da und grau (7 von 7).
+
+======================================================================
+Schritt 4: Knopf 2 Felder
+======================================================================
+Teil a von Hand (die Liste ist lang, hat aber keine Record-Type-Verweise): Im Interface direkt nach der Zeile „local!meldung: "",“ eine neue Zeile einfügen und den folgenden Text einfügen, dann speichern.
+ANFANG CODE
+  local!felder: {
+    a!map(dok: "FA", code: "DOK-0001", abschnitt: "Obligo", label: "Gesamtobligo vor Finanzierung", typ: "BETRAG", pflicht: true, reihenfolge: 1),
+    a!map(dok: "FA", code: "DOK-0002", abschnitt: "Obligo", label: "Gesamtobligo nach Finanzierung", typ: "BETRAG", pflicht: true, reihenfolge: 2),
+    a!map(dok: "FA", code: "DOK-0005", abschnitt: "Obligo", label: "Blankoanteil vor Finanzierung", typ: "BETRAG", pflicht: true, reihenfolge: 3),
+    a!map(dok: "FA", code: "DOK-0006", abschnitt: "Obligo", label: "Blankoanteil nach Finanzierung", typ: "BETRAG", pflicht: true, reihenfolge: 4),
+    a!map(dok: "FA", code: "DOK-0010", abschnitt: "Bewilligungsvermerk", label: "Kreditart", typ: "TEXT", pflicht: true, reihenfolge: 5),
+    a!map(dok: "FA", code: "DOK-0011", abschnitt: "Bewilligungsvermerk", label: "Bewilligter Kreditbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 6),
+    a!map(dok: "FA", code: "DOK-0012", abschnitt: "Bewilligungsvermerk", label: "Kredit-IBAN", typ: "IBAN", pflicht: true, reihenfolge: 7),
+    a!map(dok: "FA", code: "DOK-0013", abschnitt: "Bewilligungsvermerk", label: "Bewilliger", typ: "TEXT", pflicht: true, reihenfolge: 8),
+    a!map(dok: "FA", code: "DOK-0014", abschnitt: "Bewilligungsvermerk", label: "Bewilligungsdatum", typ: "DATUM", pflicht: true, reihenfolge: 9),
+    a!map(dok: "FA", code: "DOK-0015", abschnitt: "Kreditnehmer", label: "Name", typ: "TEXT", pflicht: true, reihenfolge: 10),
+    a!map(dok: "FA", code: "DOK-0016", abschnitt: "Kreditnehmer", label: "Straße/Hausnummer", typ: "TEXT", pflicht: true, reihenfolge: 11),
+    a!map(dok: "FA", code: "DOK-0017", abschnitt: "Kreditnehmer", label: "PLZ/Ort", typ: "TEXT", pflicht: true, reihenfolge: 12),
+    a!map(dok: "FA", code: "DOK-0019", abschnitt: "Kreditnehmer", label: "Kundennummer", typ: "TEXT", pflicht: true, reihenfolge: 13),
+    a!map(dok: "FA", code: "DOK-0020", abschnitt: "Kreditnehmer", label: "Branche", typ: "TEXT", pflicht: true, reihenfolge: 14),
+    a!map(dok: "FA", code: "DOK-0021", abschnitt: "Kreditnehmer", label: "Familienstand/Rechtsform", typ: "TEXT", pflicht: true, reihenfolge: 15),
+    a!map(dok: "FA", code: "DOK-0022", abschnitt: "Kreditnehmer", label: "Geburtsdatum/Gründungsdatum", typ: "DATUM", pflicht: true, reihenfolge: 16),
+    a!map(dok: "FA", code: "DOK-0023", abschnitt: "Finanzierungsvorhaben", label: "IBAN (Konto)", typ: "IBAN", pflicht: true, reihenfolge: 17),
+    a!map(dok: "FA", code: "DOK-0024", abschnitt: "Finanzierungsvorhaben", label: "Kreditart", typ: "TEXT", pflicht: true, reihenfolge: 18),
+    a!map(dok: "FA", code: "DOK-0025", abschnitt: "Finanzierungsvorhaben", label: "Kreditsparte", typ: "TEXT", pflicht: true, reihenfolge: 19),
+    a!map(dok: "FA", code: "DOK-0026", abschnitt: "Finanzierungsvorhaben", label: "Gesamtrahmen", typ: "BETRAG", pflicht: true, reihenfolge: 20),
+    a!map(dok: "FA", code: "DOK-0027", abschnitt: "Rahmen", label: "Betrag", typ: "BETRAG", pflicht: true, reihenfolge: 21),
+    a!map(dok: "FA", code: "DOK-0028", abschnitt: "Rahmen", label: "Befristet bis", typ: "DATUM", pflicht: true, reihenfolge: 22),
+    a!map(dok: "FA", code: "DOK-0029", abschnitt: "Rahmen", label: "Unbefristet bis auf weiteres", typ: "TEXT", pflicht: false, reihenfolge: 23),
+    a!map(dok: "FA", code: "DOK-0032", abschnitt: "Zinssatz", label: "Vertragszinssatz", typ: "PROZENT", pflicht: true, reihenfolge: 24),
+    a!map(dok: "FA", code: "DOK-0033", abschnitt: "Zinssatz", label: "Leitindex", typ: "TEXT", pflicht: true, reihenfolge: 25),
+    a!map(dok: "FA", code: "DOK-0034", abschnitt: "Zinssatz", label: "Marge/Aufschlag", typ: "TEXT", pflicht: true, reihenfolge: 26),
+    a!map(dok: "FA", code: "DOK-0035", abschnitt: "Zinssatz", label: "Rundung", typ: "TEXT", pflicht: true, reihenfolge: 27),
+    a!map(dok: "FA", code: "DOK-0036", abschnitt: "Zinsanpassung", label: "Rhythmus", typ: "TEXT", pflicht: true, reihenfolge: 28),
+    a!map(dok: "FA", code: "DOK-0037", abschnitt: "Zinsanpassung", label: "Erstmals am", typ: "DATUM", pflicht: true, reihenfolge: 29),
+    a!map(dok: "FA", code: "DOK-0038", abschnitt: "Zinsanpassung", label: "Gültig von/bis", typ: "TEXT", pflicht: true, reihenfolge: 30),
+    a!map(dok: "FA", code: "DOK-0039", abschnitt: "Entgelte", label: "Kontoführungsgebühr", typ: "BETRAG", pflicht: true, reihenfolge: 31),
+    a!map(dok: "FA", code: "DOK-0040", abschnitt: "Entgelte", label: "Weitere Entgelte", typ: "TEXT", pflicht: true, reihenfolge: 32),
+    a!map(dok: "FA", code: "DOK-0041", abschnitt: "Abstattung", label: "Ratenanzahl", typ: "ZAHL", pflicht: true, reihenfolge: 33),
+    a!map(dok: "FA", code: "DOK-0042", abschnitt: "Abstattung", label: "Ratenhöhe", typ: "BETRAG", pflicht: true, reihenfolge: 34),
+    a!map(dok: "FA", code: "DOK-0043", abschnitt: "Abstattung", label: "Ratenbeginn", typ: "DATUM", pflicht: true, reihenfolge: 35),
+    a!map(dok: "FA", code: "DOK-0044", abschnitt: "Abstattung", label: "Rhythmus", typ: "TEXT", pflicht: true, reihenfolge: 36),
+    a!map(dok: "FA", code: "DOK-0045", abschnitt: "Abstattung", label: "Zinsbedingung", typ: "TEXT", pflicht: true, reihenfolge: 37),
+    a!map(dok: "FA", code: "DOK-0046", abschnitt: "Finanzierungsvorhaben", label: "Verwendungszweck", typ: "TEXT", pflicht: true, reihenfolge: 38),
+    a!map(dok: "FA", code: "DOK-0047", abschnitt: "Sicherheiten", label: "Sicherheitenbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 39),
+    a!map(dok: "FA", code: "DOK-0048", abschnitt: "Sicherheiten", label: "Sicherheitsart", typ: "TEXT", pflicht: true, reihenfolge: 40),
+    a!map(dok: "FA", code: "DOK-0049", abschnitt: "Sicherheiten", label: "Sicherheitenbeschreibung und Detailangaben", typ: "TEXT", pflicht: true, reihenfolge: 41),
+    a!map(dok: "FA", code: "DOK-0182", abschnitt: "Ergänzungen", label: "VERA-H-Daten (GIK, EM, FF, Nutzung)", typ: "TEXT", pflicht: false, reihenfolge: 42),
+    a!map(dok: "FA", code: "DOK-0183", abschnitt: "Ergänzungen", label: "ESG-Daten", typ: "TEXT", pflicht: false, reihenfolge: 43),
+    a!map(dok: "FA", code: "DOK-0184", abschnitt: "Ergänzungen", label: "Auflagen", typ: "TEXT", pflicht: false, reihenfolge: 44),
+    a!map(dok: "AKV", code: "DOK-0050", abschnitt: "Konto und Vertragsparteien", label: "Kredit-IBAN", typ: "IBAN", pflicht: true, reihenfolge: 45),
+    a!map(dok: "AKV", code: "DOK-0051", abschnitt: "Konto und Vertragsparteien", label: "Kreditnehmer: Name", typ: "TEXT", pflicht: true, reihenfolge: 46),
+    a!map(dok: "AKV", code: "DOK-0052", abschnitt: "Konto und Vertragsparteien", label: "Kreditnehmer: Geburtsdatum", typ: "DATUM", pflicht: true, reihenfolge: 47),
+    a!map(dok: "AKV", code: "DOK-0053", abschnitt: "Konto und Vertragsparteien", label: "Kreditnehmer: Adresse", typ: "TEXT", pflicht: true, reihenfolge: 48),
+    a!map(dok: "AKV", code: "DOK-0054", abschnitt: "Konto und Vertragsparteien", label: "Kreditgeber: Name", typ: "TEXT", pflicht: true, reihenfolge: 49),
+    a!map(dok: "AKV", code: "DOK-0055", abschnitt: "Konto und Vertragsparteien", label: "Kreditgeber: Adresse", typ: "TEXT", pflicht: true, reihenfolge: 50),
+    a!map(dok: "AKV", code: "DOK-0057", abschnitt: "Kredit und Konditionen", label: "Gesamtkreditbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 51),
+    a!map(dok: "AKV", code: "DOK-0058", abschnitt: "Kredit und Konditionen", label: "Laufzeit bis", typ: "DATUM", pflicht: true, reihenfolge: 52),
+    a!map(dok: "AKV", code: "DOK-0059", abschnitt: "Kredit und Konditionen", label: "Sollzinssatz", typ: "PROZENT", pflicht: true, reihenfolge: 53),
+    a!map(dok: "AKV", code: "DOK-0060", abschnitt: "Kredit und Konditionen", label: "Zinsanpassungsregel inkl. Marge, Rhythmus und Rundung", typ: "TEXT", pflicht: true, reihenfolge: 54),
+    a!map(dok: "AKV", code: "DOK-0061", abschnitt: "Kredit und Konditionen", label: "Verzugszinssatz", typ: "PROZENT", pflicht: true, reihenfolge: 55),
+    a!map(dok: "AKV", code: "DOK-0180", abschnitt: "Kredit und Konditionen", label: "Einmal ausnutzbarer Kredit (vor Kosten)", typ: "BETRAG", pflicht: true, reihenfolge: 56),
+    a!map(dok: "AKV", code: "DOK-0181", abschnitt: "Kredit und Konditionen", label: "Verbleibender Gesamtkreditbetrag nach Kosten", typ: "BETRAG", pflicht: true, reihenfolge: 57),
+    a!map(dok: "AKV", code: "DOK-0185", abschnitt: "Kredit und Konditionen", label: "Abschlusstermine", typ: "TEXT", pflicht: true, reihenfolge: 58),
+    a!map(dok: "AKV", code: "DOK-0062", abschnitt: "Abstattung", label: "Ratenanzahl", typ: "ZAHL", pflicht: true, reihenfolge: 59),
+    a!map(dok: "AKV", code: "DOK-0063", abschnitt: "Abstattung", label: "Ratenhöhe", typ: "BETRAG", pflicht: true, reihenfolge: 60),
+    a!map(dok: "AKV", code: "DOK-0064", abschnitt: "Abstattung", label: "Ratenbeginn", typ: "DATUM", pflicht: true, reihenfolge: 61),
+    a!map(dok: "AKV", code: "DOK-0186", abschnitt: "Abstattung", label: "Anlaufzinsen", typ: "TEXT", pflicht: false, reihenfolge: 62),
+    a!map(dok: "AKV", code: "DOK-0187", abschnitt: "Abstattung", label: "Inanspruchnahme", typ: "TEXT", pflicht: true, reihenfolge: 63),
+    a!map(dok: "AKV", code: "DOK-0065", abschnitt: "Gesamtbetrag und Effektivzins", label: "Zu zahlender Gesamtbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 64),
+    a!map(dok: "AKV", code: "DOK-0066", abschnitt: "Gesamtbetrag und Effektivzins", label: "Effektiver Jahreszins", typ: "PROZENT", pflicht: true, reihenfolge: 65),
+    a!map(dok: "AKV", code: "DOK-0067", abschnitt: "Gesamtbetrag und Effektivzins", label: "Maximale Tageszinsen", typ: "BETRAG", pflicht: true, reihenfolge: 66),
+    a!map(dok: "AKV", code: "DOK-0068", abschnitt: "Sicherheiten", label: "Sicherheitenbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 67),
+    a!map(dok: "AKV", code: "DOK-0069", abschnitt: "Sicherheiten", label: "Sicherheitsart", typ: "TEXT", pflicht: true, reihenfolge: 68),
+    a!map(dok: "AKV", code: "DOK-0070", abschnitt: "Sicherheiten", label: "Sicherheitenbeschreibung und Detailangaben", typ: "TEXT", pflicht: true, reihenfolge: 69),
+    a!map(dok: "AKV", code: "DOK-0071", abschnitt: "Sicherheiten", label: "Vereinbarte Versicherung", typ: "TEXT", pflicht: true, reihenfolge: 70),
+    a!map(dok: "AKV", code: "DOK-0177", abschnitt: "Pfandobjekt", label: "Katastralgemeinde laut Vertrag", typ: "TEXT", pflicht: true, reihenfolge: 71),
+    a!map(dok: "AKV", code: "DOK-0178", abschnitt: "Pfandobjekt", label: "Einlagezahl laut Vertrag", typ: "TEXT", pflicht: true, reihenfolge: 72),
+    a!map(dok: "AKV", code: "DOK-0179", abschnitt: "Pfandobjekt", label: "Miteigentumsanteil laut Vertrag", typ: "TEXT", pflicht: true, reihenfolge: 73),
+    a!map(dok: "AKV", code: "DOK-0072", abschnitt: "Rechtliches", label: "Gerichtsstand", typ: "TEXT", pflicht: true, reihenfolge: 74),
+    a!map(dok: "AKV", code: "DOK-0073", abschnitt: "Rechtliches", label: "Vertragsort", typ: "TEXT", pflicht: true, reihenfolge: 75),
+    a!map(dok: "AKV", code: "DOK-0074", abschnitt: "Rechtliches", label: "Vertragsdatum", typ: "DATUM", pflicht: true, reihenfolge: 76),
+    a!map(dok: "AKV", code: "DOK-0192", abschnitt: "Rechtliches", label: "Bezirksgericht", typ: "TEXT", pflicht: true, reihenfolge: 77),
+    a!map(dok: "AKV", code: "DOK-0191", abschnitt: "Rechtliches", label: "KSchG-Passus (§ 25a)", typ: "TEXT", pflicht: false, reihenfolge: 78),
+    a!map(dok: "AKV", code: "DOK-0193", abschnitt: "Rechtliches", label: "Auflagen (Passus laut Kreditantrag)", typ: "TEXT", pflicht: false, reihenfolge: 79),
+    a!map(dok: "AKV", code: "DOK-0190", abschnitt: "Vertragstext", label: "Offene Platzhalter-Punkte", typ: "TEXT", pflicht: false, reihenfolge: 80),
+    a!map(dok: "AKV", code: "DOK-0188", abschnitt: "Unterschrift", label: "Alle Vertragsparteien und Sicherheitengeber am Unterschriftenblock mit Geburtsdatum angegeben (Ja oder Nein)", typ: "TEXT", pflicht: true, reihenfolge: 81),
+    a!map(dok: "AKV", code: "DOK-0189", abschnitt: "Unterschrift", label: "Richtigkeit der Unterschrift geprüft (Bestätigt vom)", typ: "TEXT", pflicht: true, reihenfolge: 82),
+    a!map(dok: "SMS", code: "SMS-0001", abschnitt: "Vertragsdaten", label: "Vertragskategorie", typ: "TEXT", pflicht: true, reihenfolge: 83),
+    a!map(dok: "SMS", code: "SMS-0002", abschnitt: "Vertragsdaten", label: "Vertragsart", typ: "TEXT", pflicht: true, reihenfolge: 84),
+    a!map(dok: "SMS", code: "SMS-0003", abschnitt: "Vertragsdaten", label: "Ausprägung", typ: "TEXT", pflicht: true, reihenfolge: 85),
+    a!map(dok: "SMS", code: "SMS-0004", abschnitt: "Vertragsdaten", label: "Pfandrechtshöhe", typ: "BETRAG", pflicht: true, reihenfolge: 86),
+    a!map(dok: "SMS", code: "SMS-0005", abschnitt: "Vertragsdaten", label: "Währung", typ: "TEXT", pflicht: true, reihenfolge: 87),
+    a!map(dok: "SMS", code: "SMS-0006", abschnitt: "Vertragsdaten", label: "Variante", typ: "TEXT", pflicht: true, reihenfolge: 88),
+    a!map(dok: "SMS", code: "SMS-0007", abschnitt: "Vertragsdaten", label: "Deckelung beurk. Rahmen", typ: "TEXT", pflicht: true, reihenfolge: 89),
+    a!map(dok: "SMS", code: "SMS-0008", abschnitt: "Vertragsdaten", label: "Negative Verpflichtungserklärung", typ: "TEXT", pflicht: true, reihenfolge: 90),
+    a!map(dok: "SMS", code: "SMS-0009", abschnitt: "Vertragsdaten", label: "BLZ", typ: "TEXT", pflicht: true, reihenfolge: 91),
+    a!map(dok: "SMS", code: "SMS-0010", abschnitt: "Vertragsdaten", label: "Einlösung", typ: "TEXT", pflicht: false, reihenfolge: 92),
+    a!map(dok: "SMS", code: "SMS-0024", abschnitt: "Zusätzliche Vertragsinformation", label: "Vertragsstatus", typ: "TEXT", pflicht: true, reihenfolge: 93),
+    a!map(dok: "SMS", code: "SMS-0025", abschnitt: "Zusätzliche Vertragsinformation", label: "Land Vertragsrecht", typ: "TEXT", pflicht: true, reihenfolge: 94),
+    a!map(dok: "SMS", code: "SMS-0027", abschnitt: "Zusätzliche Vertragsinformation", label: "Datum Urkunde", typ: "DATUM", pflicht: true, reihenfolge: 95),
+    a!map(dok: "SMS", code: "SMS-0028", abschnitt: "Zusätzliche Vertragsinformation", label: "Rechtliche Durchsetzbarkeit", typ: "TEXT", pflicht: true, reihenfolge: 96),
+    a!map(dok: "SMS", code: "SMS-0029", abschnitt: "Zusätzliche Vertragsinformation", label: "Gültig von", typ: "DATUM", pflicht: true, reihenfolge: 97),
+    a!map(dok: "SMS", code: "SMS-0030", abschnitt: "Zusätzliche Vertragsinformation", label: "Gültig bis", typ: "DATUM", pflicht: true, reihenfolge: 98),
+    a!map(dok: "SMS", code: "SMS-0031", abschnitt: "Zusätzliche Vertragsinformation", label: "Referent", typ: "TEXT", pflicht: true, reihenfolge: 99),
+    a!map(dok: "SMS", code: "SMS-0032", abschnitt: "Zusätzliche Vertragsinformation", label: "Ausweis Saldenmitteilung", typ: "TEXT", pflicht: true, reihenfolge: 100),
+    a!map(dok: "SMS", code: "SMS-0033", abschnitt: "Zusätzliche Vertragsinformation", label: "Eigenmittelrelevant", typ: "TEXT", pflicht: true, reihenfolge: 101),
+    a!map(dok: "SMS", code: "SMS-0034", abschnitt: "Zusätzliche Vertragsinformation", label: "Unabhängig von der Bonität des Schuldners", typ: "TEXT", pflicht: true, reihenfolge: 102),
+    a!map(dok: "SMS", code: "SMS-0036", abschnitt: "Zusätzliche Vertragsinformation", label: "Bemerkung", typ: "TEXT", pflicht: false, reihenfolge: 103)
+  },
+ENDE CODE
+
+Teil b, Auftrag:
+Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
+Füge in a!buttonArrayLayout bei buttons zwischen Knopf 1 und Knopf 3 diesen Knopf ein. Die Variable local!felder gibt es schon.
+ANFANG CODE
+  a!buttonWidget(
+    label: "2 | Felder anlegen",
+    style: "SOLID",
+    disabled: or(count(local!feldListe) > 0, local!nDok < 3),
+    saveInto: a!writeRecords(
+      records: a!forEach(
+        local!felder,
+        recordType!OKKP_Feld(
+          recordType!OKKP_Feld.fields.dokumenttypId: index(local!dIds, index(wherecontains(tostring(fv!item.dok), local!dCodes), 1, 0), null),
+          recordType!OKKP_Feld.fields.code: fv!item.code,
+          recordType!OKKP_Feld.fields.abschnitt: fv!item.abschnitt,
+          recordType!OKKP_Feld.fields.label: fv!item.label,
+          recordType!OKKP_Feld.fields.typ: fv!item.typ,
+          recordType!OKKP_Feld.fields.pflicht: fv!item.pflicht,
+          recordType!OKKP_Feld.fields.reihenfolge: fv!item.reihenfolge,
+          recordType!OKKP_Feld.fields.aktiv: true
+        )
+      ),
+      onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 2 erledigt")},
+      onError: a!save(local!meldung, "Schritt 2 fehlgeschlagen")
+    )
+  )
+ENDE CODE
+Alle recordType!OKKP_…-Ausdrücke sind echte Verweise auf die vorhandenen Record Types und deren Felder (so, als wären sie über die Autovervollständigung gewählt). Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+
+Danach selbst prüfen: Knopf „2 | Felder anlegen“ ist aktiv. Klicken: Meldung „Schritt 2 erledigt“, Felder 103 von 103.
+
+======================================================================
+Schritt 5: Knopf 4 Abgleiche
+======================================================================
+Auftrag:
+Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
+a) Füge direkt nach local!meldung diese lokale Variable ein:
+ANFANG CODE
+  local!abgl: {
+    a!map(code: "B01", merkmal: "Kreditnehmer", vergleichsart: "TEXT", toleranz: null, reihenfolge: 1, felder: {"DOK-0015", "DOK-0051"}),
+    a!map(code: "B02", merkmal: "Geburtsdatum", vergleichsart: "WERT", toleranz: null, reihenfolge: 2, felder: {"DOK-0022", "DOK-0052"}),
+    a!map(code: "B03", merkmal: "Kredit-IBAN", vergleichsart: "WERT", toleranz: null, reihenfolge: 3, felder: {"DOK-0012", "DOK-0050"}),
+    a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0, reihenfolge: 4, felder: {"DOK-0011", "DOK-0180"}),
+    a!map(code: "B05", merkmal: "Laufzeitende", vergleichsart: "WERT", toleranz: null, reihenfolge: 5, felder: {"DOK-0028", "DOK-0058"}),
+    a!map(code: "B06", merkmal: "Sollzinssatz", vergleichsart: "WERT", toleranz: 0, reihenfolge: 6, felder: {"DOK-0032", "DOK-0059"}),
+    a!map(code: "B07", merkmal: "Ratenanzahl", vergleichsart: "WERT", toleranz: 0, reihenfolge: 7, felder: {"DOK-0041", "DOK-0062"}),
+    a!map(code: "B08", merkmal: "Ratenhöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 8, felder: {"DOK-0042", "DOK-0063"}),
+    a!map(code: "B09", merkmal: "Ratenbeginn", vergleichsart: "WERT", toleranz: null, reihenfolge: 9, felder: {"DOK-0043", "DOK-0064"}),
+    a!map(code: "B10", merkmal: "Sicherheitenbetrag / Pfandrechtshöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 10, felder: {"DOK-0047", "DOK-0068", "SMS-0004"}),
+    a!map(code: "B11", merkmal: "Sicherheitsart", vergleichsart: "TEXT", toleranz: null, reihenfolge: 11, felder: {"DOK-0048", "DOK-0069", "SMS-0002"})
+  },
+ENDE CODE
+b) Füge in a!buttonArrayLayout bei buttons nach Knopf 3 diesen Knopf ein:
+ANFANG CODE
+  a!buttonWidget(
+    label: "4 | Abgleiche anlegen",
+    style: "SOLID",
+    disabled: count(local!abglListe) > 0,
+    saveInto: a!writeRecords(
+      records: a!forEach(
+        local!abgl,
+        recordType!OKKP_Abgleich(
+          recordType!OKKP_Abgleich.fields.code: fv!item.code,
+          recordType!OKKP_Abgleich.fields.merkmal: fv!item.merkmal,
+          recordType!OKKP_Abgleich.fields.vergleichsart: fv!item.vergleichsart,
+          recordType!OKKP_Abgleich.fields.toleranz: fv!item.toleranz,
+          recordType!OKKP_Abgleich.fields.reihenfolge: fv!item.reihenfolge,
+          recordType!OKKP_Abgleich.fields.aktiv: true
+        )
+      ),
+      onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 4 erledigt")},
+      onError: a!save(local!meldung, "Schritt 4 fehlgeschlagen")
+    )
+  )
+ENDE CODE
+Alle recordType!OKKP_…-Ausdrücke sind echte Verweise auf die vorhandenen Record Types und deren Felder (so, als wären sie über die Autovervollständigung gewählt). Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+
+Danach selbst prüfen: Knopf „4 | Abgleiche anlegen“ klicken: „Schritt 4 erledigt“, Abgleiche 11 von 11.
+
+======================================================================
+Schritt 6: Knopf 5 Feldzuordnungen
+======================================================================
+Auftrag:
+Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
+a) Füge direkt vor local!zeile diese zwei lokalen Variablen ein:
+ANFANG CODE
+  local!benoetigt: union(touniformstring(a!flatten(a!forEach(local!abgl, fv!item.felder))), touniformstring({})),
+  local!fehlend: difference(local!benoetigt, local!fCodes),
+ENDE CODE
+b) Füge in a!buttonArrayLayout bei buttons nach Knopf 4 diesen Knopf ein:
+ANFANG CODE
+  a!buttonWidget(
+    label: "5 | Feldzuordnungen der Abgleiche anlegen",
+    style: "SOLID",
+    disabled: or(local!nZuord > 0, count(local!abglListe) < 11, count(local!feldListe) = 0, count(local!fehlend) > 0),
+    saveInto: a!writeRecords(
+      records: a!flatten(
+        a!forEach(
+          local!abgl,
+          a!localVariables(
+            local!aId: index(local!aIds, index(wherecontains(tostring(fv!item.code), local!aCodes), 1, 0), null),
+            local!aFelder: fv!item.felder,
+            a!forEach(
+              local!aFelder,
+              recordType!OKKP_AbgleichFeld(
+                recordType!OKKP_AbgleichFeld.fields.abgleichId: local!aId,
+                recordType!OKKP_AbgleichFeld.fields.feldId: index(local!fIds, index(wherecontains(tostring(fv!item), local!fCodes), 1, 0), null),
+                recordType!OKKP_AbgleichFeld.fields.reihenfolge: fv!index
+              )
+            )
+          )
+        )
+      ),
+      onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 5 erledigt")},
+      onError: a!save(local!meldung, "Schritt 5 fehlgeschlagen")
+    )
+  )
+ENDE CODE
+c) Füge in contents ganz am Ende, nach a!buttonArrayLayout, dieses Feld ein:
+ANFANG CODE
+a!richTextDisplayField(
+  labelPosition: "COLLAPSED",
+  value: a!richTextItem(
+    text: "Schritt 5 wartet auf Felder mit diesen Codes: " & joinarray(local!fehlend, ", "),
+    color: "NEGATIVE"
+  ),
+  showWhen: and(count(local!feldListe) > 0, count(local!fehlend) > 0)
+)
+ENDE CODE
+Alle recordType!OKKP_…-Ausdrücke sind echte Verweise auf die vorhandenen Record Types und deren Felder (so, als wären sie über die Autovervollständigung gewählt). Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+
+Danach selbst prüfen: Knopf „5 | Feldzuordnungen der Abgleiche anlegen“ klicken: „Schritt 5 erledigt“, Feldzuordnungen 24 von 24. Damit stehen alle fünf Zeilen auf voll.
