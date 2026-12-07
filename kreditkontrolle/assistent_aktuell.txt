@@ -1,5 +1,5 @@
 Aktueller Auftrag an den Appian-Assistenten
-Stand: 2026-12-07 | Thema: Auslesen mit AI Skill, Schritt 1 und 2 von 6
+Stand: 2026-12-07 | Thema: Auslesen mit AI Skill, Schritt 3 von 6
 Interface OKKP_Kreditkontrolle ist fertig (Teile 1 bis 10). Alle Schritte stehen in assistent_ai_skill.txt.
 „(von Hand)“ = selbst im Designer, „(Assistent)“ = Auftrag an den Assistenten.
 
@@ -17,62 +17,58 @@ Schritte 1, 4, 5 von Hand im Designer, Schritte 2, 3, 6 als Auftrag an den Assis
 Reihenfolge einhalten, nach jedem Schritt speichern.
 
 ======================================================================
-Schritt 1 (von Hand): AI Skill OKKP_SKILL_Auslesen
-======================================================================
-1. New > AI Skill > Prompt Builder (General purpose). Name OKKP_SKILL_Auslesen, Ordner „OKKP Rules & Constants“.
-2. Modell: das stärkste angebotene Modell, das PDFs mit Bildanteil lesen kann (laut Doku z. B. Claude 4 oder neuer).
-3. Temperature: 0 (so niedrig wie möglich).
-4. Prompt (wird zur Laufzeit durch den Runtime Prompt ersetzt, muss aber gefüllt sein):
-   Lies die angefragten Felder aus dem Dokument aus und antworte ausschließlich mit JSON.
-5. Speichern. Falls der Skill ein Testdokument verlangt: ein Demo-Dokument aus Demo-Dokumente nehmen (nur erfundene Daten).
-
-======================================================================
-Schritt 2 (Assistent): Expression Rule OKKP_AuslesePrompts
+Schritt 3 (Assistent): Expression Rule OKKP_AntwortenAuswerten
 ======================================================================
 Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ die Expression Rule OKKP_AuslesePrompts im Ordner „OKKP Rules & Constants“ an.
-Beschreibung: Baut je hochgeladenem Dokument den Prompt für den AI Skill (Feldliste mit Code, Bezeichnung, Format; Antwort als JSON).
+Lege in der Application „Kreditkontrolle im Kreditprozess“ die Expression Rule OKKP_AntwortenAuswerten im Ordner „OKKP Rules & Constants“ an.
+Beschreibung: Setzt die JSON-Antworten des AI Skills in Werte je Feld um (werte, sicherheiten, herkuenfte, fehler).
 Rule Inputs in genau dieser Reihenfolge:
 1. felder | Typ Map mit Häkchen Array (Liste)
 2. dokumente | Typ Map mit Häkchen Array (Liste)
 3. dateien | Typ Number (Integer) mit Häkchen Array (Liste)
+4. antworten | Typ Text mit Häkchen Array (Liste)
+5. fehler | Typ Text mit Häkchen Array (Liste)
 Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
 ANFANG CODE
-/* Prompts für den AI Skill (Execute Generative AI Skill, Runtime Prompt): einer je hochgeladenem Dokument, in der Reihenfolge der hochgeladenen Dokumente.
-   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp in der Reihenfolge von ri!dokumente, 0 = keins) -> Liste Text.
-   Neue Felder brauchen keine Codeänderung: die Feldliste kommt aus OKKP_Feld. */
+/* Antworten des AI Skills (aus dem Prozessmodell OKKP_PM_Auslesen) in Werte je Feld umsetzen.
+   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp, 0 = keins),
+   ri!antworten, ri!fehler (Text-Listen, je hochgeladenem Dokument in dessen Reihenfolge)
+   -> a!map(werte, sicherheiten, herkuenfte, fehler), Listen in der Reihenfolge von ri!felder. */
 a!localVariables(
-  local!fDokIds: tointeger(a!forEach(ri!felder, fv!item.dokumenttypId)),
-  local!formate: a!map(
-    BETRAG: "Betrag im Format € 1.234,56",
-    ZAHL: "Zahl im deutschen Format, z. B. 1.234,5",
-    PROZENT: "Prozentwert im Format 3,25 %",
-    DATUM: "Datum im Format TT.MM.JJJJ",
-    IBAN: "IBAN mit Leerzeichen in Vierergruppen",
-    JANEIN: "Ja, wenn die Unterschrift vorhanden ist, sonst Nein"
-  ),
   local!pos: where(a!forEach(ri!dateien, tointeger(fv!item) <> 0)),
-  a!forEach(
+  local!je: a!forEach(
     local!pos,
     a!localVariables(
-      local!d: index(ri!dokumente, fv!item, null),
-      local!fp: wherecontains(tointeger(local!d.dokumenttypId), local!fDokIds),
-      local!liste: joinarray(
-        a!forEach(
-          index(ri!felder, local!fp, {}),
-          fv!item.code & " | " & fv!item.label & " | "
-            & index(local!formate, tostring(fv!item.typ), "Text wie im Dokument")
-        ),
-        char(10)
-      ),
-      "Du liest Felder aus einem Kreditdokument einer Bank aus. Dokumenttyp: " & local!d.name & char(10)
-        & "Gib jedes angefragte Feld genau einmal zurück, mit seinem Code. Übernimm den Wert so, wie er im Dokument steht, im angegebenen Format. "
-        & "Erfinde nichts: fehlt ein Feld im Dokument, gib wert als leeren Text und sicherheit 0 zurück. "
-        & "sicherheit ist eine Zahl von 0 bis 1 und gibt an, wie sicher der Wert eindeutig und richtig gelesen ist." & char(10)
-        & "Antworte ausschließlich mit JSON, ohne Markdown und ohne weiteren Text, genau in dieser Form:" & char(10)
-        & "{""felder"": [{""code"": ""DOK-0001"", ""wert"": ""…"", ""sicherheit"": 0.9}]}" & char(10)
-        & "Felder (Code | Bezeichnung | Format):" & char(10) & local!liste
+      local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
+      local!text: tostring(index(ri!antworten, fv!index, "")),
+      local!f: tostring(index(ri!fehler, fv!index, "")),
+      local!json: trim(substitute(substitute(local!text, "```json", ""), "```", "")),
+      local!ok: and(local!json <> "", left(local!json, 1) = "{"),
+      local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
+      a!map(
+        codes: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "code", "")))),
+        werte: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "wert", "")))),
+        sicherheiten: a!forEach(local!felder, todecimal(index(fv!item, "sicherheit", null))),
+        fehler: if(
+          local!f <> "",
+          local!name & ": " & local!f,
+          if(local!ok, "", local!name & ": Antwort des AI Skills nicht lesbar")
+        )
+      )
     )
+  ),
+  local!codes: touniformstring(a!flatten(a!forEach(local!je, fv!item.codes))),
+  local!werte: touniformstring(a!flatten(a!forEach(local!je, fv!item.werte))),
+  local!sich: todecimal(a!flatten(a!forEach(local!je, fv!item.sicherheiten))),
+  local!idx: a!forEach(
+    ri!felder,
+    a!localVariables(local!i: wherecontains(tostring(fv!item.code), local!codes), if(count(local!i) = 0, 0, local!i[1]))
+  ),
+  a!map(
+    werte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "", index(local!werte, fv!item, "")))),
+    sicherheiten: a!forEach(local!idx, if(fv!item = 0, null, index(local!sich, fv!item, null))),
+    herkuenfte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "Erfasst", "Ausgelesen"))),
+    fehler: joinarray(reject(fn!isnull, a!forEach(local!je, if(fv!item.fehler = "", null, fv!item.fehler))), " | ")
   )
 )
 ENDE CODE
