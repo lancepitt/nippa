@@ -14,12 +14,18 @@ Reihenfolge einhalten, nach jedem Schritt speichern.
 ======================================================================
 Schritt 1 (von Hand): AI Skill OKKP_SKILL_Auslesen
 ======================================================================
-1. New > AI Skill > Prompt Builder (General purpose). Name OKKP_SKILL_Auslesen, Ordner „OKKP Rules & Constants“.
-2. Modell: das stärkste angebotene Modell, das PDFs mit Bildanteil lesen kann (laut Doku z. B. Claude 4 oder neuer).
-3. Temperature: 0 (so niedrig wie möglich).
-4. Prompt (wird zur Laufzeit durch den Runtime Prompt ersetzt, muss aber gefüllt sein):
+Wichtig: Ein „Prompt Builder“-Skill nimmt bei euch nur Text. Für PDFs braucht es den Typ
+Extraction > Documents > Unstructured (laut Appian-Doku: Prompt, Temperatur, Modell; läuft über „Execute Generative AI Skill“).
+Einen schon angelegten Prompt-Builder-Skill OKKP_SKILL_Auslesen vorher umbenennen (z. B. OKKP_SKILL_Auslesen_alt) oder löschen.
+
+1. NEW > AI Skill. Im Bereich „Extraction“ > „Documents“ wählen, dann „Unstructured“.
+2. Name OKKP_SKILL_Auslesen, Ordner „OKKP Rules & Constants“.
+3. Dokumenttyp („Identify Document Type“): „Visual elements & text“ (liest auch Unterschriften und Tabellen; bis 100 Seiten bei Claude-4-Modellen).
+4. Modell: ein Claude-4-Modell oder neuer, falls angeboten.
+5. Prompt (wird zur Laufzeit durch den Runtime Prompt ersetzt, muss aber gefüllt sein):
    Lies die angefragten Felder aus dem Dokument aus und antworte ausschließlich mit JSON.
-5. Speichern. Falls der Skill ein Testdokument verlangt: ein Demo-Dokument aus Demo-Dokumente nehmen (nur erfundene Daten).
+6. Temperatur: 0 (so niedrig wie möglich).
+7. Speichern bzw. veröffentlichen. Testdokument nur aus Demo-Dokumente (erfundene Daten).
 
 ======================================================================
 Schritt 2 (Assistent): Expression Rule OKKP_AuslesePrompts
