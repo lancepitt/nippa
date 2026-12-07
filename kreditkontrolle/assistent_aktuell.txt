@@ -1,45 +1,52 @@
 Aktueller Auftrag an den Appian-Assistenten
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: OKKP_Einrichtung, Knopf 5 schreibt 0 Zuordnungen (Meldung „erledigt“, aber 0 von 24)
+Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 1 von 10
 
-Ursache: Knopf 5 baut die Datensätze in zwei verschachtelten Schleifen; das ergibt in Appian eine leere Liste.
-Neu: erst drei flache Listen (Abgleich-Code, Feld-Code, Position je Zuordnung), dann eine einfache Schleife wie bei Knopf 2 und 4.
+Einrichtung ist fertig (alle fünf Zeilen voll). Jetzt das Interface OKKP_Kreditkontrolle in 10 Teilen,
+alle Teile stehen in assistent_kreditkontrolle_teile.txt. Hier immer nur der nächste.
+Vorher: altes Interface OKKP_Kreditkontrolle löschen, falls noch da.
 
 ======================================================================
-Auftrag
+Teil 1: Grundgerüst mit Stammdaten und Zustand
 ======================================================================
-Bearbeite das Interface OKKP_Einrichtung in der Application „Kreditkontrolle im Kreditprozess“.
-a) Füge in a!localVariables direkt vor local!benoetigt diese drei lokalen Variablen ein:
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ das Interface OKKP_Kreditkontrolle im Ordner „OKKP Rules & Constants“ an, ohne Rule Inputs, mit genau diesem Code. Es lädt die Stammdaten über rule!OKKP_Stammdaten und legt die Zustandsvariablen an; die Seite ist noch leer. Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 ANFANG CODE
-  local!pAbgl: touniformstring(a!flatten(a!forEach(local!abgl, a!localVariables(local!ac: fv!item.code, a!forEach(fv!item.felder, local!ac))))),
-  local!pFeld: touniformstring(a!flatten(a!forEach(local!abgl, fv!item.felder))),
-  local!pPos: tointeger(a!flatten(a!forEach(local!abgl, a!forEach(fv!item.felder, fv!index)))),
-ENDE CODE
-b) Ersetze den kompletten Knopf mit der Beschriftung „5 | Feldzuordnungen der Abgleiche anlegen“ (das ganze a!buttonWidget) durch diesen:
-ANFANG CODE
-  a!buttonWidget(
-    label: "5 | Feldzuordnungen der Abgleiche anlegen",
-    style: "SOLID",
-    disabled: or(local!nZuord > 0, count(local!abglListe) < 11, count(local!feldListe) = 0, count(local!fehlend) > 0),
-    saveInto: a!writeRecords(
-      records: a!forEach(
-        enumerate(count(local!pFeld)) + 1,
-        recordType!OKKP_AbgleichFeld(
-          recordType!OKKP_AbgleichFeld.fields.abgleichId: index(local!aIds, index(wherecontains(index(local!pAbgl, fv!item, ""), local!aCodes), 1, 0), null),
-          recordType!OKKP_AbgleichFeld.fields.feldId: index(local!fIds, index(wherecontains(index(local!pFeld, fv!item, ""), local!fCodes), 1, 0), null),
-          recordType!OKKP_AbgleichFeld.fields.reihenfolge: index(local!pPos, fv!item, null)
-        )
-      ),
-      onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 5 erledigt")},
-      onError: a!save(local!meldung, "Schritt 5 fehlgeschlagen")
-    )
+/* Kreditkontrolle: eine Seite mit Prüfläufe-Liste, neuer Prüfung (4 Schritte) und Ansicht gespeicherter Prüfläufe.
+   Keine Konfiguration in der Oberfläche: Felder, Abgleiche und Regeln kommen aus den Tabellen bzw. Expression Rules.
+   Zustand: local!modus "liste" | "neu" | "ansicht"; Feldlisten (werte, sicherheiten, herkuenfte) laufen parallel zu local!st.felder. */
+a!localVariables(
+  local!st: rule!OKKP_Stammdaten(),
+  local!fCodes: touniformstring(a!forEach(local!st.felder, fv!item.code)),
+  local!fIdListe: tointeger(a!forEach(local!st.felder, fv!item.feldId)),
+  local!fDokIds: tointeger(a!forEach(local!st.felder, fv!item.dokumenttypId)),
+  local!stCodes: {"ABWEICHUNG", "ZU_PRUEFEN", "ERFUELLT", "NICHT_ANWENDBAR"},
+  local!tagItems: {
+    a!tagItem(text: "Abweichung", backgroundColor: "#FDECEA", textColor: "#B3261E"),
+    a!tagItem(text: "Zu prüfen", backgroundColor: "#FFF4E0", textColor: "#8A5300"),
+    a!tagItem(text: "Erfüllt", backgroundColor: "#E8F5E9", textColor: "#1B5E20"),
+    a!tagItem(text: "Nicht anwendbar", backgroundColor: "#EEEEEE", textColor: "#555555")
+  },
+  local!ebenenNamen: {"Ebene 1 | Felder", "Ebene 2 | Abgleich der Dokumente", "Ebene 3 | Fachliche Regeln"},
+  /* Zustand */
+  local!modus: "liste",
+  local!offenId: null,
+  local!schritt: 1,
+  local!antragsnr: "",
+  local!dateien: a!forEach(local!st.dokumente, 0),
+  local!llm: null,
+  local!aktivDok: 1,
+  local!werte: a!forEach(local!st.felder, ""),
+  local!sicherheiten: a!forEach(local!st.felder, 1),
+  local!herkuenfte: a!forEach(local!st.felder, "Erfasst"),
+  local!nurAuff: {true, true, true},
+  local!start: now(),
+  local!fehler: "",
+  local!neuId: null,,
+  a!headerContentLayout(
+    contents: {}
   )
+)
 ENDE CODE
-c) Entferne das Feld mit dem Text „PRÜFWERTE | …“ wieder (das a!richTextDisplayField ganz oben in contents).
-recordType!OKKP_AbgleichFeld und seine Felder sind echte Verweise auf den vorhandenen Record Type, so als wären sie über die Autovervollständigung gewählt. Sonst nichts am Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 
-======================================================================
-Danach (Nutzer)
-======================================================================
-Knopf 5 klicken: „Schritt 5 erledigt“ und Feldzuordnungen der Abgleiche 24 von 24.
-Falls weiter 0 von 24: im Record Type OKKP_AbgleichFeld unter „Data“ nachsehen, ob dort Zeilen stehen, und melden.
+Danach selbst prüfen: Speichern ohne Fehler, Vorschau leer.
