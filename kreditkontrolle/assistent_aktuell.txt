@@ -1,82 +1,58 @@
 Aktueller Auftrag an den Appian-Assistenten
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 2 von 10
+Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 3 von 10
 
-Teile 1 bis 1 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
+Teile 1 bis 2 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
 
 ======================================================================
-Teil 2: Liste der Prüfläufe
+Teil 3: Neue Prüfung: Kopf mit den 4 Schritten
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Füge in a!headerContentLayout bei contents (noch leer) diesen Block als erstes Element ein. Er zeigt die Liste der gespeicherten Prüfläufe aus dem Record Type OKKP_Prueflauf und den Knopf „Neue Prüfung“.
+Füge in a!headerContentLayout bei contents nach dem Block der Liste diesen Block als zweites Element ein. Er ist nur bei local!modus = "neu" sichtbar; seine innere Liste { … } wird in den nächsten Teilen erweitert.
 Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 ANFANG CODE
 if(
-  local!modus <> "liste",
+  local!modus <> "neu",
   {},
-  a!sectionLayout(
-    label: "Prüfläufe",
-    labelSize: "MEDIUM",
-    contents: {
-      a!buttonArrayLayout(
-        buttons: a!buttonWidget(label: "Neue Prüfung", style: "SOLID", saveInto: {
-      a!save(local!modus, "neu"),
-      a!save(local!offenId, null),
-      a!save(local!schritt, 1),
-      a!save(local!antragsnr, ""),
-      a!save(local!dateien, a!forEach(local!st.dokumente, 0)),
-      a!save(local!aktivDok, 1),
-      a!save(local!werte, a!forEach(local!st.felder, "")),
-      a!save(local!sicherheiten, a!forEach(local!st.felder, 1)),
-      a!save(local!herkuenfte, a!forEach(local!st.felder, "Erfasst")),
-      a!save(local!nurAuff, {true, true, true}),
-      a!save(local!start, now()),
-      a!save(local!fehler, "")
-        }),
-        align: "END"
-      ),
-      a!gridField(
-        data: recordType!OKKP_Prueflauf,
-        columns: {
-          a!gridColumn(
-            label: "Antrag / Kunde",
-            sortField: recordType!OKKP_Prueflauf.fields.antragsnummer,
-            value: a!linkField(
-              links: a!dynamicLink(
-                label: fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer],
-                saveInto: {
-                  a!save(local!offenId, fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId]),
-                  a!save(local!nurAuff, {true, true, true}),
-                  a!save(local!modus, "ansicht")
-                }
+  {
+    a!sectionLayout(
+      label: "Neue Prüfung",
+      labelSize: "MEDIUM",
+      contents: {
+        a!columnsLayout(
+          columns: a!forEach(
+            {"Dokumente hochladen", "Felder auslesen", "Prüfen", "Abgleich und Ergebnis"},
+            a!columnLayout(
+              contents: a!cardLayout(
+                contents: a!richTextDisplayField(
+                  labelPosition: "COLLAPSED",
+                  value: a!richTextItem(
+                    text: fv!index & "  " & fv!item,
+                    style: if(fv!index = local!schritt, "STRONG", "PLAIN"),
+                    color: if(fv!index <= local!schritt, "ACCENT", "SECONDARY")
+                  )
+                ),
+                showBorder: false,
+                style: if(fv!index = local!schritt, "ACCENT", "NONE"),
+                padding: "STANDARD"
               )
             )
           ),
-          a!gridColumn(
-            label: "Kreditnehmer",
-            sortField: recordType!OKKP_Prueflauf.fields.kreditnehmer,
-            value: fv!row[recordType!OKKP_Prueflauf.fields.kreditnehmer]
+          spacing: "DENSE"
+        ),
+        a!buttonArrayLayout(
+          buttons: a!buttonWidget(
+            label: "Abbrechen",
+            style: "LINK",
+            saveInto: a!save(local!modus, "liste")
           ),
-          a!gridColumn(
-            label: "Geprüft am",
-            sortField: recordType!OKKP_Prueflauf.fields.abgeschlossenAm,
-            value: text(fv!row[recordType!OKKP_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy hh:mm")
-          ),
-          a!gridColumn(label: "Von", value: fv!row[recordType!OKKP_Prueflauf.fields.abgeschlossenVon]),
-          a!gridColumn(
-            label: "Abweichungen",
-            align: "END",
-            value: fv!row[recordType!OKKP_Prueflauf.fields.anzahlAbweichungen]
-          )
-        },
-        initialSorts: a!sortInfo(field: recordType!OKKP_Prueflauf.fields.prueflaufId, ascending: false),
-        pageSize: 20,
-        emptyGridMessage: "Noch keine Prüfläufe gespeichert"
-      )
-    }
-  )
+          align: "END"
+        )
+      }
+    )
+  }
 )
 ENDE CODE
 
-Danach selbst prüfen: Vorschau zeigt „Prüfläufe“, Knopf „Neue Prüfung“ und „Noch keine Prüfläufe gespeichert“.
+Danach selbst prüfen: „Neue Prüfung“ klicken: Kopf mit 1 Dokumente hochladen | 2 Felder auslesen | 3 Prüfen | 4 Abgleich und Ergebnis, „Abbrechen“ führt zurück zur Liste.
