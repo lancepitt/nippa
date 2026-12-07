@@ -1,81 +1,110 @@
 Aktueller Auftrag an den Appian-Assistenten
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 9 von 10
+Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 10 von 10
 
-Teile 1 bis 8 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
+Teile 1 bis 9 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
 
 ======================================================================
-Teil 9: Ergebnis: Tabellen je Ebene
+Teil 10: Speichern (zuerst Rule OKKP_ErgebnisBauen ergänzen)
 ======================================================================
 Auftrag:
-Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Im Block if(not(local!zeigeErgebnis), {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach a!sectionLayout des Ergebnisses).
-Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+a) Bearbeite die Expression Rule OKKP_ErgebnisBauen in der Application „Kreditkontrolle im Kreditprozess“: Füge einen dritten Rule Input prueflaufId vom Typ Number (Integer) hinzu (nach ergebnisse und bewertungen) und ersetze den Code durch diesen. Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 ANFANG CODE
-/* Ebenen */
+/* Ergebnis-Maps aus OKKP_PruefeAlle -> Liste OKKP_Ergebnis zum Speichern (prueflaufId aus ri!prueflaufId, wird einzeln geschrieben).
+   ri!ergebnisse (Map-Liste), ri!bewertungen (Map-Liste: status, kommentar; gleiche Reihenfolge), ri!prueflaufId (Number (Integer)) */
 a!forEach(
-  {1, 2, 3},
+  ri!ergebnisse,
   a!localVariables(
-    local!eb: fv!item,
-    local!ebIdx: wherecontains(local!eb, local!ebListe),
-    local!sortiert: a!flatten(
-      a!forEach(
-        {1, 2, 3, 4},
-        index(local!ebIdx, wherecontains(fv!item, tointeger(index(local!rangListe, local!ebIdx, {}))), {})
-      )
-    ),
-    local!nur: index(local!nurAuff, local!eb, true),
-    local!zeilen: if(local!nur, intersection(local!sortiert, local!auffIdx), local!sortiert),
-    a!sectionLayout(
-      label: local!ebenenNamen[local!eb] & "  (" & count(local!ebIdx) & ")",
-      contents: {
-        a!checkboxField(
-          labelPosition: "COLLAPSED",
-          choiceLabels: "nur Auffälligkeiten",
-          choiceValues: true,
-          value: if(local!nur, true, null),
-          saveInto: a!save(local!nurAuff, a!update(local!nurAuff, local!eb, a!isNotNullOrEmpty(save!value)))
-        ),
-        a!gridLayout(
-          labelPosition: "COLLAPSED",
-          headerCells: {
-            a!gridLayoutHeaderCell(label: "Prüfung"),
-            a!gridLayoutHeaderCell(label: "Werte"),
-            a!gridLayoutHeaderCell(label: "Ergebnis"),
-            a!gridLayoutHeaderCell(label: "Grund")
-          },
-          columnConfigs: {
-            a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 3),
-            a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 3),
-            a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 2),
-            a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 5)
-          },
-          rows: a!forEach(
-            local!zeilen,
-            a!localVariables(
-              local!r: fv!item,
-              a!gridRowLayout(
-                contents: {
-                  a!textField(readOnly: true, value: local!erg[local!r].pruefung),
-                  a!textField(readOnly: true, value: local!erg[local!r].werte),
-                  a!tagField(
-                    tags: index(
-                      local!tagItems,
-                      index(wherecontains(tostring(local!erg[local!r].status), local!stCodes), 1, 4),
-                      null
-                    )
-                  ),
-                  a!textField(readOnly: true, value: local!erg[local!r].grund)
-                }
-              )
-            )
-          ),
-          emptyGridMessage: if(local!nur, "Keine Auffälligkeiten", "Keine Prüfungen")
-        )
-      }
+    local!b: index(ri!bewertungen, fv!index, a!map(status: "", kommentar: "")),
+    local!auff: or(tostring(fv!item.status) = "ABWEICHUNG", tostring(fv!item.status) = "ZU_PRUEFEN"),
+    recordType!OKKP_Ergebnis(
+      recordType!OKKP_Ergebnis.fields.prueflaufId: ri!prueflaufId,
+      recordType!OKKP_Ergebnis.fields.ebene: fv!item.ebene,
+      recordType!OKKP_Ergebnis.fields.bezugCode: fv!item.bezugCode,
+      recordType!OKKP_Ergebnis.fields.pruefung: fv!item.pruefung,
+      recordType!OKKP_Ergebnis.fields.werte: left(tostring(fv!item.werte), 4000),
+      recordType!OKKP_Ergebnis.fields.status: fv!item.status,
+      recordType!OKKP_Ergebnis.fields.grund: left(tostring(fv!item.grund), 1000),
+      recordType!OKKP_Ergebnis.fields.rang: fv!item.rang,
+      recordType!OKKP_Ergebnis.fields.bewertung: if(local!auff, tostring(local!b.status), null),
+      recordType!OKKP_Ergebnis.fields.kommentar: if(local!auff, tostring(local!b.kommentar), null),
+      recordType!OKKP_Ergebnis.fields.bewertetVon: if(local!auff, tostring(loggedInUser()), null),
+      recordType!OKKP_Ergebnis.fields.bewertetAm: if(local!auff, now(), null)
     )
   )
 )
 ENDE CODE
 
-Danach selbst prüfen: Unter dem Abgleich drei Abschnitte Ebene 1, 2, 3 mit Tabelle und Häkchen „nur Auffälligkeiten“.
+Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
+b) Im Block if(not(local!zeigeErgebnis), {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach den Tabellen je Ebene). Der Knopf schreibt zuerst den Prüflauf, dann Werte und Ergebnisse einzeln. Dokumente werden nicht gespeichert (Demo).
+Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
+ANFANG CODE
+/* Speichern */
+if(
+  local!nurLesen,
+  {},
+  {
+    a!richTextDisplayField(
+      labelPosition: "COLLAPSED",
+      value: a!richTextItem(text: local!fehler, color: "NEGATIVE"),
+      showWhen: local!fehler <> ""
+    ),
+    a!buttonArrayLayout(
+      buttons: {
+        a!buttonWidget(label: "Zurück", style: "OUTLINE", saveInto: a!save(local!schritt, 3)),
+        a!buttonWidget(
+          label: "Prüfung speichern",
+          style: "SOLID",
+          saveInto: a!writeRecords(
+            records: recordType!OKKP_Prueflauf(
+              recordType!OKKP_Prueflauf.fields.antragsnummer: left(local!antragAnz, 50),
+              recordType!OKKP_Prueflauf.fields.kreditnehmer: local!knAnz,
+              recordType!OKKP_Prueflauf.fields.status: "Geprüft",
+              recordType!OKKP_Prueflauf.fields.anzahlAbweichungen: count(wherecontains("ABWEICHUNG", local!statusListe)),
+              recordType!OKKP_Prueflauf.fields.anzahlZuPruefen: 0,
+              recordType!OKKP_Prueflauf.fields.gestartetAm: local!start,
+              recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
+              recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
+              recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser())
+            ),
+            onSuccess: {
+              a!save(local!neuId, tointeger(fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId])),
+              a!writeRecords(
+                records: a!forEach(
+                  local!st.felder,
+                  recordType!OKKP_Wert(
+                    recordType!OKKP_Wert.fields.prueflaufId: local!neuId,
+                    recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
+                    recordType!OKKP_Wert.fields.wert: index(local!werte, fv!index, ""),
+                    recordType!OKKP_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
+                    recordType!OKKP_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
+                  )
+                ),
+                onSuccess: a!writeRecords(
+                  records: rule!OKKP_ErgebnisBauen(
+                    ergebnisse: local!ergNeu,
+                    bewertungen: {},
+                    prueflaufId: local!neuId
+                  ),
+                  onSuccess: {
+                    a!save(local!offenId, local!neuId),
+                    a!save(local!nurAuff, {true, true, true}),
+                    a!save(local!fehler, ""),
+                    a!save(local!modus, "ansicht")
+                  },
+                  onError: a!save(local!fehler, "Prüflauf und Werte gespeichert, Ergebnisse nicht")
+                ),
+                onError: a!save(local!fehler, "Prüflauf gespeichert, Werte nicht")
+              )
+            },
+            onError: a!save(local!fehler, "Speichern fehlgeschlagen")
+          )
+        )
+      },
+      align: "END"
+    )
+  }
+)
+ENDE CODE
+
+Danach selbst prüfen: Prüfung bis Schritt 4 durchklicken, „Prüfung speichern“: Ansicht wechselt auf „Prüflauf …“, in der Liste steht ein Eintrag. Bei Fehler steht rot, welcher Teil nicht gespeichert wurde.
