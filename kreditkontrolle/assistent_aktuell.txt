@@ -1,136 +1,81 @@
 Aktueller Auftrag an den Appian-Assistenten
 Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 8 von 10
+Stand: 2026-12-07 | Thema: Interface OKKP_Kreditkontrolle, Teil 9 von 10
 
-Teile 1 bis 7 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
+Teile 1 bis 8 sind eingebaut. Alle Teile stehen in assistent_kreditkontrolle_teile.txt, hier immer nur der nächste.
 
 ======================================================================
-Teil 8: Ergebnis: Kopf, Kennzahlen, Abgleich
+Teil 9: Ergebnis: Tabellen je Ebene
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Füge in a!headerContentLayout bei contents nach dem Block der neuen Prüfung diesen Block als drittes Element ein. Er zeigt das Ergebnis (Schritt 4 oder gespeicherter Prüflauf); seine innere Liste { … } wird in den nächsten Teilen erweitert.
+Im Block if(not(local!zeigeErgebnis), {}, { … }) die innere Liste { … } um dieses Element am Ende erweitern (nach a!sectionLayout des Ergebnisses).
 Alle recordType!OKKP_…-Ausdrücke (Record Types, Felder, Beziehungen) sind echte Verweise auf die vorhandenen Record Types, so als wären sie über die Autovervollständigung gewählt. rule!OKKP_… und cons!OKKP_… zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts am vorhandenen Code ändern. Das Interface muss sich danach ohne Syntaxfehler speichern lassen.
 ANFANG CODE
-if(
-  not(local!zeigeErgebnis),
-  {},
-  {
+/* Ebenen */
+a!forEach(
+  {1, 2, 3},
+  a!localVariables(
+    local!eb: fv!item,
+    local!ebIdx: wherecontains(local!eb, local!ebListe),
+    local!sortiert: a!flatten(
+      a!forEach(
+        {1, 2, 3, 4},
+        index(local!ebIdx, wherecontains(fv!item, tointeger(index(local!rangListe, local!ebIdx, {}))), {})
+      )
+    ),
+    local!nur: index(local!nurAuff, local!eb, true),
+    local!zeilen: if(local!nur, intersection(local!sortiert, local!auffIdx), local!sortiert),
     a!sectionLayout(
-      label: if(local!nurLesen, "Prüflauf " & local!antragAnz, "Abgleich und Ergebnis"),
-      labelSize: if(local!nurLesen, "MEDIUM", "SMALL"),
+      label: local!ebenenNamen[local!eb] & "  (" & count(local!ebIdx) & ")",
       contents: {
-        a!sideBySideLayout(
-          items: {
-            a!sideBySideItem(
-              item: a!richTextDisplayField(
-                labelPosition: "COLLAPSED",
-                value: {
-                  a!richTextItem(text: "Antrag / Kunde ", color: "SECONDARY"),
-                  a!richTextItem(text: local!antragAnz, style: "STRONG"),
-                  a!richTextItem(text: "   |   Kreditnehmer ", color: "SECONDARY"),
-                  a!richTextItem(text: local!knAnz, style: "STRONG"),
-                  if(
-                    local!nurLesen,
-                    {
-                      a!richTextItem(text: "   |   Geprüft ", color: "SECONDARY"),
-                      a!richTextItem(
-                        text: text(local!lauf[recordType!OKKP_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy hh:mm")
-                          & " von " & local!lauf[recordType!OKKP_Prueflauf.fields.abgeschlossenVon]
-                      )
-                    },
-                    {}
-                  )
-                }
-              )
-            ),
-            a!sideBySideItem(
-              width: "MINIMIZE",
-              item: a!buttonArrayLayout(
-                buttons: a!buttonWidget(
-                  label: "Zurück zur Liste",
-                  style: "OUTLINE",
-                  size: "SMALL",
-                  saveInto: {a!save(local!modus, "liste"), a!save(local!offenId, null)}
-                ),
-                showWhen: local!nurLesen
-              )
-            )
-          }
+        a!checkboxField(
+          labelPosition: "COLLAPSED",
+          choiceLabels: "nur Auffälligkeiten",
+          choiceValues: true,
+          value: if(local!nur, true, null),
+          saveInto: a!save(local!nurAuff, a!update(local!nurAuff, local!eb, a!isNotNullOrEmpty(save!value)))
         ),
-        /* Kennzahlen */
-        a!columnsLayout(
-          columns: a!forEach(
-            {"ABWEICHUNG", "ERFUELLT", "NICHT_ANWENDBAR"},
-            a!columnLayout(
-              contents: a!cardLayout(
+        a!gridLayout(
+          labelPosition: "COLLAPSED",
+          headerCells: {
+            a!gridLayoutHeaderCell(label: "Prüfung"),
+            a!gridLayoutHeaderCell(label: "Werte"),
+            a!gridLayoutHeaderCell(label: "Ergebnis"),
+            a!gridLayoutHeaderCell(label: "Grund")
+          },
+          columnConfigs: {
+            a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 3),
+            a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 3),
+            a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 2),
+            a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 5)
+          },
+          rows: a!forEach(
+            local!zeilen,
+            a!localVariables(
+              local!r: fv!item,
+              a!gridRowLayout(
                 contents: {
-                  a!richTextDisplayField(
-                    labelPosition: "COLLAPSED",
-                    value: a!richTextItem(
-                      text: count(wherecontains(fv!item, local!statusListe)),
-                      size: "LARGE",
-                      style: "STRONG",
-                      color: index({"#B3261E", "#1B5E20", "#555555"}, fv!index, "STANDARD")
-                    )
-                  ),
-                  a!richTextDisplayField(
-                    labelPosition: "COLLAPSED",
-                    value: a!richTextItem(
-                      text: index({"Abweichungen", "erfüllt", "nicht anwendbar"}, fv!index, ""),
-                      color: "SECONDARY"
-                    )
-                  )
-                },
-                showBorder: true,
-                padding: "STANDARD"
-              )
-            )
-          )
-        ),
-        /* Abgleichmatrix */
-        a!gridField(
-          label: "Abgleich der Dokumente",
-          labelPosition: "ABOVE",
-          data: local!matrix,
-          columns: {
-            a!gridColumn(label: "Merkmal", value: fv!row.merkmal),
-            a!forEach(
-              local!st.dokumente,
-              a!localVariables(
-                local!k: fv!index,
-                a!gridColumn(label: fv!item.name, value: index(fv!row.zellen, local!k, ""))
-              )
-            ),
-            a!gridColumn(
-              label: "Ergebnis",
-              value: a!localVariables(
-                local!treff: intersection(
-                  wherecontains(tostring(fv!row.code), local!bezugListe),
-                  wherecontains(2, local!ebListe)
-                ),
-                if(
-                  count(local!treff) = 0,
-                  "",
+                  a!textField(readOnly: true, value: local!erg[local!r].pruefung),
+                  a!textField(readOnly: true, value: local!erg[local!r].werte),
                   a!tagField(
-                    labelPosition: "COLLAPSED",
                     tags: index(
                       local!tagItems,
-                      index(wherecontains(index(local!statusListe, local!treff[1], ""), local!stCodes), 1, 4),
+                      index(wherecontains(tostring(local!erg[local!r].status), local!stCodes), 1, 4),
                       null
                     )
-                  )
-                )
+                  ),
+                  a!textField(readOnly: true, value: local!erg[local!r].grund)
+                }
               )
             )
-          },
-          pageSize: 50,
-          emptyGridMessage: "Keine Abgleiche hinterlegt"
+          ),
+          emptyGridMessage: if(local!nur, "Keine Auffälligkeiten", "Keine Prüfungen")
         )
       }
     )
-  }
+  )
 )
 ENDE CODE
 
-Danach selbst prüfen: In Schritt 3 „Weiter zum Ergebnis“: Kopfzeile, drei Kennzahlen und die Tabelle „Abgleich der Dokumente“ mit 11 Merkmalen.
+Danach selbst prüfen: Unter dem Abgleich drei Abschnitte Ebene 1, 2, 3 mit Tabelle und Häkchen „nur Auffälligkeiten“.
