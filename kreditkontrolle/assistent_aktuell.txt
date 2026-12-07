@@ -1,5 +1,5 @@
 Aktueller Auftrag an den Appian-Assistenten
-Stand: 2026-12-07 | Thema: Auslesen mit AI Skill, Schritt 4 von 6
+Stand: 2026-12-07 | Thema: Auslesen mit AI Skill, Schritt 4 von 6 (genaue Klickanleitung)
 Interface OKKP_Kreditkontrolle ist fertig (Teile 1 bis 10). Alle Schritte stehen in assistent_ai_skill.txt.
 „(von Hand)“ = selbst im Designer, „(Assistent)“ = Auftrag an den Assistenten.
 
@@ -19,24 +19,68 @@ Reihenfolge einhalten, nach jedem Schritt speichern.
 ======================================================================
 Schritt 4 (von Hand): Prozessmodell OKKP_PM_Auslesen
 ======================================================================
-1. New > Process Model, Name OKKP_PM_Auslesen, Ordner „OKKP Process Models“.
-2. Process Variables (Data Management > Process Variables):
-   - dokumente | Document | Multiple | Parameter
-   - prompts   | Text     | Multiple | Parameter
-   - antworten | Text     | Multiple
-   - fehler    | Text     | Multiple
-3. Knoten aus der Palette „AI Skills“ > „Execute Generative AI Skill“ zwischen Start und Ende ziehen, Name „Auslesen“.
-   - Setup: AI Skill = OKKP_SKILL_Auslesen, Execution Mode = Standard.
-   - Data > Inputs: Input Document = pv!dokumente[tp!instanceindex]
-                    Runtime Prompt = pv!prompts[tp!instanceindex]
-   - Data > Outputs: Response      -> Expression: a!update(pv!antworten, tp!instanceindex, tostring(ac!Response)), Ziel pv!antworten
-                     Error Message -> Expression: a!update(pv!fehler, tp!instanceindex, tostring(ac!ErrorMessage)), Ziel pv!fehler
-     (Heißen die Ausgaben bei euch anders, die Namen aus der Liste nehmen.)
-   - Other: „Automatically run multiple instances of this node“, Anzahl über pv!dokumente, „Run instances sequentially“.
-4. Nach „Auslesen“ einen zweiten Knoten: Palette „Document Management“ > „Delete Document“, Name „Dokumente löschen“.
-   - Data > Inputs: Document = pv!dokumente[tp!instanceindex]
-   - Other: „Automatically run multiple instances of this node“, Anzahl über pv!dokumente, „Run instances sequentially“.
-   Demo: Dokumente werden nach dem Auslesen gelöscht, nichts wird gespeichert.
-   Reihenfolge der Knoten: Start -> Auslesen -> Dokumente löschen -> Ende.
-5. Alle drei Verbindungen: Häkchen „Activity-Chain“ setzen, damit das Interface auf das Ergebnis wartet.
-6. Speichern und veröffentlichen (Save & Publish). Rechte: OKKP Users dürfen starten (Initiator). Zum Löschen brauchen sie im Dokumentordner (cons!OKKP_ORDNER_DOKUMENTE) die Rolle Editor.
+Ein Prozessmodell ist ein Ablaufplan: Start -> Kästchen (Knoten) -> Ende. Unser Ablauf:
+Start -> „Auslesen“ (AI Skill je Dokument) -> „Dokumente löschen“ -> Ende.
+Wenn etwas anders aussieht als hier beschrieben: Screenshot schicken, nicht raten.
+
+A) Anlegen
+ 1. In der Application „Kreditkontrolle im Kreditprozess“: NEW > Process Model.
+ 2. Name: OKKP_PM_Auslesen | Ordner: OKKP Process Models | CREATE.
+ 3. Der Process Modeler öffnet sich (oft in einem neuen Browser-Tab). In der Mitte: grüner Start-Kreis, roter End-Kreis, ein Pfeil dazwischen.
+    Links die Palette mit den Knoten-Arten, oben eine Werkzeugleiste.
+
+B) Variablen (die „Fächer“, in denen der Prozess Daten hält)
+ 4. Oben in der Werkzeugleiste „Process Model Properties“ öffnen (Zahnrad-Symbol bzw. Menü File > Properties).
+ 5. Reiter „Variables“. Mit „Add Variable“ vier Variablen anlegen, jeweils OK:
+    | Name      | Type     | Häkchen „Multiple“ | Häkchen „Parameter“ |
+    | dokumente | Document | ja                 | ja                  |
+    | prompts   | Text     | ja                 | ja                  |
+    | antworten | Text     | ja                 | nein                |
+    | fehler    | Text     | ja                 | nein                |
+    („Parameter“ heißt: das Interface gibt den Wert beim Start mit.)
+ 6. OK, Properties schließen.
+
+C) Knoten „Auslesen“
+ 7. In der Palette links die Gruppe „AI Skills“ aufklappen, „Execute Generative AI Skill“ auf den Pfeil zwischen Start und Ende ziehen.
+    Der Pfeil wird automatisch aufgeteilt: Start -> Knoten -> Ende.
+ 8. Doppelklick auf den neuen Knoten. Reiter „General“: Name = Auslesen.
+ 9. Reiter „Setup“ (falls vorhanden, sonst steht es unter „Data“): AI Skill = OKKP_SKILL_Auslesen, Execution Mode = Standard.
+10. Reiter „Data“, Unterreiter „Inputs“:
+    - „Input Document“ anklicken, rechts im Feld „Value“ das Ausdrucks-Symbol (Taschenrechner/Stift) öffnen und eintragen:
+      pv!dokumente[tp!instanceindex]
+    - „Runtime Prompt“ anklicken, Value:
+      pv!prompts[tp!instanceindex]
+    (tp!instanceindex = „das wievielte Dokument gerade dran ist“.)
+11. Reiter „Data“, Unterreiter „Outputs“:
+    - Unten „New Custom Output“. Expression:
+      a!update(pv!antworten, tp!instanceindex, tostring(ac!Response))
+      Target: antworten
+    - Noch einmal „New Custom Output“. Expression:
+      a!update(pv!fehler, tp!instanceindex, tostring(ac!ErrorMessage))
+      Target: fehler
+    Hinweis: ac!Response und ac!ErrorMessage im Ausdrucks-Editor links aus der Liste der Ausgaben wählen,
+    falls sie dort etwas anders heißen (z. B. ac!Error_Message), den Namen aus der Liste nehmen.
+12. Reiter „Other“: Bereich „Multiple Node Instances“:
+    - Häkchen „Automatically run multiple instances of this node“
+    - „Run one instance for each item in“: pv!dokumente
+    - „Run instances sequentially“ (nacheinander) wählen
+13. OK.
+
+D) Knoten „Dokumente löschen“
+14. In der Palette (Gruppe „Document Management“) „Delete Document“ auf den Pfeil zwischen „Auslesen“ und Ende ziehen.
+15. Doppelklick: General > Name = Dokumente löschen.
+16. Data > Inputs: „Document“ anklicken, Value:
+    pv!dokumente[tp!instanceindex]
+17. Other: wie Punkt 12 (Häkchen, pv!dokumente, sequentially). OK.
+
+E) Activity-Chain (damit das Interface auf das Ergebnis wartet)
+18. Jeden der drei Pfeile einzeln anklicken (Start -> Auslesen, Auslesen -> Dokumente löschen, Dokumente löschen -> Ende),
+    Doppelklick oder Rechtsklick > Properties, Häkchen „Activity-Chain“ setzen, OK.
+    Ein verketteter Pfeil wird anders dargestellt (dicker bzw. mit Kettensymbol).
+
+F) Rechte und Veröffentlichen
+19. Werkzeugleiste „Security“ (Schloss-Symbol): Gruppe „OKKP Users“ hinzufügen, Rolle „Initiator“ (dürfen starten). OK.
+20. Menü File > Save & Publish. Tab schließen.
+21. Prüfen: Die OKKP Users brauchen im Dokumentordner (Constant OKKP_ORDNER_DOKUMENTE) die Rolle Editor, sonst können sie nicht löschen.
+
+Fertig, wenn: Prozessmodell gespeichert und veröffentlicht, ohne rote Warnungen an den Knoten.
