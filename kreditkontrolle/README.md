@@ -13,6 +13,7 @@ Gehört zur Bauanleitung „Bauanleitung Pilot Kreditkontrolle“. Den Code imme
 | `assistent_objekte_mit_record_types.txt` | Aufträge an den Assistenten für die Rules 20 bis 22 und die beiden Interfaces, Code direkt im Text, Record-Type-Verweise löst der Assistent auf | 4 bis 7 |
 | `assistent_verweise_reparieren.txt` | Auftrag an den Assistenten, wenn eingefügter Code „Domain recordType cannot be used as constructor“ meldet | 4 bis 7 |
 | `assistent_einrichtung_schritte.txt` | OKKP_Einrichtung in 6 kleinen Aufträgen an den Assistenten aufbauen, mit Prüfung nach jedem Schritt | 4 |
+| `assistent_kreditkontrolle_teile.txt` | Interface OKKP_Kreditkontrolle in 10 Teilaufträgen an den Assistenten, Speichern ohne verschachtelte Beziehungen | 7 |
 | `record_types_beziehungen.csv` | 16 Beziehungen; die mit vom_code_benoetigt = ja braucht der Code zwingend | 3 |
 | `tests_expression_rules.txt` | 28 Tests für die Rules 01 bis 18, je Input ein Wert pro Zeile zum Kopieren | 5 |
 | `4 Alternative SQL` | Tabellen und Stammdaten als SQL, nur mit Datenbankzugriff | Anhang D |

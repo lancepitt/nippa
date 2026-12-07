@@ -1,11 +1,12 @@
-/* Ergebnis-Maps aus OKKP_PruefeAlle -> Liste OKKP_Ergebnis zum Speichern (prueflaufId setzt a!writeRecords über die Beziehung).
-   ri!ergebnisse (Map-Liste), ri!bewertungen (Map-Liste: status, kommentar; gleiche Reihenfolge) */
+/* Ergebnis-Maps aus OKKP_PruefeAlle -> Liste OKKP_Ergebnis zum Speichern (prueflaufId aus ri!prueflaufId, wird einzeln geschrieben).
+   ri!ergebnisse (Map-Liste), ri!bewertungen (Map-Liste: status, kommentar; gleiche Reihenfolge), ri!prueflaufId (Number (Integer)) */
 a!forEach(
   ri!ergebnisse,
   a!localVariables(
     local!b: index(ri!bewertungen, fv!index, a!map(status: "", kommentar: "")),
     local!auff: or(tostring(fv!item.status) = "ABWEICHUNG", tostring(fv!item.status) = "ZU_PRUEFEN"),
     recordType!OKKP_Ergebnis(
+      recordType!OKKP_Ergebnis.fields.prueflaufId: ri!prueflaufId,
       recordType!OKKP_Ergebnis.fields.ebene: fv!item.ebene,
       recordType!OKKP_Ergebnis.fields.bezugCode: fv!item.bezugCode,
       recordType!OKKP_Ergebnis.fields.pruefung: fv!item.pruefung,

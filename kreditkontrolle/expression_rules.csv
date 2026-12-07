@@ -1,4 +1,4 @@
-nr,name,beschreibung,rule_inputs_in_reihenfolge,code_datei,ordner,voraussetzung
+"nr","name","beschreibung","rule_inputs_in_reihenfolge","code_datei","ordner","voraussetzung"
 "01","OKKP_ZahlLesen","Liest „€ 250.000,00“, „3,25 %“ oder „300“ als Zahl, sonst leer.","text (Text)","2 Expression Rules/01 OKKP_ZahlLesen.txt","OKKP Rules & Constants",""
 "02","OKKP_DatumLesen","Liest „TT.MM.JJJJ“ als Datum, sonst leer.","text (Text)","2 Expression Rules/02 OKKP_DatumLesen.txt","OKKP Rules & Constants",""
 "03","OKKP_Mod97Schritt","Ein Rechenschritt der IBAN-Prüfziffer.","rest (Number (Integer)) | n (Number (Integer))","2 Expression Rules/03 OKKP_Mod97Schritt.txt","OKKP Rules & Constants",""
@@ -20,5 +20,5 @@ nr,name,beschreibung,rule_inputs_in_reihenfolge,code_datei,ordner,voraussetzung
 "19","OKKP_Stammdaten","Lädt Dokumenttypen und aktive Felder in fester Reihenfolge.","keine","2 Expression Rules/19 OKKP_Stammdaten.txt","OKKP Rules & Constants","Record Types (Kapitel 3)"
 "20","OKKP_PruefeAlle","Führt alle drei Ebenen aus und liefert alle Ergebnisse.","daten (Map)","2 Expression Rules/20 OKKP_PruefeAlle.txt","OKKP Rules & Constants","Record Types (Kapitel 3)"
 "21","OKKP_AbgleichMatrix","Baut die Zeilen der Abgleichansicht (Wert je Merkmal und Dokument).","daten (Map)","2 Expression Rules/21 OKKP_AbgleichMatrix.txt","OKKP Rules & Constants","Record Types (Kapitel 3)"
-"22","OKKP_ErgebnisBauen","Macht aus den Ergebnissen Datensätze OKKP_Ergebnis zum Speichern.","ergebnisse (Map, Array) | bewertungen (Map, Array)","2 Expression Rules/22 OKKP_ErgebnisBauen.txt","OKKP Rules & Constants","Record Types (Kapitel 3)"
+"22","OKKP_ErgebnisBauen","Macht aus den Ergebnissen Datensätze OKKP_Ergebnis zum Speichern.","ergebnisse (Map, Array) | bewertungen (Map, Array) | prueflaufId (Number (Integer))","2 Expression Rules/22 OKKP_ErgebnisBauen.txt","OKKP Rules & Constants","Record Types (Kapitel 3)"
 "23","OKKP_LlmAuslesen","Liest je Dokument die Felder per LLM aus (Kapitel 6).","felder (Map, Array) | dokumente (Map, Array) | dateien (Number (Integer), Array)","2 Expression Rules/23 OKKP_LlmAuslesen.txt","OKKP Rules & Constants","Integrations OKKP_INT_ClaudeHochladen und OKKP_INT_ClaudeAuslesen (Kapitel 6)"

@@ -28,6 +28,7 @@ a!localVariables(
   local!nurAuff: {true, true, true},
   local!start: now(),
   local!fehler: "",
+  local!neuId: null,
   /* neue Prüfung */
   local!daten: a!map(codes: local!fCodes, werte: local!werte, sicherheiten: local!sicherheiten, herkuenfte: local!herkuenfte),
   local!ergNeu: if(and(local!modus = "neu", local!schritt >= 3), rule!OKKP_PruefeAlle(daten: local!daten), {}),
@@ -272,6 +273,11 @@ a!localVariables(
                 a!buttonArrayLayout(
                   buttons: {
                     a!buttonWidget(
+                      label: "Werte von Hand erfassen",
+                      style: "OUTLINE",
+                      saveInto: {a!save(local!fehler, ""), a!save(local!schritt, 2)}
+                    ),
+                    a!buttonWidget(
                       label: "Hochladen und auslesen",
                       style: "SOLID",
                       disabled: and(a!forEach(local!dateien, fv!item = 0)),
@@ -322,7 +328,7 @@ a!localVariables(
                             labelPosition: "COLLAPSED",
                             align: "CENTER",
                             value: a!richTextItem(
-                              text: "Kein Dokument hochgeladen, Werte aus dem Demofall",
+                              text: "Kein Dokument hochgeladen",
                               color: "SECONDARY",
                               style: "EMPHASIS"
                             )
@@ -628,35 +634,59 @@ a!localVariables(
                         recordType!OKKP_Prueflauf.fields.gestartetAm: local!start,
                         recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
                         recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
-                        recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser()),
-                        recordType!OKKP_Prueflauf.relationships.okkpWert: a!forEach(
-                          local!st.felder,
-                          recordType!OKKP_Wert(
-                            recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
-                            recordType!OKKP_Wert.fields.wert: index(local!werte, fv!index, ""),
-                            recordType!OKKP_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
-                            recordType!OKKP_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
-                          )
-                        ),
-                        recordType!OKKP_Prueflauf.relationships.okkpErgebnis: rule!OKKP_ErgebnisBauen(
-                          ergebnisse: local!ergNeu,
-                          bewertungen: {}
-                        ),
-                        recordType!OKKP_Prueflauf.relationships.okkpDokument: a!forEach(
-                          where(a!forEach(local!dateien, fv!item <> 0)),
-                          recordType!OKKP_Dokument(
-                            recordType!OKKP_Dokument.fields.dokumenttypId: local!st.dokumente[fv!item].dokumenttypId,
-                            recordType!OKKP_Dokument.fields.datei: local!dateien[fv!item],
-                            recordType!OKKP_Dokument.fields.dateiname: document(todocument(local!dateien[fv!item]), "name"),
-                            recordType!OKKP_Dokument.fields.hochgeladenAm: now()
-                          )
-                        )
+                        recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser())
                       ),
                       onSuccess: {
-                        a!save(local!offenId, fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId]),
-                        a!save(local!nurAuff, {true, true, true}),
-                        a!save(local!fehler, ""),
-                        a!save(local!modus, "ansicht")
+                        a!save(local!neuId, tointeger(fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId])),
+                        a!writeRecords(
+                          records: a!forEach(
+                            local!st.felder,
+                            recordType!OKKP_Wert(
+                              recordType!OKKP_Wert.fields.prueflaufId: local!neuId,
+                              recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
+                              recordType!OKKP_Wert.fields.wert: index(local!werte, fv!index, ""),
+                              recordType!OKKP_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
+                              recordType!OKKP_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
+                            )
+                          ),
+                          onSuccess: a!writeRecords(
+                            records: rule!OKKP_ErgebnisBauen(
+                              ergebnisse: local!ergNeu,
+                              bewertungen: {},
+                              prueflaufId: local!neuId
+                            ),
+                            onSuccess: if(
+                              and(a!forEach(local!dateien, fv!item = 0)),
+                              {
+                                a!save(local!offenId, local!neuId),
+                                a!save(local!nurAuff, {true, true, true}),
+                                a!save(local!fehler, ""),
+                                a!save(local!modus, "ansicht")
+                              },
+                              a!writeRecords(
+                                records: a!forEach(
+                                  where(a!forEach(local!dateien, fv!item <> 0)),
+                                  recordType!OKKP_Dokument(
+                                    recordType!OKKP_Dokument.fields.prueflaufId: local!neuId,
+                                    recordType!OKKP_Dokument.fields.dokumenttypId: local!st.dokumente[fv!item].dokumenttypId,
+                                    recordType!OKKP_Dokument.fields.datei: local!dateien[fv!item],
+                                    recordType!OKKP_Dokument.fields.dateiname: document(todocument(local!dateien[fv!item]), "name"),
+                                    recordType!OKKP_Dokument.fields.hochgeladenAm: now()
+                                  )
+                                ),
+                                onSuccess: {
+                                  a!save(local!offenId, local!neuId),
+                                  a!save(local!nurAuff, {true, true, true}),
+                                  a!save(local!fehler, ""),
+                                  a!save(local!modus, "ansicht")
+                                },
+                                onError: a!save(local!fehler, "Prüflauf gespeichert, Dokumente nicht")
+                              )
+                            ),
+                            onError: a!save(local!fehler, "Prüflauf und Werte gespeichert, Ergebnisse nicht")
+                          ),
+                          onError: a!save(local!fehler, "Prüflauf gespeichert, Werte nicht")
+                        )
                       },
                       onError: a!save(local!fehler, "Speichern fehlgeschlagen")
                     )
