@@ -1,31 +1,41 @@
 Aktueller Auftrag (von Hand)
-Stand: 2026-12-07 | Thema: AI Skill neu als „Unstructured“ Document Extraction, dann Prozessmodell weiter
+Stand: 2026-12-08 | Thema: Prozessmodell OKKP_PM_Auslesen fertigstellen (Schritt 4, Punkte 11 bis 21)
 
-Grund: Der Prompt-Builder-Skill nimmt nur Text, deshalb bietet der Knoten nur „Input Text“.
-Mit einem Document-Extraction-Skill (Unstructured) sollte der Knoten „Input Document“ anbieten.
+Erledigt: AI Skill OKKP_SKILL_Auslesen (Unstructured), Variablen, Knoten „Auslesen“ mit Input Document und Runtime Prompt.
+Jetzt: Ausgaben, mehrfach ausführen, Dokumente löschen, Activity-Chain, Rechte, Veröffentlichen.
+Wenn etwas anders aussieht als hier beschrieben: Screenshot schicken, nicht raten.
 
-======================================================================
-Schritt 1 (von Hand): AI Skill OKKP_SKILL_Auslesen
-======================================================================
-Wichtig: Ein „Prompt Builder“-Skill nimmt bei euch nur Text. Für PDFs braucht es den Typ
-Extraction > Documents > Unstructured (laut Appian-Doku: Prompt, Temperatur, Modell; läuft über „Execute Generative AI Skill“).
-Einen schon angelegten Prompt-Builder-Skill OKKP_SKILL_Auslesen vorher umbenennen (z. B. OKKP_SKILL_Auslesen_alt) oder löschen.
+C) Knoten „Auslesen“ (Fortsetzung, Fenster des Knotens per Doppelklick öffnen)
+11. Reiter „Data“, Unterreiter „Outputs“:
+    - Unten „New Custom Output“. Expression:
+      a!update(pv!antworten, tp!instanceindex, tostring(ac!Response))
+      Target: antworten
+    - Noch einmal „New Custom Output“. Expression:
+      a!update(pv!fehler, tp!instanceindex, tostring(ac!ErrorMessage))
+      Target: fehler
+    Hinweis: ac!Response und ac!ErrorMessage im Ausdrucks-Editor links aus der Liste der Ausgaben wählen,
+    falls sie dort etwas anders heißen (z. B. ac!Error_Message), den Namen aus der Liste nehmen.
+12. Reiter „Other“: Bereich „Multiple Node Instances“:
+    - Häkchen „Automatically run multiple instances of this node“
+    - „Run one instance for each item in“: pv!dokumente
+    - „Run instances sequentially“ (nacheinander) wählen
+13. OK.
 
-1. NEW > AI Skill. Im Bereich „Extraction“ > „Documents“ wählen, dann „Unstructured“.
-2. Name OKKP_SKILL_Auslesen, Ordner „OKKP Rules & Constants“.
-3. Dokumenttyp („Identify Document Type“): „Visual elements & text“ (liest auch Unterschriften und Tabellen; bis 100 Seiten bei Claude-4-Modellen).
-4. Modell: ein Claude-4-Modell oder neuer, falls angeboten.
-5. Prompt (wird zur Laufzeit durch den Runtime Prompt ersetzt, muss aber gefüllt sein):
-   Lies die angefragten Felder aus dem Dokument aus und antworte ausschließlich mit JSON.
-6. Temperatur: 0 (so niedrig wie möglich).
-7. Speichern bzw. veröffentlichen. Testdokument nur aus Demo-Dokumente (erfundene Daten).
+D) Knoten „Dokumente löschen“
+14. In der Palette (Gruppe „Document Management“) „Delete Document“ auf den Pfeil zwischen „Auslesen“ und Ende ziehen.
+15. Doppelklick: General > Name = Dokumente löschen.
+16. Data > Inputs: „Document“ anklicken, Value:
+    pv!dokumente[tp!instanceindex]
+17. Other: wie Punkt 12 (Häkchen, pv!dokumente, sequentially). OK.
 
-======================================================================
-Danach im Prozessmodell weiter
-======================================================================
-1. Knoten „Auslesen“ doppelklicken > Reiter „Setup“ > AI Skill = neuer OKKP_SKILL_Auslesen.
-2. Reiter „Data“ > „Inputs“: jetzt sollte „Input Document“ dastehen.
-   - Input Document: pv!dokumente[tp!instanceindex]
-   - Runtime Prompt: pv!prompts[tp!instanceindex]
-3. Weiter mit Punkt 11 (Outputs) aus Schritt 4 in assistent_ai_skill.txt.
-Fehlt „Runtime Prompt“ oder heißt die Eingabe anders: Screenshot schicken.
+E) Activity-Chain (damit das Interface auf das Ergebnis wartet)
+18. Jeden der drei Pfeile einzeln anklicken (Start -> Auslesen, Auslesen -> Dokumente löschen, Dokumente löschen -> Ende),
+    Doppelklick oder Rechtsklick > Properties, Häkchen „Activity-Chain“ setzen, OK.
+    Ein verketteter Pfeil wird anders dargestellt (dicker bzw. mit Kettensymbol).
+
+F) Rechte und Veröffentlichen
+19. Werkzeugleiste „Security“ (Schloss-Symbol): Gruppe „OKKP Users“ hinzufügen, Rolle „Initiator“ (dürfen starten). OK.
+20. Menü File > Save & Publish. Tab schließen.
+21. Prüfen: Die OKKP Users brauchen im Dokumentordner (Constant OKKP_ORDNER_DOKUMENTE) die Rolle Editor, sonst können sie nicht löschen.
+
+Fertig, wenn: Prozessmodell gespeichert und veröffentlicht, ohne rote Warnungen an den Knoten.
