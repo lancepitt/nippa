@@ -284,6 +284,8 @@ a!localVariables(
                       saveInto: a!submitUploadedFiles(
                         onSuccess: a!startProcess(
                           processModel: cons!OKKP_PM_AUSLESEN,
+                          /* synchron: onSuccess erst, wenn der Prozess fertig ist (Appian wartet höchstens 30 Sekunden) */
+                          isSynchronous: true,
                           processParameters: a!map(
                             dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
                             prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
@@ -307,6 +309,7 @@ a!localVariables(
                             /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
                             a!save(local!dateien, a!forEach(local!st.dokumente, 0))
                           },
+                          onIncomplete: a!save(local!fehler, "Auslesen dauert länger als 30 Sekunden. Bitte weniger Dokumente auf einmal auslesen (Prozess OKKP_PM_Auslesen läuft im Hintergrund weiter)."),
                           onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
                         ),
                         onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")

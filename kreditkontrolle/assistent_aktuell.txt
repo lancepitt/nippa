@@ -1,73 +1,65 @@
-Aktueller Auftrag: Rule OKKP_AntwortenAuswerten robuster machen
-Stand: 2026-12-08
+Aktueller Auftrag: Knopf wartet auf den Prozess (synchron)
+Stand: 2026-12-08 | Interface OKKP_Kreditkontrolle
 
-Stand des Tests: Prozess läuft durch, aber „Antwort des AI Skills nicht lesbar“.
-Die Rule schneidet jetzt das JSON aus der Antwort (vom ersten { bis zum letzten }), auch wenn der AI Skill Text oder Markdown drumherum schreibt.
-Klappt es trotzdem nicht, zeigt die Fehlermeldung jetzt den Anfang der Antwort (oder „leer“).
+Befund: Der AI Skill liest richtig aus (pv!antworten im Monitoring gefüllt), aber das Interface bekommt die Antworten nicht,
+weil a!startProcess ohne isSynchronous asynchron startet: onSuccess läuft sofort, pv ist noch leer.
+Laut Appian-Doku (Start Process Smart Service): synchron läuft onSuccess erst, wenn der Prozess fertig ist; dauert es länger als 30 Sekunden,
+läuft stattdessen onIncomplete, der Prozess selbst läuft weiter.
 
 ======================================================================
 Auftrag (Assistent)
 ======================================================================
 Auftrag:
-Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den kompletten Ausdruck der Expression Rule OKKP_AntwortenAuswerten durch diesen Code.
-Rule Inputs bleiben unverändert (felder, dokumente, dateien, antworten, fehler). Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
+Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
+Ersetze den kompletten Knopf mit der Beschriftung „Hochladen und auslesen“ (das ganze a!buttonWidget) durch diesen.
+Neu sind nur isSynchronous: true und onIncomplete im a!startProcess. Sonst nichts ändern.
+Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens. Muss sich ohne Syntaxfehler speichern lassen.
+Kennt a!startProcess in dieser Version isSynchronous oder onIncomplete nicht: nicht raten, Fehlermeldung melden.
 ANFANG CODE
-/* Antworten des AI Skills (aus dem Prozessmodell OKKP_PM_Auslesen) in Werte je Feld umsetzen.
-   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp, 0 = keins),
-   ri!antworten, ri!fehler (Text-Listen, je hochgeladenem Dokument in dessen Reihenfolge)
-   -> a!map(werte, sicherheiten, herkuenfte, fehler), Listen in der Reihenfolge von ri!felder. */
-a!localVariables(
-  local!pos: where(a!forEach(ri!dateien, tointeger(fv!item) <> 0)),
-  local!je: a!forEach(
-    local!pos,
-    a!localVariables(
-      local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
-      local!text: tostring(index(ri!antworten, fv!index, "")),
-      local!f: tostring(index(ri!fehler, fv!index, "")),
-      /* JSON aus der Antwort schneiden: vom ersten "{" bis zum letzten "}" (Text oder Markdown drumherum fällt weg) */
-      local!start: find("{", local!text),
-      local!ab: if(local!start = 0, "", mid(local!text, local!start, len(local!text))),
-      local!json: if(local!ab = "", "", joinarray(rdrop(split(local!ab, "}"), 1), "}") & "}"),
-      local!ok: and(local!json <> "", left(local!json, 1) = "{"),
-      local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
-      a!map(
-        codes: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "code", "")))),
-        werte: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "wert", "")))),
-        sicherheiten: a!forEach(local!felder, todecimal(index(fv!item, "sicherheit", null))),
-        fehler: if(
-          local!f <> "",
-          local!name & ": " & local!f,
-          if(
-            local!ok,
-            "",
-            local!name & ": Antwort des AI Skills nicht lesbar ("
-              & if(trim(local!text) = "", "leer", "Anfang: " & left(local!text, 200)) & ")"
+a!buttonWidget(
+  label: "Hochladen und auslesen",
+  style: "SOLID",
+  disabled: and(a!forEach(local!dateien, fv!item = 0)),
+  saveInto: a!submitUploadedFiles(
+    onSuccess: a!startProcess(
+      processModel: cons!OKKP_PM_AUSLESEN,
+      /* synchron: onSuccess erst, wenn der Prozess fertig ist (Appian wartet höchstens 30 Sekunden) */
+      isSynchronous: true,
+      processParameters: a!map(
+        dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
+        prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
+      ),
+      onSuccess: {
+        a!save(
+          local!llm,
+          rule!OKKP_AntwortenAuswerten(
+            felder: local!st.felder,
+            dokumente: local!st.dokumente,
+            dateien: local!dateien,
+            antworten: fv!processInfo.pv.antworten,
+            fehler: fv!processInfo.pv.fehler
           )
-        )
-      )
-    )
-  ),
-  local!codes: touniformstring(a!flatten(a!forEach(local!je, fv!item.codes))),
-  local!werte: touniformstring(a!flatten(a!forEach(local!je, fv!item.werte))),
-  local!sich: todecimal(a!flatten(a!forEach(local!je, fv!item.sicherheiten))),
-  local!idx: a!forEach(
-    ri!felder,
-    a!localVariables(local!i: wherecontains(tostring(fv!item.code), local!codes), if(count(local!i) = 0, 0, local!i[1]))
-  ),
-  a!map(
-    werte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "", index(local!werte, fv!item, "")))),
-    sicherheiten: a!forEach(local!idx, if(fv!item = 0, null, index(local!sich, fv!item, null))),
-    herkuenfte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "Erfasst", "Ausgelesen"))),
-    fehler: joinarray(reject(fn!isnull, a!forEach(local!je, if(fv!item.fehler = "", null, fv!item.fehler))), " | ")
+        ),
+        a!save(local!werte, local!llm.werte),
+        a!save(local!sicherheiten, local!llm.sicherheiten),
+        a!save(local!herkuenfte, local!llm.herkuenfte),
+        a!save(local!fehler, local!llm.fehler),
+        a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
+        /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
+        a!save(local!dateien, a!forEach(local!st.dokumente, 0))
+      },
+      onIncomplete: a!save(local!fehler, "Auslesen dauert länger als 30 Sekunden. Bitte weniger Dokumente auf einmal auslesen (Prozess OKKP_PM_Auslesen läuft im Hintergrund weiter)."),
+      onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+    ),
+    onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
   )
 )
 ENDE CODE
 
 ======================================================================
-Danach testen
+Test
 ======================================================================
-Site neu laden, Demo-PDF hochladen, „Hochladen und auslesen“.
-- Felder in Schritt 2 gefüllt: geschafft.
-- Meldung mit „(leer)“: der AI Skill liefert nichts an pv!antworten. Dann im Prozessmodell im Knoten „Auslesen“ > Data > Outputs
-  die Ausgabe prüfen (ac!Response heißt evtl. anders) und Screenshot der Output-Liste schicken.
-- Meldung mit „(Anfang: …)“: Screenshot der Meldung schicken, dann passe ich die Auswertung an das echte Antwortformat an.
+Site mit F5 neu laden, EIN Demo-PDF (Demo Sicherheitenansicht SMS.pdf, das kleinste) hochladen, „Hochladen und auslesen“.
+- Wartet einige Sekunden, dann Schritt 2 mit gefüllten Feldern: geschafft. Danach mit allen drei Dokumenten testen.
+- Meldung „dauert länger als 30 Sekunden“: der AI Skill braucht zu lange, dann bauen wir einen Knopf „Ergebnis laden“.
+- Andere Meldung: Screenshot schicken.
