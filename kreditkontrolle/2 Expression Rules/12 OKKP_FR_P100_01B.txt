@@ -11,9 +11,10 @@ a!localVariables(
       local!d > today(),
       a!map(status: "ABWEICHUNG", grund: "Bewilligungsdatum liegt in der Zukunft", werte: local!werte),
       if(
-        today() - local!d <= local!n,
+        /* Datum minus Datum ergibt ein Interval, daher gegen „heute minus n Tage“ vergleichen (Datum minus Zahl ergibt ein Datum) */
+        local!d >= today() - local!n,
         a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-        a!map(status: "ABWEICHUNG", grund: "Bewilligung ist " & (today() - local!d) & " Tage alt (erlaubt " & local!n & ")", werte: local!werte)
+        a!map(status: "ABWEICHUNG", grund: "Bewilligung ist älter als " & local!n & " Tage (Stichtag " & text(today() - local!n, "dd.mm.yyyy") & ")", werte: local!werte)
       )
     )
   )
