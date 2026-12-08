@@ -1,57 +1,175 @@
-Aktueller Auftrag: Knopf wartet auf den Prozess (synchron)
-Stand: 2026-12-08 | Interface OKKP_Kreditkontrolle
+Aktueller Auftrag: Rule OKKP_PruefeAlle reparieren
+Stand: 2026-12-08
 
-Befund: Der AI Skill liest richtig aus (pv!antworten im Monitoring gefüllt), aber das Interface bekommt die Antworten nicht,
-weil a!startProcess ohne isSynchronous asynchron startet: onSuccess läuft sofort, pv ist noch leer.
-Laut Appian-Doku (Start Process Smart Service): synchron läuft onSuccess erst, wenn der Prozess fertig ist; dauert es länger als 30 Sekunden,
-läuft stattdessen onIncomplete, der Prozess selbst läuft weiter.
+Fehler beim Klick auf „Prüfen“: „Expression evaluation error in rule 'okkp_pruefealle' (called by rule 'okkp_kreditkontrolle'):
+Invalid types, can only act on data of the same type (Map, Any Type)“.
+Vermutete Ursache: das a!flatten am Ende, das die drei Ebenen zusammenfügt (dieselbe Falle wie früher bei der Einrichtung).
+Neu: die drei Listen werden Element für Element aneinandergehängt, ohne a!flatten. Sonst ist die Rule unverändert.
 
 ======================================================================
 Auftrag (Assistent)
 ======================================================================
 Auftrag:
-Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Ersetze den kompletten Knopf mit der Beschriftung „Hochladen und auslesen“ (das ganze a!buttonWidget) durch diesen.
-Neu sind nur isSynchronous: true und onIncomplete im a!startProcess. Sonst nichts ändern.
-Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens. Muss sich ohne Syntaxfehler speichern lassen.
-Kennt a!startProcess in dieser Version isSynchronous oder onIncomplete nicht: nicht raten, Fehlermeldung melden.
+Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den kompletten Ausdruck der Expression Rule OKKP_PruefeAlle durch diesen Code.
+Rule Input bleibt unverändert (daten, Typ Map). Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
+Alle recordType!/rule!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
 ANFANG CODE
-a!buttonWidget(
-  label: "Hochladen und auslesen",
-  style: "SOLID",
-  disabled: and(a!forEach(local!dateien, fv!item = 0)),
-  saveInto: a!submitUploadedFiles(
-    onSuccess: a!startProcess(
-      processModel: cons!OKKP_PM_AUSLESEN,
-      /* synchron: onSuccess erst, wenn der Prozess fertig ist (Appian wartet höchstens 30 Sekunden) */
-      isSynchronous: true,
-      processParameters: a!map(
-        dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
-        prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
+/* Alle drei Ebenen. ri!daten (Map: codes, werte, sicherheiten, herkuenfte; Listen gleicher Länge)
+   -> Liste von Ergebnis-Maps (ebene, bezugCode, pruefung, werte, status, grund, rang) */
+a!localVariables(
+  local!felder: a!queryRecordType(
+    recordType: recordType!OKKP_Feld,
+    fields: {
+      recordType!OKKP_Feld.fields.feldId,
+      recordType!OKKP_Feld.fields.code,
+      recordType!OKKP_Feld.fields.label,
+      recordType!OKKP_Feld.fields.typ,
+      recordType!OKKP_Feld.fields.pflicht,
+      recordType!OKKP_Feld.fields.minWert,
+      recordType!OKKP_Feld.fields.maxWert,
+      recordType!OKKP_Feld.fields.dokumenttypId,
+      recordType!OKKP_Feld.fields.reihenfolge,
+      recordType!OKKP_Feld.relationships.okkpDokumenttyp.fields.name
+    },
+    filters: a!queryFilter(field: recordType!OKKP_Feld.fields.aktiv, operator: "=", value: true),
+    pagingInfo: a!pagingInfo(
+      startIndex: 1,
+      batchSize: 1000,
+      sort: {
+        a!sortInfo(field: recordType!OKKP_Feld.fields.dokumenttypId, ascending: true),
+        a!sortInfo(field: recordType!OKKP_Feld.fields.reihenfolge, ascending: true)
+      }
+    )
+  ).data,
+  local!fm: a!forEach(
+    local!felder,
+    a!map(
+      feldId: fv!item[recordType!OKKP_Feld.fields.feldId],
+      code: fv!item[recordType!OKKP_Feld.fields.code],
+      label: fv!item[recordType!OKKP_Feld.fields.label],
+      typ: fv!item[recordType!OKKP_Feld.fields.typ],
+      pflicht: fv!item[recordType!OKKP_Feld.fields.pflicht],
+      minWert: fv!item[recordType!OKKP_Feld.fields.minWert],
+      maxWert: fv!item[recordType!OKKP_Feld.fields.maxWert],
+      dokument: fv!item[recordType!OKKP_Feld.relationships.okkpDokumenttyp.fields.name]
+    )
+  ),
+  local!codes: touniformstring(ri!daten.codes),
+  local!e1: a!forEach(
+    local!fm,
+    a!localVariables(
+      local!i: wherecontains(tostring(fv!item.code), local!codes),
+      local!j: if(count(local!i) = 0, 0, local!i[1]),
+      rule!OKKP_FeldPruefen(
+        feld: fv!item,
+        eingabe: a!map(
+          wert: if(local!j = 0, "", index(ri!daten.werte, local!j, "")),
+          lesesicherheit: if(local!j = 0, null, index(ri!daten.sicherheiten, local!j, null)),
+          herkunft: if(local!j = 0, "", index(ri!daten.herkuenfte, local!j, ""))
+        )
+      )
+    )
+  ),
+  local!abgl: a!queryRecordType(
+    recordType: recordType!OKKP_Abgleich,
+    fields: {
+      recordType!OKKP_Abgleich.fields.abgleichId,
+      recordType!OKKP_Abgleich.fields.code,
+      recordType!OKKP_Abgleich.fields.merkmal,
+      recordType!OKKP_Abgleich.fields.vergleichsart,
+      recordType!OKKP_Abgleich.fields.toleranz,
+      recordType!OKKP_Abgleich.fields.reihenfolge
+    },
+    filters: a!queryFilter(field: recordType!OKKP_Abgleich.fields.aktiv, operator: "=", value: true),
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000, sort: a!sortInfo(field: recordType!OKKP_Abgleich.fields.reihenfolge, ascending: true))
+  ).data,
+  local!af: a!queryRecordType(
+    recordType: recordType!OKKP_AbgleichFeld,
+    fields: {
+      recordType!OKKP_AbgleichFeld.fields.abgleichFeldId,
+      recordType!OKKP_AbgleichFeld.fields.abgleichId,
+      recordType!OKKP_AbgleichFeld.fields.feldId,
+      recordType!OKKP_AbgleichFeld.fields.reihenfolge
+    },
+    pagingInfo: a!pagingInfo(
+      startIndex: 1,
+      batchSize: 5000,
+      sort: {
+        a!sortInfo(field: recordType!OKKP_AbgleichFeld.fields.abgleichId, ascending: true),
+        a!sortInfo(field: recordType!OKKP_AbgleichFeld.fields.reihenfolge, ascending: true)
+      }
+    )
+  ).data,
+  local!afAbgl: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.abgleichId])),
+  local!afFeld: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.feldId])),
+  local!fmIds: tointeger(a!forEach(local!fm, fv!item.feldId)),
+  local!e2: a!forEach(
+    local!abgl,
+    a!localVariables(
+      local!fids: index(local!afFeld, wherecontains(tointeger(fv!item[recordType!OKKP_Abgleich.fields.abgleichId]), local!afAbgl), {}),
+      local!idx: reject(
+        fn!isnull,
+        a!forEach(
+          local!fids,
+          a!localVariables(local!p: wherecontains(fv!item, local!fmIds), if(count(local!p) = 0, null, local!p[1]))
+        )
       ),
-      onSuccess: {
-        a!save(
-          local!llm,
-          rule!OKKP_AntwortenAuswerten(
-            felder: local!st.felder,
-            dokumente: local!st.dokumente,
-            dateien: local!dateien,
-            antworten: fv!processInfo.pv.antworten,
-            fehler: fv!processInfo.pv.fehler
-          )
+      local!sel: a!forEach(local!idx, local!fm[fv!item]),
+      rule!OKKP_AbgleichPruefen(
+        abgleich: a!map(
+          code: fv!item[recordType!OKKP_Abgleich.fields.code],
+          merkmal: fv!item[recordType!OKKP_Abgleich.fields.merkmal],
+          vergleichsart: fv!item[recordType!OKKP_Abgleich.fields.vergleichsart],
+          toleranz: fv!item[recordType!OKKP_Abgleich.fields.toleranz]
         ),
-        a!save(local!werte, local!llm.werte),
-        a!save(local!sicherheiten, local!llm.sicherheiten),
-        a!save(local!herkuenfte, local!llm.herkuenfte),
-        a!save(local!fehler, local!llm.fehler),
-        a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
-        /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
-        a!save(local!dateien, a!forEach(local!st.dokumente, 0))
-      },
-      onIncomplete: a!save(local!fehler, "Auslesen dauert länger als 30 Sekunden. Bitte weniger Dokumente auf einmal auslesen (Prozess OKKP_PM_Auslesen läuft im Hintergrund weiter)."),
-      onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
-    ),
-    onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
+        felder: local!sel,
+        werte: a!forEach(local!sel, rule!OKKP_WertVon(ri!daten, fv!item.code))
+      )
+    )
+  ),
+  local!regeln: a!queryRecordType(
+    recordType: recordType!OKKP_FachRegel,
+    fields: {
+      recordType!OKKP_FachRegel.fields.fachRegelId,
+      recordType!OKKP_FachRegel.fields.code,
+      recordType!OKKP_FachRegel.fields.bezeichnung,
+      recordType!OKKP_FachRegel.fields.parameter,
+      recordType!OKKP_FachRegel.fields.reihenfolge
+    },
+    filters: a!queryFilter(field: recordType!OKKP_FachRegel.fields.aktiv, operator: "=", value: true),
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000, sort: a!sortInfo(field: recordType!OKKP_FachRegel.fields.reihenfolge, ascending: true))
+  ).data,
+  local!e3: a!forEach(
+    local!regeln,
+    rule!OKKP_FachlichPruefen(
+      regel: a!map(
+        code: fv!item[recordType!OKKP_FachRegel.fields.code],
+        bezeichnung: fv!item[recordType!OKKP_FachRegel.fields.bezeichnung],
+        parameter: fv!item[recordType!OKKP_FachRegel.fields.parameter]
+      ),
+      daten: ri!daten
+    )
+  ),
+  /* Drei Ebenen ohne a!flatten aneinanderhängen (a!flatten scheitert, wenn eine Liste einen anderen Typ hat):
+     jedes Element wird einzeln als Map übernommen. */
+  local!n1: count(local!e1),
+  local!n2: count(local!e2),
+  local!n3: count(local!e3),
+  if(
+    local!n1 + local!n2 + local!n3 = 0,
+    {},
+    a!forEach(
+      enumerate(local!n1 + local!n2 + local!n3) + 1,
+      if(
+        fv!item <= local!n1,
+        index(local!e1, fv!item, null),
+        if(
+          fv!item <= local!n1 + local!n2,
+          index(local!e2, fv!item - local!n1, null),
+          index(local!e3, fv!item - local!n1 - local!n2, null)
+        )
+      )
+    )
   )
 )
 ENDE CODE
@@ -59,7 +177,6 @@ ENDE CODE
 ======================================================================
 Test
 ======================================================================
-Site mit F5 neu laden, EIN Demo-PDF (Demo Sicherheitenansicht SMS.pdf, das kleinste) hochladen, „Hochladen und auslesen“.
-- Wartet einige Sekunden, dann Schritt 2 mit gefüllten Feldern: geschafft. Danach mit allen drei Dokumenten testen.
-- Meldung „dauert länger als 30 Sekunden“: der AI Skill braucht zu lange, dann bauen wir einen Knopf „Ergebnis laden“.
-- Andere Meldung: Screenshot schicken.
+Site mit F5 neu laden, „Werte von Hand erfassen“, ein paar Felder ausfüllen, „Prüfen“.
+- Schritt 3 mit drei Karten (Ebene 1 bis 3): geschafft. Dann mit ausgelesenem Dokument wiederholen.
+- Wieder ein Fehler: Screenshot der Meldung schicken (steht ein anderer Rule-Name drin, ist es eine andere Stelle).

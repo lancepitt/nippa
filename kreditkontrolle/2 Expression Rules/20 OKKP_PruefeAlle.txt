@@ -134,5 +134,25 @@ a!localVariables(
       daten: ri!daten
     )
   ),
-  a!flatten({local!e1, local!e2, local!e3})
+  /* Drei Ebenen ohne a!flatten aneinanderhängen (a!flatten scheitert, wenn eine Liste einen anderen Typ hat):
+     jedes Element wird einzeln als Map übernommen. */
+  local!n1: count(local!e1),
+  local!n2: count(local!e2),
+  local!n3: count(local!e3),
+  if(
+    local!n1 + local!n2 + local!n3 = 0,
+    {},
+    a!forEach(
+      enumerate(local!n1 + local!n2 + local!n3) + 1,
+      if(
+        fv!item <= local!n1,
+        index(local!e1, fv!item, null),
+        if(
+          fv!item <= local!n1 + local!n2,
+          index(local!e2, fv!item - local!n1, null),
+          index(local!e3, fv!item - local!n1 - local!n2, null)
+        )
+      )
+    )
+  )
 )
