@@ -21,6 +21,7 @@ a!localVariables(
   local!antragsnr: "",
   local!dateien: a!forEach(local!st.dokumente, 0),
   local!llm: null,
+  local!ausgelesen: a!forEach(local!st.dokumente, false),
   local!aktivDok: 1,
   local!werte: a!forEach(local!st.felder, ""),
   local!sicherheiten: a!forEach(local!st.felder, 1),
@@ -141,6 +142,7 @@ a!localVariables(
             a!save(local!antragsnr, ""),
             a!save(local!dateien, a!forEach(local!st.dokumente, 0)),
             a!save(local!aktivDok, 1),
+            a!save(local!ausgelesen, a!forEach(local!st.dokumente, false)),
             a!save(local!werte, a!forEach(local!st.felder, "")),
             a!save(local!sicherheiten, a!forEach(local!st.felder, 1)),
             a!save(local!herkuenfte, a!forEach(local!st.felder, "Erfasst")),
@@ -235,7 +237,7 @@ a!localVariables(
               )
             }
           ),
-          /* Schritt 1 */
+          /* Schritt 1: je Dokument hochladen und einzeln auslesen (ein Auslesen dauert ca. 20 bis 30 Sekunden, Appian wartet höchstens 30) */
           if(
             local!schritt <> 1,
             {},
@@ -251,21 +253,74 @@ a!localVariables(
                 a!columnsLayout(
                   columns: a!forEach(
                     local!st.dokumente,
-                    a!columnLayout(
-                      contents: a!fileUploadField(
-                        label: fv!item.name,
-                        instructions: if(fv!index = 1, "Dokumente einzeln auslesen: eins hochladen, auslesen, mit Zurück das nächste. Werte bleiben erhalten.", ""),
-                        target: cons!OKKP_ORDNER_DOKUMENTE,
-                        maxSelections: 1,
-                        value: if(index(local!dateien, fv!index, 0) = 0, null, todocument(index(local!dateien, fv!index, 0))),
-                        saveInto: a!save(
-                          local!dateien,
-                          a!update(
-                            local!dateien,
-                            fv!index,
-                            if(a!isNullOrEmpty(save!value), 0, tointeger(index(save!value, 1, 0)))
+                    a!localVariables(
+                      local!i: fv!index,
+                      local!name: fv!item.name,
+                      local!datei: index(local!dateien, local!i, 0),
+                      /* nur dieses Dokument: alle anderen Stellen 0 */
+                      local!nurDiese: a!forEach(local!dateien, if(fv!index = local!i, fv!item, 0)),
+                      a!columnLayout(
+                        contents: {
+                          a!fileUploadField(
+                            label: local!name,
+                            target: cons!OKKP_ORDNER_DOKUMENTE,
+                            maxSelections: 1,
+                            value: if(local!datei = 0, null, todocument(local!datei)),
+                            saveInto: a!save(
+                              local!dateien,
+                              a!update(local!dateien, local!i, if(a!isNullOrEmpty(save!value), 0, tointeger(index(save!value, 1, 0))))
+                            )
+                          ),
+                          a!buttonArrayLayout(
+                            buttons: a!buttonWidget(
+                              label: "Auslesen",
+                              style: "OUTLINE",
+                              size: "SMALL",
+                              disabled: local!datei = 0,
+                              saveInto: a!submitUploadedFiles(
+                                /* nur das Dokument dieser Spalte abschicken */
+                                documents: {todocument(local!datei)},
+                                onSuccess: a!startProcess(
+                                  processModel: cons!OKKP_PM_AUSLESEN,
+                                  isSynchronous: true,
+                                  processParameters: a!map(
+                                    dokumente: {todocument(local!datei)},
+                                    prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!nurDiese)
+                                  ),
+                                  onSuccess: {
+                                    a!save(
+                                      local!llm,
+                                      rule!OKKP_AntwortenAuswerten(
+                                        felder: local!st.felder,
+                                        dokumente: local!st.dokumente,
+                                        dateien: local!nurDiese,
+                                        antworten: fv!processInfo.pv.antworten,
+                                        fehler: fv!processInfo.pv.fehler
+                                      )
+                                    ),
+                                    /* nur die Felder dieses Dokuments übernehmen, die anderen bleiben */
+                                    a!save(local!werte, a!forEach(local!llm.werte, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!werte, fv!index, "")))),
+                                    a!save(local!sicherheiten, a!forEach(local!llm.sicherheiten, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!sicherheiten, fv!index, 1)))),
+                                    a!save(local!herkuenfte, a!forEach(local!llm.herkuenfte, if(fv!item = "Ausgelesen", fv!item, index(local!herkuenfte, fv!index, "Erfasst")))),
+                                    a!save(local!fehler, local!llm.fehler),
+                                    a!save(local!ausgelesen, a!update(local!ausgelesen, local!i, local!llm.fehler = "")),
+                                    /* Dokument löscht der Prozess nach dem Auslesen */
+                                    a!save(local!dateien, a!update(local!dateien, local!i, 0))
+                                  },
+                                  onIncomplete: a!save(local!fehler, local!name & ": Auslesen dauert länger als 30 Sekunden, bitte noch einmal versuchen."),
+                                  onError: a!save(local!fehler, local!name & ": Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+                                ),
+                                onError: a!save(local!fehler, local!name & ": Hochladen fehlgeschlagen, bitte erneut versuchen")
+                              )
+                            ),
+                            align: "START"
+                          ),
+                          a!richTextDisplayField(
+                            labelPosition: "COLLAPSED",
+                            value: a!richTextItem(text: "Ausgelesen", color: "POSITIVE", style: "STRONG"),
+                            showWhen: index(local!ausgelesen, local!i, false)
                           )
-                        )
+                        }
                       )
                     )
                   )
@@ -276,52 +331,11 @@ a!localVariables(
                   showWhen: local!fehler <> ""
                 ),
                 a!buttonArrayLayout(
-                  buttons: {
-                    a!buttonWidget(
-                      label: "Werte von Hand erfassen",
-                      style: "OUTLINE",
-                      saveInto: {a!save(local!fehler, ""), a!save(local!schritt, 2)}
-                    ),
-                    a!buttonWidget(
-                      label: "Hochladen und auslesen",
-                      style: "SOLID",
-                      disabled: and(a!forEach(local!dateien, fv!item = 0)),
-                      saveInto: a!submitUploadedFiles(
-                        onSuccess: a!startProcess(
-                          processModel: cons!OKKP_PM_AUSLESEN,
-                          /* synchron: onSuccess erst, wenn der Prozess fertig ist (Appian wartet höchstens 30 Sekunden) */
-                          isSynchronous: true,
-                          processParameters: a!map(
-                            dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
-                            prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
-                          ),
-                          onSuccess: {
-                            a!save(
-                              local!llm,
-                              rule!OKKP_AntwortenAuswerten(
-                                felder: local!st.felder,
-                                dokumente: local!st.dokumente,
-                                dateien: local!dateien,
-                                antworten: fv!processInfo.pv.antworten,
-                                fehler: fv!processInfo.pv.fehler
-                              )
-                            ),
-                            /* nur ausgelesene Felder übernehmen, schon vorhandene Werte anderer Dokumente bleiben (Dokumente einzeln nacheinander auslesen) */
-                            a!save(local!werte, a!forEach(local!llm.werte, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!werte, fv!index, "")))),
-                            a!save(local!sicherheiten, a!forEach(local!llm.sicherheiten, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!sicherheiten, fv!index, 1)))),
-                            a!save(local!herkuenfte, a!forEach(local!llm.herkuenfte, if(fv!item = "Ausgelesen", fv!item, index(local!herkuenfte, fv!index, "Erfasst")))),
-                            a!save(local!fehler, local!llm.fehler),
-                            a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
-                            /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
-                            a!save(local!dateien, a!forEach(local!st.dokumente, 0))
-                          },
-                          onIncomplete: a!save(local!fehler, "Auslesen dauert länger als 30 Sekunden. Bitte Dokumente einzeln auslesen: eins hochladen, auslesen, mit Zurück das nächste."),
-                          onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
-                        ),
-                        onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
-                      )
-                    )
-                  },
+                  buttons: a!buttonWidget(
+                    label: "Weiter zu den Feldern",
+                    style: "SOLID",
+                    saveInto: {a!save(local!fehler, ""), a!save(local!schritt, 2)}
+                  ),
                   align: "END"
                 )
               }

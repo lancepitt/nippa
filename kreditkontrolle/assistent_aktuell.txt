@@ -1,59 +1,127 @@
-Aktueller Auftrag: Dokumente einzeln auslesen, Werte sammeln
+Aktueller Auftrag: jedes Dokument mit eigenem Knopf „Auslesen“ (ohne Zurück)
 Stand: 2026-12-08
 
-Befund: Ein Dokument klappt, drei auf einmal nicht (Meldung „(leer)“ nach einer Weile). Ein Auslesen dauert rund 20 bis 30 Sekunden,
-Appian wartet bei synchronem Start höchstens 30 Sekunden auf den Prozess. Drei Dokumente nacheinander dauern zu lange.
-Lösung: Dokumente einzeln auslesen. Der Knopf übernimmt jetzt nur die Felder des ausgelesenen Dokuments und lässt die Werte
-der vorher ausgelesenen Dokumente stehen. Ablauf: Dokument 1 hochladen, auslesen, „Zurück“, Dokument 2 hochladen, auslesen, …
+Grund: Drei Dokumente auf einmal dauern länger als die 30 Sekunden, die Appian bei synchronem Start wartet.
+Neu: Unter jedem Upload ein eigener Knopf „Auslesen“. Ein Klick liest nur dieses Dokument (unter 30 Sekunden),
+die Werte werden gesammelt, man bleibt in Schritt 1. Darunter erscheint „Ausgelesen“. Danach „Weiter zu den Feldern“.
+Die Knöpfe „Werte von Hand erfassen“ und „Hochladen und auslesen“ fallen weg („Weiter zu den Feldern“ ersetzt beide).
 
 ======================================================================
 Auftrag (Assistent)
 ======================================================================
 Auftrag:
-Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“. Zwei Änderungen, sonst nichts ändern:
-1. Im a!fileUploadField (Schritt 1, je Dokumenttyp eine Spalte) direkt vor der Zeile target: cons!OKKP_ORDNER_DOKUMENTE, diese Zeile einfügen:
-   instructions: if(fv!index = 1, "Dokumente einzeln auslesen: eins hochladen, auslesen, mit Zurück das nächste. Werte bleiben erhalten.", ""),
-2. Den kompletten Knopf mit der Beschriftung „Hochladen und auslesen“ (das ganze a!buttonWidget) durch diesen Code ersetzen, Zeichen für Zeichen
-   (wichtig: isSynchronous: true und onIncomplete müssen drin bleiben).
+Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“. Drei Änderungen, sonst nichts ändern:
+1. Bei den local-Variablen oben direkt nach der Zeile  local!llm: null,  diese Zeile einfügen:
+   local!ausgelesen: a!forEach(local!st.dokumente, false),
+2. Im Knopf „Neue Prüfung“ (Liste) direkt nach  a!save(local!dateien, a!forEach(local!st.dokumente, 0)),  diese Zeile einfügen:
+   a!save(local!ausgelesen, a!forEach(local!st.dokumente, false)),
+3. Den kompletten Block für Schritt 1 ersetzen: das ganze if(local!schritt <> 1, {}, a!sectionLayout(label: "Dokumente hochladen", …))
+   mit allem darin (Antragsnummer, Uploads, Fehlertext, Knöpfe) durch diesen Code, Zeichen für Zeichen.
 Muss sich ohne Syntaxfehler speichern lassen. Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
+Meldet der Editor einen Fehler bei „documents“ in a!submitUploadedFiles: nur die Zeile  documents: {todocument(local!datei)},  entfernen.
 ANFANG CODE
-a!buttonWidget(
-  label: "Hochladen und auslesen",
-  style: "SOLID",
-  disabled: and(a!forEach(local!dateien, fv!item = 0)),
-  saveInto: a!submitUploadedFiles(
-    onSuccess: a!startProcess(
-      processModel: cons!OKKP_PM_AUSLESEN,
-      /* synchron: onSuccess erst, wenn der Prozess fertig ist (Appian wartet höchstens 30 Sekunden) */
-      isSynchronous: true,
-      processParameters: a!map(
-        dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
-        prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
+/* Schritt 1: je Dokument hochladen und einzeln auslesen (ein Auslesen dauert ca. 20 bis 30 Sekunden, Appian wartet höchstens 30) */
+if(
+  local!schritt <> 1,
+  {},
+  a!sectionLayout(
+    label: "Dokumente hochladen",
+    contents: {
+      a!textField(
+        label: "Antragsnummer",
+        instructions: "Leer lassen: Kundennummer aus dem Finanzierungsantrag",
+        value: local!antragsnr,
+        saveInto: local!antragsnr
       ),
-      onSuccess: {
-        a!save(
-          local!llm,
-          rule!OKKP_AntwortenAuswerten(
-            felder: local!st.felder,
-            dokumente: local!st.dokumente,
-            dateien: local!dateien,
-            antworten: fv!processInfo.pv.antworten,
-            fehler: fv!processInfo.pv.fehler
+      a!columnsLayout(
+        columns: a!forEach(
+          local!st.dokumente,
+          a!localVariables(
+            local!i: fv!index,
+            local!name: fv!item.name,
+            local!datei: index(local!dateien, local!i, 0),
+            /* nur dieses Dokument: alle anderen Stellen 0 */
+            local!nurDiese: a!forEach(local!dateien, if(fv!index = local!i, fv!item, 0)),
+            a!columnLayout(
+              contents: {
+                a!fileUploadField(
+                  label: local!name,
+                  target: cons!OKKP_ORDNER_DOKUMENTE,
+                  maxSelections: 1,
+                  value: if(local!datei = 0, null, todocument(local!datei)),
+                  saveInto: a!save(
+                    local!dateien,
+                    a!update(local!dateien, local!i, if(a!isNullOrEmpty(save!value), 0, tointeger(index(save!value, 1, 0))))
+                  )
+                ),
+                a!buttonArrayLayout(
+                  buttons: a!buttonWidget(
+                    label: "Auslesen",
+                    style: "OUTLINE",
+                    size: "SMALL",
+                    disabled: local!datei = 0,
+                    saveInto: a!submitUploadedFiles(
+                      /* nur das Dokument dieser Spalte abschicken */
+                      documents: {todocument(local!datei)},
+                      onSuccess: a!startProcess(
+                        processModel: cons!OKKP_PM_AUSLESEN,
+                        isSynchronous: true,
+                        processParameters: a!map(
+                          dokumente: {todocument(local!datei)},
+                          prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!nurDiese)
+                        ),
+                        onSuccess: {
+                          a!save(
+                            local!llm,
+                            rule!OKKP_AntwortenAuswerten(
+                              felder: local!st.felder,
+                              dokumente: local!st.dokumente,
+                              dateien: local!nurDiese,
+                              antworten: fv!processInfo.pv.antworten,
+                              fehler: fv!processInfo.pv.fehler
+                            )
+                          ),
+                          /* nur die Felder dieses Dokuments übernehmen, die anderen bleiben */
+                          a!save(local!werte, a!forEach(local!llm.werte, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!werte, fv!index, "")))),
+                          a!save(local!sicherheiten, a!forEach(local!llm.sicherheiten, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!sicherheiten, fv!index, 1)))),
+                          a!save(local!herkuenfte, a!forEach(local!llm.herkuenfte, if(fv!item = "Ausgelesen", fv!item, index(local!herkuenfte, fv!index, "Erfasst")))),
+                          a!save(local!fehler, local!llm.fehler),
+                          a!save(local!ausgelesen, a!update(local!ausgelesen, local!i, local!llm.fehler = "")),
+                          /* Dokument löscht der Prozess nach dem Auslesen */
+                          a!save(local!dateien, a!update(local!dateien, local!i, 0))
+                        },
+                        onIncomplete: a!save(local!fehler, local!name & ": Auslesen dauert länger als 30 Sekunden, bitte noch einmal versuchen."),
+                        onError: a!save(local!fehler, local!name & ": Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+                      ),
+                      onError: a!save(local!fehler, local!name & ": Hochladen fehlgeschlagen, bitte erneut versuchen")
+                    )
+                  ),
+                  align: "START"
+                ),
+                a!richTextDisplayField(
+                  labelPosition: "COLLAPSED",
+                  value: a!richTextItem(text: "Ausgelesen", color: "POSITIVE", style: "STRONG"),
+                  showWhen: index(local!ausgelesen, local!i, false)
+                )
+              }
+            )
           )
+        )
+      ),
+      a!richTextDisplayField(
+        labelPosition: "COLLAPSED",
+        value: a!richTextItem(text: local!fehler, color: "NEGATIVE"),
+        showWhen: local!fehler <> ""
+      ),
+      a!buttonArrayLayout(
+        buttons: a!buttonWidget(
+          label: "Weiter zu den Feldern",
+          style: "SOLID",
+          saveInto: {a!save(local!fehler, ""), a!save(local!schritt, 2)}
         ),
-        /* nur ausgelesene Felder übernehmen, schon vorhandene Werte anderer Dokumente bleiben (Dokumente einzeln nacheinander auslesen) */
-        a!save(local!werte, a!forEach(local!llm.werte, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!werte, fv!index, "")))),
-        a!save(local!sicherheiten, a!forEach(local!llm.sicherheiten, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!sicherheiten, fv!index, 1)))),
-        a!save(local!herkuenfte, a!forEach(local!llm.herkuenfte, if(fv!item = "Ausgelesen", fv!item, index(local!herkuenfte, fv!index, "Erfasst")))),
-        a!save(local!fehler, local!llm.fehler),
-        a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
-        /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
-        a!save(local!dateien, a!forEach(local!st.dokumente, 0))
-      },
-      onIncomplete: a!save(local!fehler, "Auslesen dauert länger als 30 Sekunden. Bitte Dokumente einzeln auslesen: eins hochladen, auslesen, mit Zurück das nächste."),
-      onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
-    ),
-    onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
+        align: "END"
+      )
+    }
   )
 )
 ENDE CODE
@@ -62,16 +130,14 @@ ENDE CODE
 Test
 ======================================================================
 Site mit F5 neu laden, Neue Prüfung.
-1. Nur Finanzierungsantrag hochladen, „Hochladen und auslesen“: Schritt 2, Felder des Antrags gefüllt.
-2. „Zurück“, Kreditvertrag hochladen, auslesen: Felder des Vertrags gefüllt UND die des Antrags noch da.
-3. Dasselbe mit der Sicherheitenansicht SMS. Dann Prüfen, Ergebnis, speichern.
-
+1. Alle drei Demo-PDFs in ihre Felder hochladen.
+2. Unter dem Finanzierungsantrag „Auslesen“: nach ca. 20 bis 30 Sekunden steht darunter grün „Ausgelesen“.
+3. Dasselbe beim Kreditvertrag und bei der SMS (Seite bleibt in Schritt 1).
+4. „Weiter zu den Feldern“: alle Felder aus allen drei Dokumenten gefüllt. Dann Prüfen, Ergebnis, speichern.
 
 ######################################################################
 ZUSÄTZLICH (falls noch nicht gemacht): Prüfläufe in der Liste öffnen können
-Ist die Antragsnummer leer, ist der Link in der Liste leer und nicht klickbar. Neu: „Prüflauf <Nummer>“.
 ######################################################################
-
 ======================================================================
 Auftrag (Assistent)
 ======================================================================
