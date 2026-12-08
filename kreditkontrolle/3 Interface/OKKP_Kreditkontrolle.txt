@@ -250,6 +250,7 @@ a!localVariables(
                     a!columnLayout(
                       contents: a!fileUploadField(
                         label: fv!item.name,
+                        target: cons!OKKP_ORDNER_DOKUMENTE,
                         maxSelections: 1,
                         value: if(index(local!dateien, fv!index, 0) = 0, null, todocument(index(local!dateien, fv!index, 0))),
                         saveInto: a!save(
@@ -279,35 +280,36 @@ a!localVariables(
                     a!buttonWidget(
                       label: "Hochladen und auslesen",
                       style: "SOLID",
-                      submit: false,
                       disabled: and(a!forEach(local!dateien, fv!item = 0)),
-                      /* Ohne Ordner: die hochgeladenen Dateien bleiben temporär (nie abgeschickt) und gehen direkt in den Prozess.
-                         Appian löscht nie abgeschickte temporäre Dateien nach 30 Tagen selbst. */
-                      saveInto: a!startProcess(
-                        processModel: cons!OKKP_PM_AUSLESEN,
-                        processParameters: a!map(
-                          dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
-                          prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
-                        ),
-                        onSuccess: {
-                          a!save(
-                            local!llm,
-                            rule!OKKP_AntwortenAuswerten(
-                              felder: local!st.felder,
-                              dokumente: local!st.dokumente,
-                              dateien: local!dateien,
-                              antworten: fv!processInfo.pv.antworten,
-                              fehler: fv!processInfo.pv.fehler
-                            )
+                      saveInto: a!submitUploadedFiles(
+                        onSuccess: a!startProcess(
+                          processModel: cons!OKKP_PM_AUSLESEN,
+                          processParameters: a!map(
+                            dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
+                            prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
                           ),
-                          a!save(local!werte, local!llm.werte),
-                          a!save(local!sicherheiten, local!llm.sicherheiten),
-                          a!save(local!herkuenfte, local!llm.herkuenfte),
-                          a!save(local!fehler, local!llm.fehler),
-                          a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
-                          a!save(local!dateien, a!forEach(local!st.dokumente, 0))
-                        },
-                        onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+                          onSuccess: {
+                            a!save(
+                              local!llm,
+                              rule!OKKP_AntwortenAuswerten(
+                                felder: local!st.felder,
+                                dokumente: local!st.dokumente,
+                                dateien: local!dateien,
+                                antworten: fv!processInfo.pv.antworten,
+                                fehler: fv!processInfo.pv.fehler
+                              )
+                            ),
+                            a!save(local!werte, local!llm.werte),
+                            a!save(local!sicherheiten, local!llm.sicherheiten),
+                            a!save(local!herkuenfte, local!llm.herkuenfte),
+                            a!save(local!fehler, local!llm.fehler),
+                            a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
+                            /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
+                            a!save(local!dateien, a!forEach(local!st.dokumente, 0))
+                          },
+                          onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+                        ),
+                        onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
                       )
                     )
                   },
