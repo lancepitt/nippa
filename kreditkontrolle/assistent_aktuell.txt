@@ -1,71 +1,75 @@
-Aktueller Auftrag an den Appian-Assistenten
-Stand: 2026-12-08 | Thema: Auslesen mit AI Skill, Schritt 5 und 6 von 6
-Interface OKKP_Kreditkontrolle ist fertig (Teile 1 bis 10). Alle Schritte stehen in assistent_ai_skill.txt.
-„(von Hand)“ = selbst im Designer, „(Assistent)“ = Auftrag an den Assistenten.
+Aktueller Auftrag: ohne Dokumentordner arbeiten
+Stand: 2026-12-08 | Interface OKKP_Kreditkontrolle und Prozessmodell OKKP_PM_Auslesen
 
-Auslesen mit Appian AI Skill statt Azure: Schritt für Schritt
-Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
-
-Aufbau: Interface (Knopf „Hochladen und auslesen“) startet das Prozessmodell OKKP_PM_Auslesen.
-Das Prozessmodell ruft je hochgeladenem Dokument den AI Skill OKKP_SKILL_Auslesen auf (Knoten „Execute Generative AI Skill“)
-und gibt die Antworten zurück. Die Prompts baut rule!OKKP_AuslesePrompts, die Antworten wertet rule!OKKP_AntwortenAuswerten aus.
-AI Skills laufen laut Appian-Doku nur in Prozessmodellen, deshalb der Umweg.
-Damit entfallen: Rule OKKP_LlmAuslesen, Integrations OKKP_INT_*, Connected System (Azure).
-Dokumente: nur kurz in Appian, der Prozess löscht sie nach dem Auslesen; gespeichert werden nur Werte und Ergebnisse.
-
-Schritte 1, 4, 5 von Hand im Designer, Schritte 2, 3, 6 als Auftrag an den Assistenten.
-Reihenfolge einhalten, nach jedem Schritt speichern.
+Grund: In der Umgebung lässt sich kein eigener Dokumentordner anlegen. Laut Appian-Doku liegen hochgeladene Dateien
+zuerst in einem temporären Ordner und werden erst beim Abschicken (a!submitUploadedFiles) in den Zielordner gelegt.
+Nie abgeschickte Dateien löscht Appian nach 30 Tagen selbst. Wir schicken nie ab, sondern geben die temporären Dateien direkt in den Prozess.
+Ob der AI Skill temporäre Dateien lesen kann, ist ungetestet: das zeigt der Test unten.
 
 ======================================================================
-Schritt 5 (von Hand): Constant OKKP_PM_AUSLESEN
-======================================================================
-New > Constant, Name OKKP_PM_AUSLESEN, Typ Process Model, Wert OKKP_PM_Auslesen, Ordner „OKKP Rules & Constants“.
-
-======================================================================
-Schritt 6 (Assistent): Knopf „Hochladen und auslesen“ umstellen
+Teil A (Assistent): Interface OKKP_Kreditkontrolle
 ======================================================================
 Auftrag:
-Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Ersetze den kompletten Knopf mit der Beschriftung „Hochladen und auslesen“ (das ganze a!buttonWidget) durch diesen.
-Er startet nach dem Hochladen das Prozessmodell über cons!OKKP_PM_AUSLESEN und wertet die Antworten mit rule!OKKP_AntwortenAuswerten aus.
-Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
+Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“. Zwei Änderungen, sonst nichts ändern:
+1. Im a!fileUploadField (Schritt 1, je Dokumenttyp eine Spalte) die Zeile
+   target: cons!OKKP_ORDNER_DOKUMENTE,
+   ersatzlos entfernen.
+2. Den kompletten Knopf mit der Beschriftung „Hochladen und auslesen“ (das ganze a!buttonWidget) durch diesen ersetzen.
+   Er ruft kein a!submitUploadedFiles mehr auf, sondern startet direkt das Prozessmodell.
+Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens. Muss sich ohne Syntaxfehler speichern lassen.
 ANFANG CODE
 a!buttonWidget(
   label: "Hochladen und auslesen",
   style: "SOLID",
+  submit: false,
   disabled: and(a!forEach(local!dateien, fv!item = 0)),
-  saveInto: a!submitUploadedFiles(
-    onSuccess: a!startProcess(
-      processModel: cons!OKKP_PM_AUSLESEN,
-      processParameters: a!map(
-        dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
-        prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
-      ),
-      onSuccess: {
-        a!save(
-          local!llm,
-          rule!OKKP_AntwortenAuswerten(
-            felder: local!st.felder,
-            dokumente: local!st.dokumente,
-            dateien: local!dateien,
-            antworten: fv!processInfo.pv.antworten,
-            fehler: fv!processInfo.pv.fehler
-          )
-        ),
-        a!save(local!werte, local!llm.werte),
-        a!save(local!sicherheiten, local!llm.sicherheiten),
-        a!save(local!herkuenfte, local!llm.herkuenfte),
-        a!save(local!fehler, local!llm.fehler),
-        a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
-        /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
-        a!save(local!dateien, a!forEach(local!st.dokumente, 0))
-      },
-      onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+  /* Ohne Ordner: die hochgeladenen Dateien bleiben temporär (nie abgeschickt) und gehen direkt in den Prozess.
+     Appian löscht nie abgeschickte temporäre Dateien nach 30 Tagen selbst. */
+  saveInto: a!startProcess(
+    processModel: cons!OKKP_PM_AUSLESEN,
+    processParameters: a!map(
+      dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
+      prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
     ),
-    onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
+    onSuccess: {
+      a!save(
+        local!llm,
+        rule!OKKP_AntwortenAuswerten(
+          felder: local!st.felder,
+          dokumente: local!st.dokumente,
+          dateien: local!dateien,
+          antworten: fv!processInfo.pv.antworten,
+          fehler: fv!processInfo.pv.fehler
+        )
+      ),
+      a!save(local!werte, local!llm.werte),
+      a!save(local!sicherheiten, local!llm.sicherheiten),
+      a!save(local!herkuenfte, local!llm.herkuenfte),
+      a!save(local!fehler, local!llm.fehler),
+      a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
+      a!save(local!dateien, a!forEach(local!st.dokumente, 0))
+    },
+    onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
   )
 )
 ENDE CODE
 
-Danach testen: in Schritt 1 ein Demo-Dokument hochladen (z. B. Demo Finanzierungsantrag mit Bewilligung.pdf), „Hochladen und auslesen“.
-Erwartet: Schritt 2 mit ausgefüllten Feldern des Antrags, links „Kein Dokument hochgeladen“ (Dokument ist schon gelöscht), im Dokumentordner liegt nichts mehr. Bei Fehler steht rot, was nicht ging; dann den Prozess im Monitoring ansehen.
+Speichert der Assistent nicht, weil target Pflicht ist: Bescheid geben (dann braucht es doch einen Ordner).
+
+======================================================================
+Teil B (von Hand): Prozessmodell OKKP_PM_Auslesen
+======================================================================
+Temporäre Dateien lassen sich nicht wie normale Dokumente löschen, deshalb fliegt der Knoten „Dokumente löschen“ raus.
+1. OKKP_PM_Auslesen öffnen.
+2. Knoten „Dokumente löschen“ anklicken, Entf-Taste (oder Rechtsklick > Delete).
+3. Falls jetzt zwischen „Auslesen“ und Ende kein Pfeil mehr ist: in der Werkzeugleiste das Verbindungs-Werkzeug (Pfeil mit Linie) wählen
+   und von „Auslesen“ zum End-Knoten ziehen. Pfeil doppelklicken, Häkchen „Activity-Chain“, OK.
+4. File > Save & Publish.
+
+======================================================================
+Test
+======================================================================
+In der Site ein Demo-PDF hochladen (z. B. Demo Finanzierungsantrag mit Bewilligung.pdf), „Hochladen und auslesen“.
+- Schritt 2 mit ausgefüllten Feldern: geschafft.
+- „Auslesen fehlgeschlagen“: Monitoring > Process Activity, Instanz von OKKP_PM_Auslesen öffnen, Screenshot vom roten Knoten schicken.
+- Text in Rot mit „Antwort des AI Skills nicht lesbar“: Screenshot schicken, dann liegt es an der Antwort, nicht am Dokument.
