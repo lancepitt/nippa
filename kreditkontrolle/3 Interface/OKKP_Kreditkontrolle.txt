@@ -158,7 +158,11 @@ a!localVariables(
                   sortField: recordType!OKKP_Prueflauf.fields.antragsnummer,
                   value: a!linkField(
                     links: a!dynamicLink(
-                      label: fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer],
+                      label: if(
+                        a!isNullOrEmpty(fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]),
+                        "Prüflauf " & fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId],
+                        fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]
+                      ),
                       saveInto: {
                         a!save(local!offenId, fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId]),
                         a!save(local!nurAuff, {true, true, true}),

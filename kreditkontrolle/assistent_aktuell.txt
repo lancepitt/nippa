@@ -1,71 +1,36 @@
-Aktueller Auftrag: „Prüfung speichern“ mit EINEM Schreibvorgang
+Aktueller Auftrag: Prüfläufe in der Liste öffnen können
 Stand: 2026-12-08
 
-Fehler beim Speichern: „Attempted to run a second smart service, but only one smart service can be run per expression evaluation.“
-Laut Appian-Doku (Executing Smart Services, Write Records): pro Klick darf nur ein Smart Service laufen, onSuccess nimmt nur a!save.
-Die Kette Prüflauf -> Werte -> Ergebnisse ist also nicht erlaubt.
-Lösung laut Doku: Write Records schreibt einen Datensatz samt verbundenen Datensätzen (One to Many) in einem Vorgang
-und setzt den neuen Schlüssel selbst in die verbundenen Datensätze ein. Dafür muss die Beziehung das Schreiben erlauben.
+Speichern klappt (Prüfläufe stehen in der Liste). Öffnen geht über den Link in der Spalte „Antrag / Kunde“.
+Ist die Antragsnummer leer (z. B. Werte von Hand ohne Kundennummer), ist der Link leer und nicht klickbar.
+Neu: dann steht dort „Prüflauf <Nummer>“.
 
 ======================================================================
-Schritt 1 (von Hand): Beziehungen fürs Schreiben freigeben
-======================================================================
-1. Record Type OKKP_Prueflauf öffnen, links „Relationships“.
-2. Beziehung okkpWert bearbeiten (Stift oder Doppelklick). Häkchen/Option „Write or delete related records“ aktivieren. OK.
-3. Dasselbe für die Beziehung okkpErgebnis.
-4. Record Type speichern.
-Heißt die Option anders oder fehlt sie: Screenshot vom Bearbeiten-Dialog der Beziehung schicken.
-
-======================================================================
-Schritt 2 (Assistent): Knopf ersetzen
+Auftrag (Assistent)
 ======================================================================
 Auftrag:
 Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Ersetze den kompletten Knopf mit der Beschriftung „Prüfung speichern“ (das ganze a!buttonWidget) durch diesen Code, Zeichen für Zeichen.
-Wichtig: Es gibt danach in diesem Knopf genau EIN a!writeRecords. Werte und Ergebnisse werden über die Beziehungen
-recordType!OKKP_Prueflauf.relationships.okkpWert und .okkpErgebnis mitgeschrieben, nicht in eigenen a!writeRecords.
-Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen. Alle recordType!/rule!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
+Im a!gridField der Prüfläufe-Liste (data: recordType!OKKP_Prueflauf) die erste Spalte (a!gridColumn mit label "Antrag / Kunde")
+komplett durch diese ersetzen. Gibt es in der Liste keine Spalte mit a!linkField / a!dynamicLink, diese Spalte als erste Spalte einfügen
+und die bisherige Spalte „Antrag / Kunde“ entfernen. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
+Alle recordType!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
 ANFANG CODE
-a!buttonWidget(
-  label: "Prüfung speichern",
-  style: "SOLID",
-  /* EIN Schreibvorgang: Prüflauf mit Werten und Ergebnissen über die Beziehungen okkpWert und okkpErgebnis.
-     Appian schreibt zuerst den Prüflauf und setzt dessen prueflaufId selbst in Werte und Ergebnisse ein.
-     Voraussetzung: bei beiden Beziehungen im Record Type OKKP_Prueflauf „Write or delete related records“ aktiv. */
-  saveInto: a!writeRecords(
-    records: recordType!OKKP_Prueflauf(
-      recordType!OKKP_Prueflauf.fields.antragsnummer: left(local!antragAnz, 50),
-      recordType!OKKP_Prueflauf.fields.kreditnehmer: local!knAnz,
-      recordType!OKKP_Prueflauf.fields.status: "Geprüft",
-      recordType!OKKP_Prueflauf.fields.anzahlAbweichungen: count(wherecontains("ABWEICHUNG", local!statusListe)),
-      recordType!OKKP_Prueflauf.fields.anzahlZuPruefen: 0,
-      recordType!OKKP_Prueflauf.fields.gestartetAm: local!start,
-      recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
-      recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
-      recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser()),
-      recordType!OKKP_Prueflauf.relationships.okkpWert: a!forEach(
-        local!st.felder,
-        recordType!OKKP_Wert(
-          recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
-          recordType!OKKP_Wert.fields.wert: index(local!werte, fv!index, ""),
-          recordType!OKKP_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
-          recordType!OKKP_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
-        )
+a!gridColumn(
+  label: "Antrag / Kunde",
+  sortField: recordType!OKKP_Prueflauf.fields.antragsnummer,
+  value: a!linkField(
+    links: a!dynamicLink(
+      label: if(
+        a!isNullOrEmpty(fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]),
+        "Prüflauf " & fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId],
+        fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]
       ),
-      recordType!OKKP_Prueflauf.relationships.okkpErgebnis: rule!OKKP_ErgebnisBauen(
-        ergebnisse: local!ergNeu,
-        bewertungen: {},
-        prueflaufId: null
-      )
-    ),
-    onSuccess: {
-      a!save(local!neuId, tointeger(fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId])),
-      a!save(local!offenId, tointeger(fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId])),
-      a!save(local!nurAuff, {true, true, true}),
-      a!save(local!fehler, ""),
-      a!save(local!modus, "ansicht")
-    },
-    onError: a!save(local!fehler, "Speichern fehlgeschlagen")
+      saveInto: {
+        a!save(local!offenId, fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId]),
+        a!save(local!nurAuff, {true, true, true}),
+        a!save(local!modus, "ansicht")
+      }
+    )
   )
 )
 ENDE CODE
@@ -73,7 +38,4 @@ ENDE CODE
 ======================================================================
 Test
 ======================================================================
-Site mit F5 neu laden, Dokument auslesen, Prüfen, Weiter zum Ergebnis, „Prüfung speichern“.
-- Ansicht des gespeicherten Prüflaufs mit Werten und Ergebnissen: geschafft.
-- Ansicht öffnet sich, aber ohne Werte/Ergebnisse: Schritt 1 hat nicht gegriffen, Screenshot der Beziehung schicken.
-- „Speichern fehlgeschlagen“ oder anderer Fehler: Screenshot schicken.
+Site mit F5 neu laden. In der Liste steht in der ersten Spalte „Prüflauf 1“, „Prüflauf 2“ als Link. Anklicken: Ansicht des Prüflaufs.
