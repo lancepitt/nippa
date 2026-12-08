@@ -177,12 +177,13 @@ C) Knoten „Auslesen“
     - Noch einmal „New Custom Output“. Expression:
       a!update(pv!fehler, tp!instanceindex, tostring(ac!ErrorMessage))
       Target: fehler
+    Operator jeweils „is stored as“.
     Hinweis: ac!Response und ac!ErrorMessage im Ausdrucks-Editor links aus der Liste der Ausgaben wählen,
     falls sie dort etwas anders heißen (z. B. ac!Error_Message), den Namen aus der Liste nehmen.
-12. Reiter „Other“: Bereich „Multiple Node Instances“:
+12. Reiter „Other“: Bereich „Multiple Instances“:
     - Häkchen „Automatically run multiple instances of this node“
-    - „Run one instance for each item in“: pv!dokumente
-    - „Run instances sequentially“ (nacheinander) wählen
+    - Punkt „Run one instance for each item in“ wählen, in der Auswahl daneben „dokumente“
+    - Unten „Run instances one at a time“ (nacheinander) wählen
 13. OK.
 
 D) Knoten „Dokumente löschen“
@@ -190,7 +191,7 @@ D) Knoten „Dokumente löschen“
 15. Doppelklick: General > Name = Dokumente löschen.
 16. Data > Inputs: „Document“ anklicken, Value:
     pv!dokumente[tp!instanceindex]
-17. Other: wie Punkt 12 (Häkchen, pv!dokumente, sequentially). OK.
+17. Other: wie Punkt 12 (Häkchen, „Run one instance for each item in“ dokumente, „Run instances one at a time“). OK.
 
 E) Activity-Chain (damit das Interface auf das Ergebnis wartet)
 18. Jeden der drei Pfeile einzeln anklicken (Start -> Auslesen, Auslesen -> Dokumente löschen, Dokumente löschen -> Ende),
