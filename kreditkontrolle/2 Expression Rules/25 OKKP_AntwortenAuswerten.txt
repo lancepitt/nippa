@@ -10,7 +10,10 @@ a!localVariables(
       local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
       local!text: tostring(index(ri!antworten, fv!index, "")),
       local!f: tostring(index(ri!fehler, fv!index, "")),
-      local!json: trim(substitute(substitute(local!text, "```json", ""), "```", "")),
+      /* JSON aus der Antwort schneiden: vom ersten "{" bis zum letzten "}" (Text oder Markdown drumherum fällt weg) */
+      local!start: find("{", local!text),
+      local!ab: if(local!start = 0, "", mid(local!text, local!start, len(local!text))),
+      local!json: if(local!ab = "", "", joinarray(rdrop(split(local!ab, "}"), 1), "}") & "}"),
       local!ok: and(local!json <> "", left(local!json, 1) = "{"),
       local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
       a!map(
@@ -20,7 +23,12 @@ a!localVariables(
         fehler: if(
           local!f <> "",
           local!name & ": " & local!f,
-          if(local!ok, "", local!name & ": Antwort des AI Skills nicht lesbar")
+          if(
+            local!ok,
+            "",
+            local!name & ": Antwort des AI Skills nicht lesbar ("
+              & if(trim(local!text) = "", "leer", "Anfang: " & left(local!text, 200)) & ")"
+          )
         )
       )
     )
