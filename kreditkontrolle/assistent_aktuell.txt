@@ -1,40 +1,67 @@
-Aktueller Auftrag: Rule OKKP_FR_P100_01B reparieren
+Aktueller Auftrag: Knopf „Prüfung speichern“ neu setzen
 Stand: 2026-12-08
 
-Gefunden mit OKKP_TestPruefen: „Expression evaluation error in rule 'okkp_fr_p100_01b' (called by rule 'okkp_fachlichpruefen'):
-Cannot compare incompatible operands of type Interval (Day to Second) and type Number (Integer).“
-Ursache: today() minus Datum ergibt in dieser Appian-Version ein Interval, keine Zahl. Mit Werten von Hand trat der Fehler nicht auf,
-weil dort kein Bewilligungsdatum (DOK-0014) eingetragen war.
-Neu: Vergleich „Bewilligungsdatum >= heute minus 365 Tage“ (Datum minus Zahl ergibt ein Datum).
+Stand: Auslesen und Prüfen laufen. Beim Speichern kommt:
+„An error occurred while executing a save: Attempted to run a second smart service, but only one smart service can be run per expression evaluation.“
+Ursache: Im Knopf laufen zwei Schreibvorgänge (a!writeRecords) in derselben Liste nebeneinander. Erlaubt ist nur eine Kette:
+Prüflauf schreiben -> in dessen onSuccess die Werte -> in deren onSuccess die Ergebnisse. Der Code unten ist genau diese Kette.
 
 ======================================================================
 Auftrag (Assistent)
 ======================================================================
 Auftrag:
-Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den kompletten Ausdruck der Expression Rule OKKP_FR_P100_01B durch diesen Code.
-Rule Input bleibt unverändert (daten, Typ Map). Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
-Alle rule!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
-(Falls der Assistent nicht einfügt: Code selbst einfügen geht hier, er enthält keine recordType!-Verweise.)
+Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
+Ersetze den kompletten Knopf mit der Beschriftung „Prüfung speichern“ (das ganze a!buttonWidget) durch diesen Code, Zeichen für Zeichen.
+Wichtig: saveInto enthält genau EIN a!writeRecords. Die weiteren a!writeRecords stehen nur in onSuccess, ineinander verschachtelt.
+Nicht in eine Liste nebeneinander setzen, nichts umordnen. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
+Alle recordType!/rule!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
 ANFANG CODE
-/* PRF-100-01 Bewilligung nicht älter als Parameter Tage (365). ri!daten (Map: codes, werte, parameter) */
-a!localVariables(
-  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0014"),
-  local!d: rule!OKKP_DatumLesen(local!t),
-  local!n: a!defaultValue(rule!OKKP_ZahlLesen(ri!daten.parameter), 365),
-  local!werte: "Bewilligungsdatum " & local!t & " | heute " & text(today(), "dd.mm.yyyy"),
-  if(
-    isnull(local!d),
-    a!map(status: "NICHT_ANWENDBAR", grund: "Bewilligungsdatum fehlt oder ist kein Datum", werte: local!werte),
-    if(
-      local!d > today(),
-      a!map(status: "ABWEICHUNG", grund: "Bewilligungsdatum liegt in der Zukunft", werte: local!werte),
-      if(
-        /* Datum minus Datum ergibt ein Interval, daher gegen „heute minus n Tage“ vergleichen (Datum minus Zahl ergibt ein Datum) */
-        local!d >= today() - local!n,
-        a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-        a!map(status: "ABWEICHUNG", grund: "Bewilligung ist älter als " & local!n & " Tage (Stichtag " & text(today() - local!n, "dd.mm.yyyy") & ")", werte: local!werte)
+a!buttonWidget(
+  label: "Prüfung speichern",
+  style: "SOLID",
+  saveInto: a!writeRecords(
+    records: recordType!OKKP_Prueflauf(
+      recordType!OKKP_Prueflauf.fields.antragsnummer: left(local!antragAnz, 50),
+      recordType!OKKP_Prueflauf.fields.kreditnehmer: local!knAnz,
+      recordType!OKKP_Prueflauf.fields.status: "Geprüft",
+      recordType!OKKP_Prueflauf.fields.anzahlAbweichungen: count(wherecontains("ABWEICHUNG", local!statusListe)),
+      recordType!OKKP_Prueflauf.fields.anzahlZuPruefen: 0,
+      recordType!OKKP_Prueflauf.fields.gestartetAm: local!start,
+      recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
+      recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
+      recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser())
+    ),
+    onSuccess: {
+      a!save(local!neuId, tointeger(fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId])),
+      a!writeRecords(
+        records: a!forEach(
+          local!st.felder,
+          recordType!OKKP_Wert(
+            recordType!OKKP_Wert.fields.prueflaufId: local!neuId,
+            recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
+            recordType!OKKP_Wert.fields.wert: index(local!werte, fv!index, ""),
+            recordType!OKKP_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
+            recordType!OKKP_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
+          )
+        ),
+        onSuccess: a!writeRecords(
+          records: rule!OKKP_ErgebnisBauen(
+            ergebnisse: local!ergNeu,
+            bewertungen: {},
+            prueflaufId: local!neuId
+          ),
+          onSuccess: {
+            a!save(local!offenId, local!neuId),
+            a!save(local!nurAuff, {true, true, true}),
+            a!save(local!fehler, ""),
+            a!save(local!modus, "ansicht")
+          },
+          onError: a!save(local!fehler, "Prüflauf und Werte gespeichert, Ergebnisse nicht")
+        ),
+        onError: a!save(local!fehler, "Prüflauf gespeichert, Werte nicht")
       )
-    )
+    },
+    onError: a!save(local!fehler, "Speichern fehlgeschlagen")
   )
 )
 ENDE CODE
@@ -42,7 +69,6 @@ ENDE CODE
 ======================================================================
 Test
 ======================================================================
-1. OKKP_TestPruefen öffnen, teil 0, TEST RULE.
-   - Liste mit Ergebnissen: weiter mit 2.
-   - Neue rote Meldung: Screenshot schicken (dann die nächste Stelle).
-2. Site mit F5 neu laden, Dokumente auslesen, „Prüfen“.
+Site mit F5 neu laden, Dokument auslesen, Prüfen, Weiter zum Ergebnis, „Prüfung speichern“.
+- Ansicht des gespeicherten Prüflaufs öffnet sich: geschafft.
+- Rote Meldung unter dem Knopf („Prüflauf gespeichert, Werte nicht“ o. ä.) oder wieder der Fehler: Screenshot schicken.
