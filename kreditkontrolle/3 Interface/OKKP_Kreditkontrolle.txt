@@ -254,6 +254,7 @@ a!localVariables(
                     a!columnLayout(
                       contents: a!fileUploadField(
                         label: fv!item.name,
+                        instructions: if(fv!index = 1, "Dokumente einzeln auslesen: eins hochladen, auslesen, mit Zurück das nächste. Werte bleiben erhalten.", ""),
                         target: cons!OKKP_ORDNER_DOKUMENTE,
                         maxSelections: 1,
                         value: if(index(local!dateien, fv!index, 0) = 0, null, todocument(index(local!dateien, fv!index, 0))),
@@ -305,15 +306,16 @@ a!localVariables(
                                 fehler: fv!processInfo.pv.fehler
                               )
                             ),
-                            a!save(local!werte, local!llm.werte),
-                            a!save(local!sicherheiten, local!llm.sicherheiten),
-                            a!save(local!herkuenfte, local!llm.herkuenfte),
+                            /* nur ausgelesene Felder übernehmen, schon vorhandene Werte anderer Dokumente bleiben (Dokumente einzeln nacheinander auslesen) */
+                            a!save(local!werte, a!forEach(local!llm.werte, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!werte, fv!index, "")))),
+                            a!save(local!sicherheiten, a!forEach(local!llm.sicherheiten, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!sicherheiten, fv!index, 1)))),
+                            a!save(local!herkuenfte, a!forEach(local!llm.herkuenfte, if(fv!item = "Ausgelesen", fv!item, index(local!herkuenfte, fv!index, "Erfasst")))),
                             a!save(local!fehler, local!llm.fehler),
                             a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
                             /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
                             a!save(local!dateien, a!forEach(local!st.dokumente, 0))
                           },
-                          onIncomplete: a!save(local!fehler, "Auslesen dauert länger als 30 Sekunden. Bitte weniger Dokumente auf einmal auslesen (Prozess OKKP_PM_Auslesen läuft im Hintergrund weiter)."),
+                          onIncomplete: a!save(local!fehler, "Auslesen dauert länger als 30 Sekunden. Bitte Dokumente einzeln auslesen: eins hochladen, auslesen, mit Zurück das nächste."),
                           onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
                         ),
                         onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")

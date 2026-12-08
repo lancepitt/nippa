@@ -1,36 +1,59 @@
-Aktueller Auftrag: Prüfläufe in der Liste öffnen können
+Aktueller Auftrag: Dokumente einzeln auslesen, Werte sammeln
 Stand: 2026-12-08
 
-Speichern klappt (Prüfläufe stehen in der Liste). Öffnen geht über den Link in der Spalte „Antrag / Kunde“.
-Ist die Antragsnummer leer (z. B. Werte von Hand ohne Kundennummer), ist der Link leer und nicht klickbar.
-Neu: dann steht dort „Prüflauf <Nummer>“.
+Befund: Ein Dokument klappt, drei auf einmal nicht (Meldung „(leer)“ nach einer Weile). Ein Auslesen dauert rund 20 bis 30 Sekunden,
+Appian wartet bei synchronem Start höchstens 30 Sekunden auf den Prozess. Drei Dokumente nacheinander dauern zu lange.
+Lösung: Dokumente einzeln auslesen. Der Knopf übernimmt jetzt nur die Felder des ausgelesenen Dokuments und lässt die Werte
+der vorher ausgelesenen Dokumente stehen. Ablauf: Dokument 1 hochladen, auslesen, „Zurück“, Dokument 2 hochladen, auslesen, …
 
 ======================================================================
 Auftrag (Assistent)
 ======================================================================
 Auftrag:
-Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Im a!gridField der Prüfläufe-Liste (data: recordType!OKKP_Prueflauf) die erste Spalte (a!gridColumn mit label "Antrag / Kunde")
-komplett durch diese ersetzen. Gibt es in der Liste keine Spalte mit a!linkField / a!dynamicLink, diese Spalte als erste Spalte einfügen
-und die bisherige Spalte „Antrag / Kunde“ entfernen. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
-Alle recordType!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
+Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“. Zwei Änderungen, sonst nichts ändern:
+1. Im a!fileUploadField (Schritt 1, je Dokumenttyp eine Spalte) direkt vor der Zeile target: cons!OKKP_ORDNER_DOKUMENTE, diese Zeile einfügen:
+   instructions: if(fv!index = 1, "Dokumente einzeln auslesen: eins hochladen, auslesen, mit Zurück das nächste. Werte bleiben erhalten.", ""),
+2. Den kompletten Knopf mit der Beschriftung „Hochladen und auslesen“ (das ganze a!buttonWidget) durch diesen Code ersetzen, Zeichen für Zeichen
+   (wichtig: isSynchronous: true und onIncomplete müssen drin bleiben).
+Muss sich ohne Syntaxfehler speichern lassen. Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
 ANFANG CODE
-a!gridColumn(
-  label: "Antrag / Kunde",
-  sortField: recordType!OKKP_Prueflauf.fields.antragsnummer,
-  value: a!linkField(
-    links: a!dynamicLink(
-      label: if(
-        a!isNullOrEmpty(fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]),
-        "Prüflauf " & fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId],
-        fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]
+a!buttonWidget(
+  label: "Hochladen und auslesen",
+  style: "SOLID",
+  disabled: and(a!forEach(local!dateien, fv!item = 0)),
+  saveInto: a!submitUploadedFiles(
+    onSuccess: a!startProcess(
+      processModel: cons!OKKP_PM_AUSLESEN,
+      /* synchron: onSuccess erst, wenn der Prozess fertig ist (Appian wartet höchstens 30 Sekunden) */
+      isSynchronous: true,
+      processParameters: a!map(
+        dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
+        prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
       ),
-      saveInto: {
-        a!save(local!offenId, fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId]),
-        a!save(local!nurAuff, {true, true, true}),
-        a!save(local!modus, "ansicht")
-      }
-    )
+      onSuccess: {
+        a!save(
+          local!llm,
+          rule!OKKP_AntwortenAuswerten(
+            felder: local!st.felder,
+            dokumente: local!st.dokumente,
+            dateien: local!dateien,
+            antworten: fv!processInfo.pv.antworten,
+            fehler: fv!processInfo.pv.fehler
+          )
+        ),
+        /* nur ausgelesene Felder übernehmen, schon vorhandene Werte anderer Dokumente bleiben (Dokumente einzeln nacheinander auslesen) */
+        a!save(local!werte, a!forEach(local!llm.werte, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!werte, fv!index, "")))),
+        a!save(local!sicherheiten, a!forEach(local!llm.sicherheiten, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!sicherheiten, fv!index, 1)))),
+        a!save(local!herkuenfte, a!forEach(local!llm.herkuenfte, if(fv!item = "Ausgelesen", fv!item, index(local!herkuenfte, fv!index, "Erfasst")))),
+        a!save(local!fehler, local!llm.fehler),
+        a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
+        /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
+        a!save(local!dateien, a!forEach(local!st.dokumente, 0))
+      },
+      onIncomplete: a!save(local!fehler, "Auslesen dauert länger als 30 Sekunden. Bitte Dokumente einzeln auslesen: eins hochladen, auslesen, mit Zurück das nächste."),
+      onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+    ),
+    onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
   )
 )
 ENDE CODE
@@ -38,4 +61,7 @@ ENDE CODE
 ======================================================================
 Test
 ======================================================================
-Site mit F5 neu laden. In der Liste steht in der ersten Spalte „Prüflauf 1“, „Prüflauf 2“ als Link. Anklicken: Ansicht des Prüflaufs.
+Site mit F5 neu laden, Neue Prüfung.
+1. Nur Finanzierungsantrag hochladen, „Hochladen und auslesen“: Schritt 2, Felder des Antrags gefüllt.
+2. „Zurück“, Kreditvertrag hochladen, auslesen: Felder des Vertrags gefüllt UND die des Antrags noch da.
+3. Dasselbe mit der Sicherheitenansicht SMS. Dann Prüfen, Ergebnis, speichern.
