@@ -3,7 +3,7 @@ Stand: 2026-12-08
 
 Stand: Auslesen und Prüfen laufen. Beim Speichern kommt:
 „An error occurred while executing a save: Attempted to run a second smart service, but only one smart service can be run per expression evaluation.“
-Ursache: Im Knopf laufen zwei Schreibvorgänge (a!writeRecords) in derselben Liste nebeneinander. Erlaubt ist nur eine Kette:
+Vermutete Ursache: In eurem Knopf laufen zwei Schreibvorgänge (a!writeRecords) in derselben Liste nebeneinander. Erlaubt ist nur eine Kette:
 Prüflauf schreiben -> in dessen onSuccess die Werte -> in deren onSuccess die Ergebnisse. Der Code unten ist genau diese Kette.
 
 ======================================================================
