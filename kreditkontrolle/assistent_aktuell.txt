@@ -65,3 +65,44 @@ Site mit F5 neu laden, Neue Prüfung.
 1. Nur Finanzierungsantrag hochladen, „Hochladen und auslesen“: Schritt 2, Felder des Antrags gefüllt.
 2. „Zurück“, Kreditvertrag hochladen, auslesen: Felder des Vertrags gefüllt UND die des Antrags noch da.
 3. Dasselbe mit der Sicherheitenansicht SMS. Dann Prüfen, Ergebnis, speichern.
+
+
+######################################################################
+ZUSÄTZLICH (falls noch nicht gemacht): Prüfläufe in der Liste öffnen können
+Ist die Antragsnummer leer, ist der Link in der Liste leer und nicht klickbar. Neu: „Prüflauf <Nummer>“.
+######################################################################
+
+======================================================================
+Auftrag (Assistent)
+======================================================================
+Auftrag:
+Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
+Im a!gridField der Prüfläufe-Liste (data: recordType!OKKP_Prueflauf) die erste Spalte (a!gridColumn mit label "Antrag / Kunde")
+komplett durch diese ersetzen. Gibt es in der Liste keine Spalte mit a!linkField / a!dynamicLink, diese Spalte als erste Spalte einfügen
+und die bisherige Spalte „Antrag / Kunde“ entfernen. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
+Alle recordType!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
+ANFANG CODE
+a!gridColumn(
+  label: "Antrag / Kunde",
+  sortField: recordType!OKKP_Prueflauf.fields.antragsnummer,
+  value: a!linkField(
+    links: a!dynamicLink(
+      label: if(
+        a!isNullOrEmpty(fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]),
+        "Prüflauf " & fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId],
+        fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]
+      ),
+      saveInto: {
+        a!save(local!offenId, fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId]),
+        a!save(local!nurAuff, {true, true, true}),
+        a!save(local!modus, "ansicht")
+      }
+    )
+  )
+)
+ENDE CODE
+
+======================================================================
+Test
+======================================================================
+Site mit F5 neu laden. In der Liste steht in der ersten Spalte „Prüflauf 1“, „Prüflauf 2“ als Link. Anklicken: Ansicht des Prüflaufs.
