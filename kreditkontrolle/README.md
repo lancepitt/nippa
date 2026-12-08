@@ -9,6 +9,7 @@ Gehört zur Bauanleitung „Bauanleitung Pilot Kreditkontrolle“. Den Code imme
 | `1 Einrichtung` | Interface OKKP_Einrichtung, spielt die Stammdaten per Knopfdruck ein | 4 |
 | `2 Expression Rules` | 23 Rules, nummeriert in Bau-Reihenfolge | 5 und 6 |
 | `3 Interface` | Interface OKKP_Kreditkontrolle | 7 |
+| `5 Demo-Dokumente` | Python-Skript, das die drei Demo-PDFs (erfundene Daten) zum Testen des Auslesens erzeugt, siehe LIESMICH.txt | Test |
 | `expression_rules.csv` | Alle 23 Rules mit Beschreibung, Rule Inputs in Reihenfolge, Code-Datei und Voraussetzung, zum Anlegen in einem Rutsch | 5 und 6 |
 | `record_types_felder.csv` | 9 Record Types (from scratch) mit allen 69 Feldern, Typ (Text bis 255, Long Text darüber), Länge und Primärschlüssel, in Anlege-Reihenfolge | 3 |
 | `assistent_record_types.txt` | Fertige Aufträge an den Appian-Assistenten mit allen Feldern direkt im Text (ohne CSV): je Record Type einer, zuletzt die Beziehungen | 3 |
