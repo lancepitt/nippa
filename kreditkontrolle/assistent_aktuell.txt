@@ -1,182 +1,250 @@
-Aktueller Auftrag: Rule OKKP_PruefeAlle reparieren
+Aktueller Auftrag: OKKP_PruefeAlle einzeln testen (Fehler nach dem Auslesen)
 Stand: 2026-12-08
 
-Fehler beim Klick auf „Prüfen“: „Expression evaluation error in rule 'okkp_pruefealle' (called by rule 'okkp_kreditkontrolle'):
-Invalid types, can only act on data of the same type (Map, Any Type)“.
-Vermutete Ursache: das a!flatten am Ende, das die drei Ebenen zusammenfügt (dieselbe Falle wie früher bei der Einrichtung).
-Neu: die drei Listen werden Element für Element aneinandergehängt, ohne a!flatten. Sonst ist die Rule unverändert.
+Befund: Mit von Hand erfassten Werten läuft „Prüfen“, mit ausgelesenen Werten springt die Site zurück an den Anfang (ohne Meldung).
+In einer Expression Rule zeigt Appian beim Testen die genaue Fehlermeldung. Deshalb eine Test-Rule mit denselben Werten,
+die der AI Skill aus den Demo-Dokumenten gelesen hat (erfundene Daten). Die Test-Rule kann danach gelöscht werden.
 
 ======================================================================
-Auftrag (Assistent)
+Schritt 1 (Assistent): Test-Rule anlegen
 ======================================================================
 Auftrag:
-Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den kompletten Ausdruck der Expression Rule OKKP_PruefeAlle durch diesen Code.
-Rule Input bleibt unverändert (daten, Typ Map). Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
-Alle recordType!/rule!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ die Expression Rule OKKP_TestPruefen im Ordner „OKKP Rules & Constants“ an.
+Beschreibung: Nur zum Testen. Ruft OKKP_PruefeAlle mit ausgelesenen Demo-Werten auf.
+Rule Input: teil | Typ Number (Integer), kein Array.
+rule!OKKP_PruefeAlle zeigt auf die vorhandene Rule. Muss sich ohne Syntaxfehler speichern lassen.
 ANFANG CODE
-/* Alle drei Ebenen. ri!daten (Map: codes, werte, sicherheiten, herkuenfte; Listen gleicher Länge)
-   -> Liste von Ergebnis-Maps (ebene, bezugCode, pruefung, werte, status, grund, rang) */
+/* Test: OKKP_PruefeAlle mit Werten wie vom AI Skill ausgelesen (Demo-Dokumente, erfundene Daten).
+   ri!teil: 0 = alle drei Dokumente, 1 = nur Finanzierungsantrag, 2 = nur Kreditvertrag, 3 = nur SMS */
 a!localVariables(
-  local!felder: a!queryRecordType(
-    recordType: recordType!OKKP_Feld,
-    fields: {
-      recordType!OKKP_Feld.fields.feldId,
-      recordType!OKKP_Feld.fields.code,
-      recordType!OKKP_Feld.fields.label,
-      recordType!OKKP_Feld.fields.typ,
-      recordType!OKKP_Feld.fields.pflicht,
-      recordType!OKKP_Feld.fields.minWert,
-      recordType!OKKP_Feld.fields.maxWert,
-      recordType!OKKP_Feld.fields.dokumenttypId,
-      recordType!OKKP_Feld.fields.reihenfolge,
-      recordType!OKKP_Feld.relationships.okkpDokumenttyp.fields.name
+  local!dok: {"FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "FA", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "AKV", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS", "SMS"},
+  local!wahl: choose(a!defaultValue(ri!teil, 0) + 1, {"FA", "AKV", "SMS"}, {"FA"}, {"AKV"}, {"SMS"}),
+  local!an: a!forEach(local!dok, contains(local!wahl, fv!item)),
+  local!werteAlle: {
+      "€ 0,00",
+      "€ 285.000,00",
+      "€ 0,00",
+      "€ 5.000,00",
+      "RLB Wohnfinanzierung fix/variabel",
+      "€ 280.000,00",
+      "AT61 1904 3002 3457 3201",
+      "Mag. Anna Berger",
+      "18.11.2026",
+      "Maximilian Huber",
+      "Musterstraße 12",
+      "4020 Linz",
+      "40.118.275",
+      "Angestellte(r)",
+      "verheiratet",
+      "03.05.1984",
+      "AT61 1904 3002 3457 3201",
+      "Einmalkredit beurkundet",
+      "Wohnbau Neukredit",
+      "€ 280.000,00",
+      "€ 280.000,00",
+      "31.12.2051",
+      "",
+      "3,80 %",
+      "3-Monats-EURIBOR",
+      "+ 1,00 %-Punkte",
+      "kfm. Rundung auf 0,01 %-Punkte",
+      "vierteljährlich zum Ultimo",
+      "01.01.2037",
+      "fix bis 31.12.2036, variabel ab 01.01.2037",
+      "€ 48,00",
+      "Bearbeitungsentgelt € 2.800,00; Archivierungsentgelt € 40,00",
+      "300",
+      "€ 1.447,20",
+      "31.01.2027",
+      "monatlich",
+      "dekursiv, 30/360",
+      "Kauf Eigentumswohnung",
+      "€ 336.000,00",
+      "Höchstbetragshypothek",
+      "Höchstbetragshypothek € 336.000,00, EZ 999, KG 99999 Musterdorf, 1. Rang",
+      "GIK € 350.000 | EM € 70.000 | FF € 280.000 | Nutzung Eigennutzung",
+      "",
+      "Nachweis Gebäudeversicherung vor Auszahlung",
+      "AT61 1904 3002 3457 3201",
+      "Maximilian Hueber",
+      "03.05.1984",
+      "Musterstraße 12, 4020 Linz",
+      "Raiffeisenlandesbank Oberösterreich Aktiengesellschaft",
+      "Europaplatz 1a, 4020 Linz",
+      "€ 277.160,00",
+      "31.12.2051",
+      "3,80 %",
+      "ab 01.01.2037: 3-Monats-EURIBOR + 1,00 %-Punkte, vierteljährlich, Rundung auf 0,01 %-Punkte",
+      "5,00 %",
+      "€ 280.000,00",
+      "€ 277.160,00",
+      "31.3., 30.6., 30.9. und 31.12.",
+      "300",
+      "€ 1.447,20",
+      "31.01.2027",
+      "bis 31.12.2026 gesondert verrechnet",
+      "Überweisung nach Bestellung aller vereinbarten Sicherheiten",
+      "€ 437.000,00",
+      "3,93 %",
+      "€ 29,56",
+      "€ 336.000,00",
+      "Höchstbetragshypothek",
+      "Höchstbetragshypothek € 336.000,00, EZ 999, KG 99999 Musterdorf, 1. Rang",
+      "Gebäudeversicherung (Feuer/Elementarschaden), vinkuliert",
+      "99999 Musterdorf",
+      "999",
+      "88/2410 Anteile",
+      "BG Linz",
+      "Linz",
+      "25.11.2026",
+      "BG Linz",
+      "Informationsurkunde gemäß § 25a KSchG ausgehändigt",
+      "",
+      "Mitteilungen erfolgen per ......",
+      "Ja",
+      "",
+      "Grundbücherl. Sicherstellung",
+      "Höchstbetragshypothek",
+      "Verbücherung",
+      "€ 330.000,00",
+      "EUR",
+      "Standard",
+      "Nein",
+      "Nein",
+      "34000",
+      "",
+      "Bewilligt",
+      "Österreich",
+      "25.11.2026",
+      "Standardvertrag",
+      "25.11.2026",
+      "31.12.2051",
+      "Mag. Anna Berger",
+      "Ja",
+      "Ja",
+      "Ja",
+      ""
     },
-    filters: a!queryFilter(field: recordType!OKKP_Feld.fields.aktiv, operator: "=", value: true),
-    pagingInfo: a!pagingInfo(
-      startIndex: 1,
-      batchSize: 1000,
-      sort: {
-        a!sortInfo(field: recordType!OKKP_Feld.fields.dokumenttypId, ascending: true),
-        a!sortInfo(field: recordType!OKKP_Feld.fields.reihenfolge, ascending: true)
-      }
-    )
-  ).data,
-  local!fm: a!forEach(
-    local!felder,
-    a!map(
-      feldId: fv!item[recordType!OKKP_Feld.fields.feldId],
-      code: fv!item[recordType!OKKP_Feld.fields.code],
-      label: fv!item[recordType!OKKP_Feld.fields.label],
-      typ: fv!item[recordType!OKKP_Feld.fields.typ],
-      pflicht: fv!item[recordType!OKKP_Feld.fields.pflicht],
-      minWert: fv!item[recordType!OKKP_Feld.fields.minWert],
-      maxWert: fv!item[recordType!OKKP_Feld.fields.maxWert],
-      dokument: fv!item[recordType!OKKP_Feld.relationships.okkpDokumenttyp.fields.name]
-    )
-  ),
-  local!codes: touniformstring(ri!daten.codes),
-  local!e1: a!forEach(
-    local!fm,
-    a!localVariables(
-      local!i: wherecontains(tostring(fv!item.code), local!codes),
-      local!j: if(count(local!i) = 0, 0, local!i[1]),
-      rule!OKKP_FeldPruefen(
-        feld: fv!item,
-        eingabe: a!map(
-          wert: if(local!j = 0, "", index(ri!daten.werte, local!j, "")),
-          lesesicherheit: if(local!j = 0, null, index(ri!daten.sicherheiten, local!j, null)),
-          herkunft: if(local!j = 0, "", index(ri!daten.herkuenfte, local!j, ""))
-        )
-      )
-    )
-  ),
-  local!abgl: a!queryRecordType(
-    recordType: recordType!OKKP_Abgleich,
-    fields: {
-      recordType!OKKP_Abgleich.fields.abgleichId,
-      recordType!OKKP_Abgleich.fields.code,
-      recordType!OKKP_Abgleich.fields.merkmal,
-      recordType!OKKP_Abgleich.fields.vergleichsart,
-      recordType!OKKP_Abgleich.fields.toleranz,
-      recordType!OKKP_Abgleich.fields.reihenfolge
+  rule!OKKP_PruefeAlle(
+    daten: a!map(
+      codes: {
+      "DOK-0001",
+      "DOK-0002",
+      "DOK-0005",
+      "DOK-0006",
+      "DOK-0010",
+      "DOK-0011",
+      "DOK-0012",
+      "DOK-0013",
+      "DOK-0014",
+      "DOK-0015",
+      "DOK-0016",
+      "DOK-0017",
+      "DOK-0019",
+      "DOK-0020",
+      "DOK-0021",
+      "DOK-0022",
+      "DOK-0023",
+      "DOK-0024",
+      "DOK-0025",
+      "DOK-0026",
+      "DOK-0027",
+      "DOK-0028",
+      "DOK-0029",
+      "DOK-0032",
+      "DOK-0033",
+      "DOK-0034",
+      "DOK-0035",
+      "DOK-0036",
+      "DOK-0037",
+      "DOK-0038",
+      "DOK-0039",
+      "DOK-0040",
+      "DOK-0041",
+      "DOK-0042",
+      "DOK-0043",
+      "DOK-0044",
+      "DOK-0045",
+      "DOK-0046",
+      "DOK-0047",
+      "DOK-0048",
+      "DOK-0049",
+      "DOK-0182",
+      "DOK-0183",
+      "DOK-0184",
+      "DOK-0050",
+      "DOK-0051",
+      "DOK-0052",
+      "DOK-0053",
+      "DOK-0054",
+      "DOK-0055",
+      "DOK-0057",
+      "DOK-0058",
+      "DOK-0059",
+      "DOK-0060",
+      "DOK-0061",
+      "DOK-0180",
+      "DOK-0181",
+      "DOK-0185",
+      "DOK-0062",
+      "DOK-0063",
+      "DOK-0064",
+      "DOK-0186",
+      "DOK-0187",
+      "DOK-0065",
+      "DOK-0066",
+      "DOK-0067",
+      "DOK-0068",
+      "DOK-0069",
+      "DOK-0070",
+      "DOK-0071",
+      "DOK-0177",
+      "DOK-0178",
+      "DOK-0179",
+      "DOK-0072",
+      "DOK-0073",
+      "DOK-0074",
+      "DOK-0192",
+      "DOK-0191",
+      "DOK-0193",
+      "DOK-0190",
+      "DOK-0188",
+      "DOK-0189",
+      "SMS-0001",
+      "SMS-0002",
+      "SMS-0003",
+      "SMS-0004",
+      "SMS-0005",
+      "SMS-0006",
+      "SMS-0007",
+      "SMS-0008",
+      "SMS-0009",
+      "SMS-0010",
+      "SMS-0024",
+      "SMS-0025",
+      "SMS-0027",
+      "SMS-0028",
+      "SMS-0029",
+      "SMS-0030",
+      "SMS-0031",
+      "SMS-0032",
+      "SMS-0033",
+      "SMS-0034",
+      "SMS-0036"
     },
-    filters: a!queryFilter(field: recordType!OKKP_Abgleich.fields.aktiv, operator: "=", value: true),
-    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000, sort: a!sortInfo(field: recordType!OKKP_Abgleich.fields.reihenfolge, ascending: true))
-  ).data,
-  local!af: a!queryRecordType(
-    recordType: recordType!OKKP_AbgleichFeld,
-    fields: {
-      recordType!OKKP_AbgleichFeld.fields.abgleichFeldId,
-      recordType!OKKP_AbgleichFeld.fields.abgleichId,
-      recordType!OKKP_AbgleichFeld.fields.feldId,
-      recordType!OKKP_AbgleichFeld.fields.reihenfolge
-    },
-    pagingInfo: a!pagingInfo(
-      startIndex: 1,
-      batchSize: 5000,
-      sort: {
-        a!sortInfo(field: recordType!OKKP_AbgleichFeld.fields.abgleichId, ascending: true),
-        a!sortInfo(field: recordType!OKKP_AbgleichFeld.fields.reihenfolge, ascending: true)
-      }
-    )
-  ).data,
-  local!afAbgl: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.abgleichId])),
-  local!afFeld: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.feldId])),
-  local!fmIds: tointeger(a!forEach(local!fm, fv!item.feldId)),
-  local!e2: a!forEach(
-    local!abgl,
-    a!localVariables(
-      local!fids: index(local!afFeld, wherecontains(tointeger(fv!item[recordType!OKKP_Abgleich.fields.abgleichId]), local!afAbgl), {}),
-      local!idx: reject(
-        fn!isnull,
-        a!forEach(
-          local!fids,
-          a!localVariables(local!p: wherecontains(fv!item, local!fmIds), if(count(local!p) = 0, null, local!p[1]))
-        )
-      ),
-      local!sel: a!forEach(local!idx, local!fm[fv!item]),
-      rule!OKKP_AbgleichPruefen(
-        abgleich: a!map(
-          code: fv!item[recordType!OKKP_Abgleich.fields.code],
-          merkmal: fv!item[recordType!OKKP_Abgleich.fields.merkmal],
-          vergleichsart: fv!item[recordType!OKKP_Abgleich.fields.vergleichsart],
-          toleranz: fv!item[recordType!OKKP_Abgleich.fields.toleranz]
-        ),
-        felder: local!sel,
-        werte: a!forEach(local!sel, rule!OKKP_WertVon(ri!daten, fv!item.code))
-      )
-    )
-  ),
-  local!regeln: a!queryRecordType(
-    recordType: recordType!OKKP_FachRegel,
-    fields: {
-      recordType!OKKP_FachRegel.fields.fachRegelId,
-      recordType!OKKP_FachRegel.fields.code,
-      recordType!OKKP_FachRegel.fields.bezeichnung,
-      recordType!OKKP_FachRegel.fields.parameter,
-      recordType!OKKP_FachRegel.fields.reihenfolge
-    },
-    filters: a!queryFilter(field: recordType!OKKP_FachRegel.fields.aktiv, operator: "=", value: true),
-    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000, sort: a!sortInfo(field: recordType!OKKP_FachRegel.fields.reihenfolge, ascending: true))
-  ).data,
-  local!e3: a!forEach(
-    local!regeln,
-    rule!OKKP_FachlichPruefen(
-      regel: a!map(
-        code: fv!item[recordType!OKKP_FachRegel.fields.code],
-        bezeichnung: fv!item[recordType!OKKP_FachRegel.fields.bezeichnung],
-        parameter: fv!item[recordType!OKKP_FachRegel.fields.parameter]
-      ),
-      daten: ri!daten
-    )
-  ),
-  /* Drei Ebenen ohne a!flatten aneinanderhängen (a!flatten scheitert, wenn eine Liste einen anderen Typ hat):
-     jedes Element wird einzeln als Map übernommen. */
-  local!n1: count(local!e1),
-  local!n2: count(local!e2),
-  local!n3: count(local!e3),
-  if(
-    local!n1 + local!n2 + local!n3 = 0,
-    {},
-    a!forEach(
-      enumerate(local!n1 + local!n2 + local!n3) + 1,
-      if(
-        fv!item <= local!n1,
-        index(local!e1, fv!item, null),
-        if(
-          fv!item <= local!n1 + local!n2,
-          index(local!e2, fv!item - local!n1, null),
-          index(local!e3, fv!item - local!n1 - local!n2, null)
-        )
-      )
+      werte: touniformstring(a!forEach(local!werteAlle, if(local!an[fv!index], fv!item, ""))),
+      sicherheiten: a!forEach(local!werteAlle, if(and(local!an[fv!index], fv!item <> ""), 0.95, null)),
+      herkuenfte: touniformstring(a!forEach(local!werteAlle, if(local!an[fv!index], "Ausgelesen", "Erfasst")))
     )
   )
 )
 ENDE CODE
 
 ======================================================================
-Test
+Schritt 2 (von Hand): testen
 ======================================================================
-Site mit F5 neu laden, „Werte von Hand erfassen“, ein paar Felder ausfüllen, „Prüfen“.
-- Schritt 3 mit drei Karten (Ebene 1 bis 3): geschafft. Dann mit ausgelesenem Dokument wiederholen.
-- Wieder ein Fehler: Screenshot der Meldung schicken (steht ein anderer Rule-Name drin, ist es eine andere Stelle).
+1. OKKP_TestPruefen öffnen. Rechts bzw. unten bei „Rule Inputs“ / „Test Rule“ für teil 0 eintragen, „Test Rule“ klicken.
+2. Ergebnis:
+   - Eine lange Liste mit Ergebnissen (ebene, bezugCode, status …): kein Fehler, dann liegt es nicht an den Werten. Bescheid geben.
+   - Rote Fehlermeldung: Screenshot schicken.
+3. Bei Fehler zusätzlich teil 1, 2 und 3 testen (je ein Dokument) und sagen, bei welchem der Fehler kommt.
