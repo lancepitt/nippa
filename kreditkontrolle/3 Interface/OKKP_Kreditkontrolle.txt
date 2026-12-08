@@ -646,6 +646,9 @@ a!localVariables(
                   a!buttonWidget(
                     label: "Prüfung speichern",
                     style: "SOLID",
+                    /* EIN Schreibvorgang: Prüflauf mit Werten und Ergebnissen über die Beziehungen okkpWert und okkpErgebnis.
+                       Appian schreibt zuerst den Prüflauf und setzt dessen prueflaufId selbst in Werte und Ergebnisse ein.
+                       Voraussetzung: bei beiden Beziehungen im Record Type OKKP_Prueflauf „Write or delete related records“ aktiv. */
                     saveInto: a!writeRecords(
                       records: recordType!OKKP_Prueflauf(
                         recordType!OKKP_Prueflauf.fields.antragsnummer: left(local!antragAnz, 50),
@@ -656,37 +659,28 @@ a!localVariables(
                         recordType!OKKP_Prueflauf.fields.gestartetAm: local!start,
                         recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
                         recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
-                        recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser())
+                        recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser()),
+                        recordType!OKKP_Prueflauf.relationships.okkpWert: a!forEach(
+                          local!st.felder,
+                          recordType!OKKP_Wert(
+                            recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
+                            recordType!OKKP_Wert.fields.wert: index(local!werte, fv!index, ""),
+                            recordType!OKKP_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
+                            recordType!OKKP_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
+                          )
+                        ),
+                        recordType!OKKP_Prueflauf.relationships.okkpErgebnis: rule!OKKP_ErgebnisBauen(
+                          ergebnisse: local!ergNeu,
+                          bewertungen: {},
+                          prueflaufId: null
+                        )
                       ),
                       onSuccess: {
                         a!save(local!neuId, tointeger(fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId])),
-                        a!writeRecords(
-                          records: a!forEach(
-                            local!st.felder,
-                            recordType!OKKP_Wert(
-                              recordType!OKKP_Wert.fields.prueflaufId: local!neuId,
-                              recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
-                              recordType!OKKP_Wert.fields.wert: index(local!werte, fv!index, ""),
-                              recordType!OKKP_Wert.fields.lesesicherheit: index(local!sicherheiten, fv!index, null),
-                              recordType!OKKP_Wert.fields.herkunft: index(local!herkuenfte, fv!index, "")
-                            )
-                          ),
-                          onSuccess: a!writeRecords(
-                            records: rule!OKKP_ErgebnisBauen(
-                              ergebnisse: local!ergNeu,
-                              bewertungen: {},
-                              prueflaufId: local!neuId
-                            ),
-                            onSuccess: {
-                              a!save(local!offenId, local!neuId),
-                              a!save(local!nurAuff, {true, true, true}),
-                              a!save(local!fehler, ""),
-                              a!save(local!modus, "ansicht")
-                            },
-                            onError: a!save(local!fehler, "Prüflauf und Werte gespeichert, Ergebnisse nicht")
-                          ),
-                          onError: a!save(local!fehler, "Prüflauf gespeichert, Werte nicht")
-                        )
+                        a!save(local!offenId, tointeger(fv!recordsUpdated[1][recordType!OKKP_Prueflauf.fields.prueflaufId])),
+                        a!save(local!nurAuff, {true, true, true}),
+                        a!save(local!fehler, ""),
+                        a!save(local!modus, "ansicht")
                       },
                       onError: a!save(local!fehler, "Speichern fehlgeschlagen")
                     )
