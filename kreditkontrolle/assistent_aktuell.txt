@@ -1,42 +1,71 @@
-Aktueller Auftrag (von Hand)
-Stand: 2026-12-08 | Thema: Prozessmodell OKKP_PM_Auslesen fertigstellen (Schritt 4, Punkte 11 bis 21)
+Aktueller Auftrag an den Appian-Assistenten
+Stand: 2026-12-08 | Thema: Auslesen mit AI Skill, Schritt 5 und 6 von 6
+Interface OKKP_Kreditkontrolle ist fertig (Teile 1 bis 10). Alle Schritte stehen in assistent_ai_skill.txt.
+„(von Hand)“ = selbst im Designer, „(Assistent)“ = Auftrag an den Assistenten.
 
-Erledigt: AI Skill OKKP_SKILL_Auslesen (Unstructured), Variablen, Knoten „Auslesen“ mit Input Document und Runtime Prompt.
-Jetzt: Ausgaben, mehrfach ausführen, Dokumente löschen, Activity-Chain, Rechte, Veröffentlichen.
-Wenn etwas anders aussieht als hier beschrieben: Screenshot schicken, nicht raten.
+Auslesen mit Appian AI Skill statt Azure: Schritt für Schritt
+Application „Kreditkontrolle im Kreditprozess“, Präfix OKKP
 
-C) Knoten „Auslesen“ (Fortsetzung, Fenster des Knotens per Doppelklick öffnen)
-11. Reiter „Data“, Unterreiter „Outputs“:
-    - Unten „New Custom Output“. Expression:
-      a!update(pv!antworten, tp!instanceindex, tostring(ac!Response))
-      Target: antworten
-    - Noch einmal „New Custom Output“. Expression:
-      a!update(pv!fehler, tp!instanceindex, tostring(ac!ErrorMessage))
-      Target: fehler
-    Operator jeweils „is stored as“.
-    Hinweis: ac!Response und ac!ErrorMessage im Ausdrucks-Editor links aus der Liste der Ausgaben wählen,
-    falls sie dort etwas anders heißen (z. B. ac!Error_Message), den Namen aus der Liste nehmen.
-12. Reiter „Other“: Bereich „Multiple Instances“:
-    - Häkchen „Automatically run multiple instances of this node“
-    - Punkt „Run one instance for each item in“ wählen, in der Auswahl daneben „dokumente“
-    - Unten „Run instances one at a time“ (nacheinander) wählen
-13. OK.
+Aufbau: Interface (Knopf „Hochladen und auslesen“) startet das Prozessmodell OKKP_PM_Auslesen.
+Das Prozessmodell ruft je hochgeladenem Dokument den AI Skill OKKP_SKILL_Auslesen auf (Knoten „Execute Generative AI Skill“)
+und gibt die Antworten zurück. Die Prompts baut rule!OKKP_AuslesePrompts, die Antworten wertet rule!OKKP_AntwortenAuswerten aus.
+AI Skills laufen laut Appian-Doku nur in Prozessmodellen, deshalb der Umweg.
+Damit entfallen: Rule OKKP_LlmAuslesen, Integrations OKKP_INT_*, Connected System (Azure).
+Dokumente: nur kurz in Appian, der Prozess löscht sie nach dem Auslesen; gespeichert werden nur Werte und Ergebnisse.
 
-D) Knoten „Dokumente löschen“
-14. In der Palette (Gruppe „Document Management“) „Delete Document“ auf den Pfeil zwischen „Auslesen“ und Ende ziehen.
-15. Doppelklick: General > Name = Dokumente löschen.
-16. Data > Inputs: „Document“ anklicken, Value:
-    pv!dokumente[tp!instanceindex]
-17. Other: wie Punkt 12 (Häkchen, „Run one instance for each item in“ dokumente, „Run instances one at a time“). OK.
+Schritte 1, 4, 5 von Hand im Designer, Schritte 2, 3, 6 als Auftrag an den Assistenten.
+Reihenfolge einhalten, nach jedem Schritt speichern.
 
-E) Activity-Chain (damit das Interface auf das Ergebnis wartet)
-18. Jeden der drei Pfeile einzeln anklicken (Start -> Auslesen, Auslesen -> Dokumente löschen, Dokumente löschen -> Ende),
-    Doppelklick oder Rechtsklick > Properties, Häkchen „Activity-Chain“ setzen, OK.
-    Ein verketteter Pfeil wird anders dargestellt (dicker bzw. mit Kettensymbol).
+======================================================================
+Schritt 5 (von Hand): Constant OKKP_PM_AUSLESEN
+======================================================================
+New > Constant, Name OKKP_PM_AUSLESEN, Typ Process Model, Wert OKKP_PM_Auslesen, Ordner „OKKP Rules & Constants“.
 
-F) Rechte und Veröffentlichen
-19. Werkzeugleiste „Security“ (Schloss-Symbol): Gruppe „OKKP Users“ hinzufügen, Rolle „Initiator“ (dürfen starten). OK.
-20. Menü File > Save & Publish. Tab schließen.
-21. Prüfen: Die OKKP Users brauchen im Dokumentordner (Constant OKKP_ORDNER_DOKUMENTE) die Rolle Editor, sonst können sie nicht löschen.
+======================================================================
+Schritt 6 (Assistent): Knopf „Hochladen und auslesen“ umstellen
+======================================================================
+Auftrag:
+Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
+Ersetze den kompletten Knopf mit der Beschriftung „Hochladen und auslesen“ (das ganze a!buttonWidget) durch diesen.
+Er startet nach dem Hochladen das Prozessmodell über cons!OKKP_PM_AUSLESEN und wertet die Antworten mit rule!OKKP_AntwortenAuswerten aus.
+Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
+ANFANG CODE
+a!buttonWidget(
+  label: "Hochladen und auslesen",
+  style: "SOLID",
+  disabled: and(a!forEach(local!dateien, fv!item = 0)),
+  saveInto: a!submitUploadedFiles(
+    onSuccess: a!startProcess(
+      processModel: cons!OKKP_PM_AUSLESEN,
+      processParameters: a!map(
+        dokumente: a!forEach(where(a!forEach(local!dateien, fv!item <> 0)), todocument(local!dateien[fv!item])),
+        prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!dateien)
+      ),
+      onSuccess: {
+        a!save(
+          local!llm,
+          rule!OKKP_AntwortenAuswerten(
+            felder: local!st.felder,
+            dokumente: local!st.dokumente,
+            dateien: local!dateien,
+            antworten: fv!processInfo.pv.antworten,
+            fehler: fv!processInfo.pv.fehler
+          )
+        ),
+        a!save(local!werte, local!llm.werte),
+        a!save(local!sicherheiten, local!llm.sicherheiten),
+        a!save(local!herkuenfte, local!llm.herkuenfte),
+        a!save(local!fehler, local!llm.fehler),
+        a!save(local!schritt, if(local!llm.fehler = "", 2, 1)),
+        /* Dokumente löscht der Prozess nach dem Auslesen (Demo, nichts wird gespeichert) */
+        a!save(local!dateien, a!forEach(local!st.dokumente, 0))
+      },
+      onError: a!save(local!fehler, "Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
+    ),
+    onError: a!save(local!fehler, "Hochladen fehlgeschlagen, bitte erneut versuchen")
+  )
+)
+ENDE CODE
 
-Fertig, wenn: Prozessmodell gespeichert und veröffentlicht, ohne rote Warnungen an den Knoten.
+Danach testen: in Schritt 1 ein Demo-Dokument hochladen (z. B. Demo Finanzierungsantrag mit Bewilligung.pdf), „Hochladen und auslesen“.
+Erwartet: Schritt 2 mit ausgefüllten Feldern des Antrags, links „Kein Dokument hochgeladen“ (Dokument ist schon gelöscht), im Dokumentordner liegt nichts mehr. Bei Fehler steht rot, was nicht ging; dann den Prozess im Monitoring ansehen.
