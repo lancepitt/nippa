@@ -1,6 +1,8 @@
 Aktueller Auftrag: ohne Dokumentordner arbeiten
 Stand: 2026-12-08 | Interface OKKP_Kreditkontrolle und Prozessmodell OKKP_PM_Auslesen
 
+Stand des Tests: Der Knopf ruft noch die alte Rule OKKP_LlmAuslesen (Azure-Weg) auf, Fehler „rule!KK_INT_ClaudeHochladen not available“. Teil A ersetzt ihn.
+
 Grund: In der Umgebung lässt sich kein eigener Dokumentordner anlegen. Laut Appian-Doku liegen hochgeladene Dateien
 zuerst in einem temporären Ordner und werden erst beim Abschicken (a!submitUploadedFiles) in den Zielordner gelegt.
 Nie abgeschickte Dateien löscht Appian nach 30 Tagen selbst. Wir schicken nie ab, sondern geben die temporären Dateien direkt in den Prozess.
@@ -16,6 +18,9 @@ Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrol
    ersatzlos entfernen.
 2. Den kompletten Knopf mit der Beschriftung „Hochladen und auslesen“ (das ganze a!buttonWidget) durch diesen ersetzen.
    Er ruft kein a!submitUploadedFiles mehr auf, sondern startet direkt das Prozessmodell.
+   Wichtig: Danach darf im ganzen Interface kein rule!OKKP_LlmAuslesen und kein a!submitUploadedFiles mehr vorkommen.
+   Jeder Knopf, der rule!OKKP_LlmAuslesen aufruft, ist ein alter Stand dieses Knopfs und wird ebenfalls ganz durch diesen Code ersetzt.
+   Gibt es danach zwei Knöpfe „Hochladen und auslesen“, bleibt nur einer.
 Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens. Muss sich ohne Syntaxfehler speichern lassen.
 ANFANG CODE
 a!buttonWidget(
