@@ -40,8 +40,8 @@ a!localVariables(
       local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
       local!text: tostring(index(local!antw, fv!index, "")),
       local!f: tostring(index(local!feh, fv!index, "")),
-      /* JSON aus der Antwort holen: Markdown-Zaun (```json ... ```) entfernen, dann ab dem ersten "{" */
-      local!ohneZaun: trim(substitute(substitute(local!text, "```json", ""), "```", "")),
+      /* JSON aus der Antwort holen: Markdown-Zaun (```json ... ```) und Zeilenumbrüche entfernen (trim kürzt nur Leerzeichen), dann ab dem ersten "{" */
+      local!ohneZaun: trim(substitute(substitute(substitute(substitute(local!text, "```json", ""), "```", ""), char(10), " "), char(13), " ")),
       local!start: find("{", local!ohneZaun),
       local!json: if(local!start = 0, "", trim(mid(local!ohneZaun, local!start, len(local!ohneZaun)))),
       local!ok: and(local!json <> "", left(local!json, 1) = "{", right(local!json, 1) = "}"),
