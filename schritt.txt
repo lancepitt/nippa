@@ -1,8 +1,8 @@
 Schritt 6 von 11: Vorbereitung S3 (zwei Constants und eine kleine Rule, von Hand)
 Stand: 2026-12-10 | von Hand, ohne Assistent, ca. 10 Minuten
 
-Vorweg zu Schritt 5: Er entfällt. Der Name OKKP_ErgebnisBauen ist in der Umgebung schon vergeben (vermutlich ein
-Objekt außerhalb der Application). Wir benennen nichts um, der Code ruft ab jetzt rule!OKKP_ErgebnisBauen_New auf.
+Vorweg, Rest von Schritt 5: Die Rule heißt jetzt OKKP_ErgebnisBauen, der Code ruft rule!OKKP_ErgebnisBauen auf.
+Zwei kurze Kontrollen dazu, siehe Prüfpunkt unten (Rule Inputs, OKKP_Kreditkontrolle speichert).
 
 Warum dieser Schritt: Die hochgeladenen PDFs sollen in euren S3-Bucket. Dafür gibt es bei euch fertige
 Prozessmodelle und eine Rule, die den Object Key baut (siehe eure interne S3-Doku). Der Code hier nennt nur eigene
@@ -23,8 +23,9 @@ Prüfpunkt (von Hand):
 [ ] OKKP_S3ObjectKey speichert ohne Fehler. Test mit einem beliebigen vorhandenen Dokument (Document-ID als Testwert):
     Ergebnis ist ein Text (der Object Key), kein Fehler.
 
-Nebenbei (nur fürs spätere Aufräumen): Wenn du im Designer unter „Objects“ (über alle Applications) nach
-„ErgebnisBauen“ gesucht hast, melde, was du gefunden hast und ob es Dependents hat. Nichts löschen.
+[ ] Rest Schritt 5: OKKP_ErgebnisBauen hat die Rule Inputs ergebnisse (Map, Array), bewertungen (Map, Array),
+    prueflaufId (Number (Integer)). Abweichungen nur notieren, nicht ändern.
+[ ] Rest Schritt 5: Interface OKKP_Kreditkontrolle öffnen, speichert ohne Fehler, keine rot markierte rule!-Stelle.
 
-Meldung im Chat: „Schritt 6 ok“ plus das Suchergebnis.
+Meldung im Chat: „Schritt 6 ok“, bei abweichenden Rule Inputs mit der Liste.
 Dann kommt Schritt 7: zwei neue Felder im Record Type OKKP_Dokument (objectKey, extension) über den Composer.
