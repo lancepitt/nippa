@@ -8,16 +8,22 @@ Warum: Die hochgeladenen PDFs sollen in den S3-Bucket. Dafür gibt es in der Umg
 und eine gemeinsame Rule für den Object Key. Der Code hier nennt nur eigene Namen (OKKP_PM_S3_UPLOAD,
 OKKP_PM_S3_DOWNLOAD, OKKP_S3ObjectKey). Der Composer sucht die gemeinsamen Objekte selbst und hängt sie daran.
 
-So geht es: Neuen Composer-Chat öffnen. Auftrag 1 kopieren und abschicken. Nennt der Composer die gefundenen Objekte,
-prüfen, ob sie passen, und bestätigen. Danach genauso mit Auftrag 2 und 3.
+Wichtig (beobachtet 2026-12-10): Der Composer sucht nur in der eigenen Application. Die gemeinsamen S3-Objekte liegen
+in einer anderen Application, er findet sie nicht selbst. Deshalb steht in jedem Auftrag ein Platzhalter in spitzen
+Klammern. Den ersetzt du vor dem Abschicken durch den Namen aus eurer S3-Doku (Confluence). Die Namen stehen bewusst
+nicht hier, weil dieses Repo öffentlich ist.
+
+So geht es: Neuen Composer-Chat öffnen. Auftrag 1 kopieren, Platzhalter ersetzen, abschicken. Nennt der Composer das
+gefundene Objekt, prüfen und bestätigen. Danach genauso mit Auftrag 2 und 3.
 
 ---- AUFTRAG 1: AB HIER KOPIEREN ----
 Auftrag:
 Lege in der Application „Kreditkontrolle im Kreditprozess“ im Ordner „OKKP Rules & Constants“ eine Constant
 OKKP_PM_S3_UPLOAD vom Typ Process Model an. Kein Array.
-Wert: das vorhandene gemeinsame Prozessmodell für den S3-Upload in dieser Umgebung (es liegt nicht in dieser Application;
-Prozessparameter unter anderem bucket, document, objectKey). Suche es selbst. Nenne mir vor dem Anlegen den gefundenen
-Namen und warte auf meine Bestätigung. Findest du mehrere oder keins: nur auflisten, nichts anlegen.
+Wert: das vorhandene Process Model „<NAME UPLOAD-PROZESSMODELL AUS S3-DOKU>“ in der Application „<NAME APPLICATION AUS S3-DOKU>“.
+Es liegt nicht in dieser Application, suche über alle Applications der Umgebung (Prozessparameter unter anderem
+bucket, document, objectKey). Nenne mir vor dem Anlegen den gefundenen Namen und warte auf meine Bestätigung.
+Findest du es nicht: nur melden, nichts anlegen.
 Keine anderen Objekte ändern.
 ---- AUFTRAG 1: BIS HIER KOPIEREN ----
 
@@ -25,9 +31,10 @@ Keine anderen Objekte ändern.
 Auftrag:
 Lege in der Application „Kreditkontrolle im Kreditprozess“ im Ordner „OKKP Rules & Constants“ eine Constant
 OKKP_PM_S3_DOWNLOAD vom Typ Process Model an. Kein Array.
-Wert: das vorhandene gemeinsame Prozessmodell für den S3-Download in dieser Umgebung (es liegt nicht in dieser Application;
-Prozessparameter unter anderem bucket, objectKey, documentName). Suche es selbst. Nenne mir vor dem Anlegen den gefundenen
-Namen und warte auf meine Bestätigung. Findest du mehrere oder keins: nur auflisten, nichts anlegen.
+Wert: das vorhandene Process Model „<NAME DOWNLOAD-PROZESSMODELL AUS S3-DOKU>“ in der Application „<NAME APPLICATION AUS S3-DOKU>“.
+Es liegt nicht in dieser Application, suche über alle Applications der Umgebung (Prozessparameter unter anderem
+bucket, objectKey, documentName). Nenne mir vor dem Anlegen den gefundenen Namen und warte auf meine Bestätigung.
+Findest du es nicht: nur melden, nichts anlegen.
 Keine anderen Objekte ändern.
 ---- AUFTRAG 2: BIS HIER KOPIEREN ----
 
@@ -37,10 +44,10 @@ Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Express
 wie OKKP_AntwortenAuswerten.
 Beschreibung: „Baut den S3 Object Key für ein Appian-Dokument über die gemeinsame Rule der Umgebung.“
 Ein Rule Input: dokument, Typ Document, kein Array. Keine weiteren Inputs.
-Suche in dieser Umgebung die vorhandene gemeinsame Expression Rule, die einen S3 Object Key aus den Inputs fileName,
-type und identifier baut (sie liegt nicht in dieser Application). Nenne mir vor dem Anlegen ihren Namen und warte auf
-meine Bestätigung. Findest du mehrere oder keine: nur auflisten, nichts anlegen.
-Ausdruck genau dieser Code, Zeichen für Zeichen. Nur GEFUNDENE_RULE durch einen echten rule!-Verweis auf die gefundene
+Die aufzurufende Rule ist die vorhandene Expression Rule „<NAME OBJECT-KEY-RULE AUS S3-DOKU>“ in der Application
+„<NAME APPLICATION AUS S3-DOKU>“. Sie liegt nicht in dieser Application und baut den S3 Object Key aus den Inputs
+fileName, type und identifier. Nenne mir vor dem Anlegen ihren Namen und warte auf meine Bestätigung.
+Ausdruck genau dieser Code, Zeichen für Zeichen. Nur GEFUNDENE_RULE durch einen echten rule!-Verweis auf diese
 Rule ersetzen (wie über die Autovervollständigung gewählt), sonst nichts ändern.
 ANFANG CODE
 /* OKKP_S3ObjectKey: S3 Object Key für ein Appian-Dokument (Stand 2026-12-10).
@@ -68,3 +75,8 @@ anlegen (gleiche Namen, gleicher Inhalt).
 
 Meldung im Chat: „Schritt 6 ok“, bei abweichenden Rule Inputs mit der Liste.
 Dann kommt Schritt 7: zwei neue Felder im Record Type OKKP_Dokument (objectKey, extension) über den Composer.
+
+Notweg, falls der Composer die Objekte auch mit Namen nicht findet: von Hand anlegen, gleiche Namen.
+- Constants: Typ Process Model, Wert im Auswahlfeld suchen (das zeigt alle Prozessmodelle der Umgebung).
+- Rule: Code aus Auftrag 3 einfügen, im Editor GEFUNDENE_RULE durch den Namen aus der S3-Doku ersetzen und über die
+  Autovervollständigung auswählen.
