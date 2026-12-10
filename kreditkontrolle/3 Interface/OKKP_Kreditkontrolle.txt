@@ -279,7 +279,6 @@ a!localVariables(
                               disabled: local!datei = 0,
                               saveInto: a!submitUploadedFiles(
                                 /* nur das Dokument dieser Spalte abschicken */
-                                documents: {todocument(local!datei)},
                                 onSuccess: a!startProcess(
                                   processModel: cons!OKKP_PM_AUSLESEN,
                                   isSynchronous: true,

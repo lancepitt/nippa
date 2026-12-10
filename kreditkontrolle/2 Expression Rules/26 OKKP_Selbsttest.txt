@@ -1,0 +1,42 @@
+/* Selbsttest für das Auswerten der AI-Skill-Antworten. Keine Rule Inputs.
+   Im Rule-Editor auf "Test" klicken: jede Zeile muss "OK" zeigen. Nur erfundene Testwerte. */
+a!localVariables(
+  local!felder: {
+    a!map(code: "T-1", label: "Testbetrag", dokumenttypId: 1),
+    a!map(code: "T-2", label: "Testtext", dokumenttypId: 1)
+  },
+  local!dok: {a!map(dokumenttypId: 1, code: "T", name: "Testdokument")},
+  local!json: "{""felder"": [{""code"": ""T-1"", ""wert"": ""€ 1.234,56"", ""sicherheit"": 0.9}, {""code"": ""T-2"", ""wert"": ""Muster"", ""sicherheit"": 0.8}]}",
+  local!mitZaun: "```json" & char(10) & local!json & char(10) & "```",
+  local!pruefe: a!forEach(
+    {
+      a!map(fall: "1 Antwort mit ```json", antworten: {local!mitZaun}, fehler: {""}),
+      a!map(fall: "2 Antwort ohne Zaun", antworten: {local!json}, fehler: {""}),
+      a!map(fall: "3 Antwort als Einzeltext", antworten: local!mitZaun, fehler: "")
+    },
+    a!localVariables(
+      local!r: rule!OKKP_AntwortenAuswerten(
+        felder: local!felder,
+        dokumente: local!dok,
+        dateien: {5},
+        antworten: fv!item.antworten,
+        fehler: fv!item.fehler
+      ),
+      fv!item.fall & ": " & if(
+        and(
+          index(local!r.werte, 1, "") = "€ 1.234,56",
+          index(local!r.werte, 2, "") = "Muster",
+          index(local!r.herkuenfte, 1, "") = "Ausgelesen",
+          local!r.fehler = ""
+        ),
+        "OK",
+        "FEHLER | werte: " & joinarray(local!r.werte, " / ") & " | fehler: " & local!r.fehler
+      )
+    )
+  ),
+  local!leer: rule!OKKP_AntwortenAuswerten(felder: local!felder, dokumente: local!dok, dateien: {5}, antworten: {""}, fehler: {""}),
+  append(
+    local!pruefe,
+    "4 Leere Antwort meldet Fehler: " & if(find("leer", local!leer.fehler) > 0, "OK", "FEHLER | fehler: " & local!leer.fehler)
+  )
+)

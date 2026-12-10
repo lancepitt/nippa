@@ -1,174 +1,138 @@
-Aktueller Auftrag: jedes Dokument mit eigenem Knopf „Auslesen“ (ohne Zurück)
-Stand: 2026-12-08
+Aktueller Auftrag: Auswerten der AI-Skill-Antwort reparieren und Selbsttest anlegen
+Stand: 2026-12-10
 
-Grund: Drei Dokumente auf einmal dauern länger als die 30 Sekunden, die Appian bei synchronem Start wartet.
-Neu: Unter jedem Upload ein eigener Knopf „Auslesen“. Ein Klick liest nur dieses Dokument (unter 30 Sekunden),
-die Werte werden gesammelt, man bleibt in Schritt 1. Darunter erscheint „Ausgelesen“. Danach „Weiter zu den Feldern“.
-Die Knöpfe „Werte von Hand erfassen“ und „Hochladen und auslesen“ fallen weg („Weiter zu den Feldern“ ersetzt beide).
+Grund: Im Prozess ist die Antwort da, im Formular auch, aber die Rule OKKP_AntwortenAuswerten sieht sie leer
+("nicht lesbar (leer)"). Die Rule wird deshalb komplett ersetzt und nimmt die Antworten jetzt als Liste oder als
+Einzeltext an. Der neue Selbsttest zeigt danach ohne Formular, ob das Auswerten funktioniert.
+
+Arbeitsweise ab jetzt: Objekte werden immer komplett ersetzt, nie stückweise geändert. Der Code in GitHub ist der
+gültige Stand. Der Assistent setzt nur die Verweise (recordType!, rule!, cons!) auf die vorhandenen Objekte.
 
 ======================================================================
-Auftrag (Assistent)
+Auftrag 1 (Assistent): Expression Rule OKKP_AntwortenAuswerten komplett ersetzen
 ======================================================================
 Auftrag:
-Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“. Drei Änderungen, sonst nichts ändern:
-1. Bei den local-Variablen oben direkt nach der Zeile  local!llm: null,  diese Zeile einfügen:
-   local!ausgelesen: a!forEach(local!st.dokumente, false),
-2. Im Knopf „Neue Prüfung“ (Liste) direkt nach  a!save(local!dateien, a!forEach(local!st.dokumente, 0)),  diese Zeile einfügen:
-   a!save(local!ausgelesen, a!forEach(local!st.dokumente, false)),
-3. Den kompletten Block für Schritt 1 ersetzen: das ganze if(local!schritt <> 1, {}, a!sectionLayout(label: "Dokumente hochladen", …))
-   mit allem darin (Antragsnummer, Uploads, Fehlertext, Knöpfe) durch diesen Code, Zeichen für Zeichen.
-Muss sich ohne Syntaxfehler speichern lassen. Alle recordType!/rule!/cons!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
-Meldet der Editor einen Fehler bei „documents“ in a!submitUploadedFiles: nur die Zeile  documents: {todocument(local!datei)},  entfernen.
+Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den gesamten Ausdruck der Expression Rule
+OKKP_AntwortenAuswerten durch den Code unten, Zeichen für Zeichen. Nichts vom alten Ausdruck behalten.
+Rule Inputs genau so einstellen (Namen klein geschrieben, alle mit Haken bei „Array“):
+- felder: Map, Array
+- dokumente: Map, Array
+- dateien: Number (Integer), Array
+- antworten: Text, Array
+- fehler: Text, Array
+Falls ein Input anders heißt oder einen anderen Typ hat: umbenennen bzw. Typ ändern. Keine weiteren Inputs.
+Muss sich ohne Fehler speichern lassen.
 ANFANG CODE
-/* Schritt 1: je Dokument hochladen und einzeln auslesen (ein Auslesen dauert ca. 20 bis 30 Sekunden, Appian wartet höchstens 30) */
-if(
-  local!schritt <> 1,
-  {},
-  a!sectionLayout(
-    label: "Dokumente hochladen",
-    contents: {
-      a!textField(
-        label: "Antragsnummer",
-        instructions: "Leer lassen: Kundennummer aus dem Finanzierungsantrag",
-        value: local!antragsnr,
-        saveInto: local!antragsnr
-      ),
-      a!columnsLayout(
-        columns: a!forEach(
-          local!st.dokumente,
-          a!localVariables(
-            local!i: fv!index,
-            local!name: fv!item.name,
-            local!datei: index(local!dateien, local!i, 0),
-            /* nur dieses Dokument: alle anderen Stellen 0 */
-            local!nurDiese: a!forEach(local!dateien, if(fv!index = local!i, fv!item, 0)),
-            a!columnLayout(
-              contents: {
-                a!fileUploadField(
-                  label: local!name,
-                  target: cons!OKKP_ORDNER_DOKUMENTE,
-                  maxSelections: 1,
-                  value: if(local!datei = 0, null, todocument(local!datei)),
-                  saveInto: a!save(
-                    local!dateien,
-                    a!update(local!dateien, local!i, if(a!isNullOrEmpty(save!value), 0, tointeger(index(save!value, 1, 0))))
-                  )
-                ),
-                a!buttonArrayLayout(
-                  buttons: a!buttonWidget(
-                    label: "Auslesen",
-                    style: "OUTLINE",
-                    size: "SMALL",
-                    disabled: local!datei = 0,
-                    saveInto: a!submitUploadedFiles(
-                      /* nur das Dokument dieser Spalte abschicken */
-                      documents: {todocument(local!datei)},
-                      onSuccess: a!startProcess(
-                        processModel: cons!OKKP_PM_AUSLESEN,
-                        isSynchronous: true,
-                        processParameters: a!map(
-                          dokumente: {todocument(local!datei)},
-                          prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!nurDiese)
-                        ),
-                        onSuccess: {
-                          a!save(
-                            local!llm,
-                            rule!OKKP_AntwortenAuswerten(
-                              felder: local!st.felder,
-                              dokumente: local!st.dokumente,
-                              dateien: local!nurDiese,
-                              antworten: fv!processInfo.pv.antworten,
-                              fehler: fv!processInfo.pv.fehler
-                            )
-                          ),
-                          /* nur die Felder dieses Dokuments übernehmen, die anderen bleiben */
-                          a!save(local!werte, a!forEach(local!llm.werte, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!werte, fv!index, "")))),
-                          a!save(local!sicherheiten, a!forEach(local!llm.sicherheiten, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!sicherheiten, fv!index, 1)))),
-                          a!save(local!herkuenfte, a!forEach(local!llm.herkuenfte, if(fv!item = "Ausgelesen", fv!item, index(local!herkuenfte, fv!index, "Erfasst")))),
-                          a!save(local!fehler, local!llm.fehler),
-                          a!save(local!ausgelesen, a!update(local!ausgelesen, local!i, local!llm.fehler = "")),
-                          /* Dokument löscht der Prozess nach dem Auslesen */
-                          a!save(local!dateien, a!update(local!dateien, local!i, 0))
-                        },
-                        onIncomplete: a!save(local!fehler, local!name & ": Auslesen dauert länger als 30 Sekunden, bitte noch einmal versuchen."),
-                        onError: a!save(local!fehler, local!name & ": Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
-                      ),
-                      onError: a!save(local!fehler, local!name & ": Hochladen fehlgeschlagen, bitte erneut versuchen")
-                    )
-                  ),
-                  align: "START"
-                ),
-                a!richTextDisplayField(
-                  labelPosition: "COLLAPSED",
-                  value: a!richTextItem(text: "Ausgelesen", color: "POSITIVE", style: "STRONG"),
-                  showWhen: index(local!ausgelesen, local!i, false)
-                )
-              }
-            )
+/* Antworten des AI Skills (aus dem Prozessmodell OKKP_PM_Auslesen) in Werte je Feld umsetzen.
+   Rule Inputs: felder (Map, Array), dokumente (Map, Array), dateien (Number (Integer), Array),
+   antworten (Text, Array), fehler (Text, Array). Je hochgeladenem Dokument eine Antwort, in dessen Reihenfolge.
+   Einzelwerte werden wie eine Liste mit einem Eintrag behandelt.
+   -> a!map(werte, sicherheiten, herkuenfte, fehler), Listen in der Reihenfolge von ri!felder. */
+a!localVariables(
+  local!antw: a!forEach({ri!antworten}, tostring(fv!item)),
+  local!feh: a!forEach({ri!fehler}, tostring(fv!item)),
+  local!pos: where(a!forEach({ri!dateien}, tointeger(fv!item) <> 0)),
+  local!je: a!forEach(
+    local!pos,
+    a!localVariables(
+      local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
+      local!text: tostring(index(local!antw, fv!index, "")),
+      local!f: tostring(index(local!feh, fv!index, "")),
+      /* JSON aus der Antwort schneiden: vom ersten "{" bis zum letzten "}" (Text oder Markdown drumherum fällt weg) */
+      local!start: find("{", local!text),
+      local!ab: if(local!start = 0, "", mid(local!text, local!start, len(local!text))),
+      local!json: if(local!ab = "", "", joinarray(rdrop(split(local!ab, "}"), 1), "}") & "}"),
+      local!ok: and(local!json <> "", left(local!json, 1) = "{"),
+      local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
+      a!map(
+        codes: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "code", "")))),
+        werte: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "wert", "")))),
+        sicherheiten: a!forEach(local!felder, todecimal(index(fv!item, "sicherheit", null))),
+        fehler: if(
+          local!f <> "",
+          local!name & ": " & local!f,
+          if(
+            local!ok,
+            "",
+            local!name & ": Antwort des AI Skills nicht lesbar ("
+              & if(trim(local!text) = "", "leer", "Anfang: " & left(local!text, 200)) & ")"
           )
         )
-      ),
-      a!richTextDisplayField(
-        labelPosition: "COLLAPSED",
-        value: a!richTextItem(text: local!fehler, color: "NEGATIVE"),
-        showWhen: local!fehler <> ""
-      ),
-      a!buttonArrayLayout(
-        buttons: a!buttonWidget(
-          label: "Weiter zu den Feldern",
-          style: "SOLID",
-          saveInto: {a!save(local!fehler, ""), a!save(local!schritt, 2)}
-        ),
-        align: "END"
       )
-    }
+    )
+  ),
+  local!codes: touniformstring(a!flatten(a!forEach(local!je, fv!item.codes))),
+  local!werte: touniformstring(a!flatten(a!forEach(local!je, fv!item.werte))),
+  local!sich: todecimal(a!flatten(a!forEach(local!je, fv!item.sicherheiten))),
+  local!idx: a!forEach(
+    ri!felder,
+    a!localVariables(local!i: wherecontains(tostring(fv!item.code), local!codes), if(count(local!i) = 0, 0, local!i[1]))
+  ),
+  a!map(
+    werte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "", index(local!werte, fv!item, "")))),
+    sicherheiten: a!forEach(local!idx, if(fv!item = 0, null, index(local!sich, fv!item, null))),
+    herkuenfte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "Erfasst", "Ausgelesen"))),
+    fehler: joinarray(reject(fn!isnull, a!forEach(local!je, if(fv!item.fehler = "", null, fv!item.fehler))), " | ")
   )
 )
 ENDE CODE
 
 ======================================================================
-Test
-======================================================================
-Site mit F5 neu laden, Neue Prüfung.
-1. Alle drei Demo-PDFs in ihre Felder hochladen.
-2. Unter dem Finanzierungsantrag „Auslesen“: nach ca. 20 bis 30 Sekunden steht darunter grün „Ausgelesen“.
-3. Dasselbe beim Kreditvertrag und bei der SMS (Seite bleibt in Schritt 1).
-4. „Weiter zu den Feldern“: alle Felder aus allen drei Dokumenten gefüllt. Dann Prüfen, Ergebnis, speichern.
-
-######################################################################
-ZUSÄTZLICH (falls noch nicht gemacht): Prüfläufe in der Liste öffnen können
-######################################################################
-======================================================================
-Auftrag (Assistent)
+Auftrag 2 (Assistent): neue Expression Rule OKKP_Selbsttest anlegen
 ======================================================================
 Auftrag:
-Bearbeite das Interface OKKP_Kreditkontrolle in der Application „Kreditkontrolle im Kreditprozess“.
-Im a!gridField der Prüfläufe-Liste (data: recordType!OKKP_Prueflauf) die erste Spalte (a!gridColumn mit label "Antrag / Kunde")
-komplett durch diese ersetzen. Gibt es in der Liste keine Spalte mit a!linkField / a!dynamicLink, diese Spalte als erste Spalte einfügen
-und die bisherige Spalte „Antrag / Kunde“ entfernen. Sonst nichts ändern. Muss sich ohne Syntaxfehler speichern lassen.
-Alle recordType!-Ausdrücke zeigen auf vorhandene Objekte gleichen Namens.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_Selbsttest an,
+im selben Ordner wie OKKP_AntwortenAuswerten. Keine Rule Inputs. Ausdruck genau dieser Code, Zeichen für Zeichen.
+Muss sich ohne Fehler speichern lassen.
 ANFANG CODE
-a!gridColumn(
-  label: "Antrag / Kunde",
-  sortField: recordType!OKKP_Prueflauf.fields.antragsnummer,
-  value: a!linkField(
-    links: a!dynamicLink(
-      label: if(
-        a!isNullOrEmpty(fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]),
-        "Prüflauf " & fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId],
-        fv!row[recordType!OKKP_Prueflauf.fields.antragsnummer]
+/* Selbsttest für das Auswerten der AI-Skill-Antworten. Keine Rule Inputs.
+   Im Rule-Editor auf "Test" klicken: jede Zeile muss "OK" zeigen. Nur erfundene Testwerte. */
+a!localVariables(
+  local!felder: {
+    a!map(code: "T-1", label: "Testbetrag", dokumenttypId: 1),
+    a!map(code: "T-2", label: "Testtext", dokumenttypId: 1)
+  },
+  local!dok: {a!map(dokumenttypId: 1, code: "T", name: "Testdokument")},
+  local!json: "{""felder"": [{""code"": ""T-1"", ""wert"": ""€ 1.234,56"", ""sicherheit"": 0.9}, {""code"": ""T-2"", ""wert"": ""Muster"", ""sicherheit"": 0.8}]}",
+  local!mitZaun: "```json" & char(10) & local!json & char(10) & "```",
+  local!pruefe: a!forEach(
+    {
+      a!map(fall: "1 Antwort mit ```json", antworten: {local!mitZaun}, fehler: {""}),
+      a!map(fall: "2 Antwort ohne Zaun", antworten: {local!json}, fehler: {""}),
+      a!map(fall: "3 Antwort als Einzeltext", antworten: local!mitZaun, fehler: "")
+    },
+    a!localVariables(
+      local!r: rule!OKKP_AntwortenAuswerten(
+        felder: local!felder,
+        dokumente: local!dok,
+        dateien: {5},
+        antworten: fv!item.antworten,
+        fehler: fv!item.fehler
       ),
-      saveInto: {
-        a!save(local!offenId, fv!row[recordType!OKKP_Prueflauf.fields.prueflaufId]),
-        a!save(local!nurAuff, {true, true, true}),
-        a!save(local!modus, "ansicht")
-      }
+      fv!item.fall & ": " & if(
+        and(
+          index(local!r.werte, 1, "") = "€ 1.234,56",
+          index(local!r.werte, 2, "") = "Muster",
+          index(local!r.herkuenfte, 1, "") = "Ausgelesen",
+          local!r.fehler = ""
+        ),
+        "OK",
+        "FEHLER | werte: " & joinarray(local!r.werte, " / ") & " | fehler: " & local!r.fehler
+      )
     )
+  ),
+  local!leer: rule!OKKP_AntwortenAuswerten(felder: local!felder, dokumente: local!dok, dateien: {5}, antworten: {""}, fehler: {""}),
+  append(
+    local!pruefe,
+    "4 Leere Antwort meldet Fehler: " & if(find("leer", local!leer.fehler) > 0, "OK", "FEHLER | fehler: " & local!leer.fehler)
   )
 )
 ENDE CODE
 
 ======================================================================
-Test
+Prüfung (Dennis)
 ======================================================================
-Site mit F5 neu laden. In der Liste steht in der ersten Spalte „Prüflauf 1“, „Prüflauf 2“ als Link. Anklicken: Ansicht des Prüflaufs.
+1. OKKP_Selbsttest öffnen, auf „Test“ klicken. Erwartet: vier Zeilen, jede endet mit „OK“.
+   Steht irgendwo „FEHLER“: Screenshot an Claude.
+2. Prüfen, dass im Interface OKKP_Kreditkontrolle keine Testzeile ("Test antworten: ...") mehr steht.
+3. In der Site ein Dokument hochladen, „Auslesen“: grün „Ausgelesen“, danach „Weiter zu den Feldern“, Felder gefüllt.

@@ -1,15 +1,18 @@
 /* Antworten des AI Skills (aus dem Prozessmodell OKKP_PM_Auslesen) in Werte je Feld umsetzen.
-   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp, 0 = keins),
-   ri!antworten, ri!fehler (Text-Listen, je hochgeladenem Dokument in dessen Reihenfolge)
+   Rule Inputs: felder (Map, Array), dokumente (Map, Array), dateien (Number (Integer), Array),
+   antworten (Text, Array), fehler (Text, Array). Je hochgeladenem Dokument eine Antwort, in dessen Reihenfolge.
+   Einzelwerte werden wie eine Liste mit einem Eintrag behandelt.
    -> a!map(werte, sicherheiten, herkuenfte, fehler), Listen in der Reihenfolge von ri!felder. */
 a!localVariables(
-  local!pos: where(a!forEach(ri!dateien, tointeger(fv!item) <> 0)),
+  local!antw: a!forEach({ri!antworten}, tostring(fv!item)),
+  local!feh: a!forEach({ri!fehler}, tostring(fv!item)),
+  local!pos: where(a!forEach({ri!dateien}, tointeger(fv!item) <> 0)),
   local!je: a!forEach(
     local!pos,
     a!localVariables(
       local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
-      local!text: tostring(index(ri!antworten, fv!index, "")),
-      local!f: tostring(index(ri!fehler, fv!index, "")),
+      local!text: tostring(index(local!antw, fv!index, "")),
+      local!f: tostring(index(local!feh, fv!index, "")),
       /* JSON aus der Antwort schneiden: vom ersten "{" bis zum letzten "}" (Text oder Markdown drumherum fällt weg) */
       local!start: find("{", local!text),
       local!ab: if(local!start = 0, "", mid(local!text, local!start, len(local!text))),
