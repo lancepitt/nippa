@@ -1,5 +1,5 @@
 /* Selbsttest für das Auswerten der AI-Skill-Antworten. Keine Rule Inputs.
-   Im Rule-Editor auf "Test" klicken: jede Zeile muss "OK" zeigen. Nur erfundene Testwerte. */
+   Im Rule-Editor auf "Test" klicken: jede Zeile muss "OK" zeigen (fünf Zeilen). Nur erfundene Testwerte. */
 a!localVariables(
   local!felder: {
     a!map(code: "T-1", label: "Testbetrag", dokumenttypId: 1),
@@ -7,12 +7,14 @@ a!localVariables(
   },
   local!dok: {a!map(dokumenttypId: 1, code: "T", name: "Testdokument")},
   local!json: "{""felder"": [{""code"": ""T-1"", ""wert"": ""€ 1.234,56"", ""sicherheit"": 0.9}, {""code"": ""T-2"", ""wert"": ""Muster"", ""sicherheit"": 0.8}]}",
+  local!jsonVerschachtelt: "{""felder"": [{""code"": ""T-1"", ""wert"": ""€ 1.234,56"", ""sicherheit"": 0.9, ""quelle"": {""seite"": 1}}, {""code"": ""T-2"", ""wert"": ""Muster"", ""sicherheit"": 0.8, ""quelle"": {""seite"": 2}}]}",
   local!mitZaun: "```json" & char(10) & local!json & char(10) & "```",
   local!pruefe: a!forEach(
     {
       a!map(fall: "1 Antwort mit ```json", antworten: {local!mitZaun}, fehler: {""}),
       a!map(fall: "2 Antwort ohne Zaun", antworten: {local!json}, fehler: {""}),
-      a!map(fall: "3 Antwort als Einzeltext", antworten: local!mitZaun, fehler: "")
+      a!map(fall: "3 Antwort als Einzeltext", antworten: local!mitZaun, fehler: ""),
+      a!map(fall: "5 Antwort mit }} am Ende", antworten: {"```json" & char(10) & local!jsonVerschachtelt & char(10) & "```"}, fehler: {""})
     },
     a!localVariables(
       local!r: rule!OKKP_AntwortenAuswerten(

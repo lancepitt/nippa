@@ -13,11 +13,11 @@ a!localVariables(
       local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
       local!text: tostring(index(local!antw, fv!index, "")),
       local!f: tostring(index(local!feh, fv!index, "")),
-      /* JSON aus der Antwort schneiden: vom ersten "{" bis zum letzten "}" (Text oder Markdown drumherum fällt weg) */
-      local!start: find("{", local!text),
-      local!ab: if(local!start = 0, "", mid(local!text, local!start, len(local!text))),
-      local!json: if(local!ab = "", "", joinarray(rdrop(split(local!ab, "}"), 1), "}") & "}"),
-      local!ok: and(local!json <> "", left(local!json, 1) = "{"),
+      /* JSON aus der Antwort holen: Markdown-Zaun (```json ... ```) entfernen, dann ab dem ersten "{" */
+      local!ohneZaun: trim(substitute(substitute(local!text, "```json", ""), "```", "")),
+      local!start: find("{", local!ohneZaun),
+      local!json: if(local!start = 0, "", trim(mid(local!ohneZaun, local!start, len(local!ohneZaun)))),
+      local!ok: and(local!json <> "", left(local!json, 1) = "{", right(local!json, 1) = "}"),
       local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
       a!map(
         codes: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "code", "")))),

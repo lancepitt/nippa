@@ -181,7 +181,7 @@ a!localVariables(
                 a!gridColumn(
                   label: "Geprüft am",
                   sortField: recordType!OKKP_Prueflauf.fields.abgeschlossenAm,
-                  value: text(fv!row[recordType!OKKP_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy hh:mm")
+                  value: text(fv!row[recordType!OKKP_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy kk:mm")
                 ),
                 a!gridColumn(label: "Von", value: fv!row[recordType!OKKP_Prueflauf.fields.abgeschlossenVon]),
                 a!gridColumn(
@@ -491,7 +491,7 @@ a!localVariables(
                           {
                             a!richTextItem(text: "   |   Geprüft ", color: "SECONDARY"),
                             a!richTextItem(
-                              text: text(local!lauf[recordType!OKKP_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy hh:mm")
+                              text: text(local!lauf[recordType!OKKP_Prueflauf.fields.abgeschlossenAm], "dd.mm.yyyy kk:mm")
                                 & " von " & local!lauf[recordType!OKKP_Prueflauf.fields.abgeschlossenVon]
                             )
                           },

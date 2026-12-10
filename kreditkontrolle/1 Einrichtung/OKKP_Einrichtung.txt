@@ -94,7 +94,7 @@ a!localVariables(
     a!map(dok: "AKV", code: "DOK-0193", abschnitt: "Rechtliches", label: "Auflagen (Passus laut Kreditantrag)", typ: "TEXT", pflicht: false, reihenfolge: 79),
     a!map(dok: "AKV", code: "DOK-0190", abschnitt: "Vertragstext", label: "Offene Platzhalter-Punkte", typ: "TEXT", pflicht: false, reihenfolge: 80),
     a!map(dok: "AKV", code: "DOK-0188", abschnitt: "Unterschrift", label: "Alle Vertragsparteien und Sicherheitengeber am Unterschriftenblock mit Geburtsdatum angegeben (Ja oder Nein)", typ: "TEXT", pflicht: true, reihenfolge: 81),
-    a!map(dok: "AKV", code: "DOK-0189", abschnitt: "Unterschrift", label: "Richtigkeit der Unterschrift geprüft (Bestätigt vom)", typ: "TEXT", pflicht: true, reihenfolge: 82),,
+    a!map(dok: "AKV", code: "DOK-0189", abschnitt: "Unterschrift", label: "Richtigkeit der Unterschrift geprüft (Bestätigt vom)", typ: "TEXT", pflicht: true, reihenfolge: 82),
     a!map(dok: "PB", code: "DOK-0075", abschnitt: "Allgemein", label: "Erstellt am", typ: "DATUM", pflicht: true, reihenfolge: 83),
     a!map(dok: "PB", code: "DOK-0076", abschnitt: "Allgemein", label: "Erstellt von", typ: "TEXT", pflicht: true, reihenfolge: 84),
     a!map(dok: "PB", code: "DOK-0077", abschnitt: "Allgemein", label: "Kreditnehmer", typ: "TEXT", pflicht: true, reihenfolge: 85),

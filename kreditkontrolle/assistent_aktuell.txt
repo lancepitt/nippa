@@ -5,6 +5,8 @@ Grund: Im Prozess ist die Antwort da, im Formular auch, aber die Rule OKKP_Antwo
 ("nicht lesbar (leer)"). Die Rule wird deshalb komplett ersetzt und nimmt die Antworten jetzt als Liste oder als
 Einzeltext an. Der neue Selbsttest zeigt danach ohne Formular, ob das Auswerten funktioniert.
 
+Getestet vorab im lokalen Appian-Klon (Selbsttest 5 von 5 OK, Gesamtlauf mit den vier Demo-PDFs).
+
 Arbeitsweise ab jetzt: Objekte werden immer komplett ersetzt, nie stückweise geändert. Der Code in GitHub ist der
 gültige Stand. Der Assistent setzt nur die Verweise (recordType!, rule!, cons!) auf die vorhandenen Objekte.
 
@@ -38,11 +40,11 @@ a!localVariables(
       local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
       local!text: tostring(index(local!antw, fv!index, "")),
       local!f: tostring(index(local!feh, fv!index, "")),
-      /* JSON aus der Antwort schneiden: vom ersten "{" bis zum letzten "}" (Text oder Markdown drumherum fällt weg) */
-      local!start: find("{", local!text),
-      local!ab: if(local!start = 0, "", mid(local!text, local!start, len(local!text))),
-      local!json: if(local!ab = "", "", joinarray(rdrop(split(local!ab, "}"), 1), "}") & "}"),
-      local!ok: and(local!json <> "", left(local!json, 1) = "{"),
+      /* JSON aus der Antwort holen: Markdown-Zaun (```json ... ```) entfernen, dann ab dem ersten "{" */
+      local!ohneZaun: trim(substitute(substitute(local!text, "```json", ""), "```", "")),
+      local!start: find("{", local!ohneZaun),
+      local!json: if(local!start = 0, "", trim(mid(local!ohneZaun, local!start, len(local!ohneZaun)))),
+      local!ok: and(local!json <> "", left(local!json, 1) = "{", right(local!json, 1) = "}"),
       local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
       a!map(
         codes: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "code", "")))),
@@ -86,7 +88,7 @@ im selben Ordner wie OKKP_AntwortenAuswerten. Keine Rule Inputs. Ausdruck genau 
 Muss sich ohne Fehler speichern lassen.
 ANFANG CODE
 /* Selbsttest für das Auswerten der AI-Skill-Antworten. Keine Rule Inputs.
-   Im Rule-Editor auf "Test" klicken: jede Zeile muss "OK" zeigen. Nur erfundene Testwerte. */
+   Im Rule-Editor auf "Test" klicken: jede Zeile muss "OK" zeigen (fünf Zeilen). Nur erfundene Testwerte. */
 a!localVariables(
   local!felder: {
     a!map(code: "T-1", label: "Testbetrag", dokumenttypId: 1),
@@ -94,12 +96,14 @@ a!localVariables(
   },
   local!dok: {a!map(dokumenttypId: 1, code: "T", name: "Testdokument")},
   local!json: "{""felder"": [{""code"": ""T-1"", ""wert"": ""€ 1.234,56"", ""sicherheit"": 0.9}, {""code"": ""T-2"", ""wert"": ""Muster"", ""sicherheit"": 0.8}]}",
+  local!jsonVerschachtelt: "{""felder"": [{""code"": ""T-1"", ""wert"": ""€ 1.234,56"", ""sicherheit"": 0.9, ""quelle"": {""seite"": 1}}, {""code"": ""T-2"", ""wert"": ""Muster"", ""sicherheit"": 0.8, ""quelle"": {""seite"": 2}}]}",
   local!mitZaun: "```json" & char(10) & local!json & char(10) & "```",
   local!pruefe: a!forEach(
     {
       a!map(fall: "1 Antwort mit ```json", antworten: {local!mitZaun}, fehler: {""}),
       a!map(fall: "2 Antwort ohne Zaun", antworten: {local!json}, fehler: {""}),
-      a!map(fall: "3 Antwort als Einzeltext", antworten: local!mitZaun, fehler: "")
+      a!map(fall: "3 Antwort als Einzeltext", antworten: local!mitZaun, fehler: ""),
+      a!map(fall: "5 Antwort mit }} am Ende", antworten: {"```json" & char(10) & local!jsonVerschachtelt & char(10) & "```"}, fehler: {""})
     },
     a!localVariables(
       local!r: rule!OKKP_AntwortenAuswerten(
@@ -331,7 +335,7 @@ ENDE CODE
 ======================================================================
 Prüfung (Dennis)
 ======================================================================
-1. OKKP_Selbsttest öffnen, auf „Test“ klicken. Erwartet: vier Zeilen, jede endet mit „OK“.
+1. OKKP_Selbsttest öffnen, auf „Test“ klicken. Erwartet: fünf Zeilen, jede endet mit „OK“.
    Steht irgendwo „FEHLER“: Screenshot an Claude.
 2. Prüfen, dass im Interface OKKP_Kreditkontrolle keine Testzeile ("Test antworten: ...") mehr steht.
 3. OKKP_EinrichtungNachtrag öffnen und die Knöpfe 1 bis 4 der Reihe nach klicken. Danach sind alle vier Zeilen grün:
