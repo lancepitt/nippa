@@ -1,78 +1,85 @@
-Schritt 1 von 13: Bestand in Appian prüfen
-Stand: 2026-12-10 | von Hand, ohne Assistent, ca. 10 Minuten
+Schritt 2 von 11: Rule OKKP_AntwortenAuswerten komplett ersetzen
+Stand: 2026-12-10 | mit dem Appian-Assistenten, ca. 5 Minuten
 
-Ziel: Wissen, was in der Application „Kreditkontrolle im Kreditprozess“ schon steht. Danach kommen die
-Objekte in fester Reihenfolge komplett neu aus GitHub. Dafür reicht ja oder nein je Objekt.
-Nichts aus Appian kopieren oder hochladen, nur abhaken.
+Warum: Diese Rule liefert beim Auslesen „nicht lesbar (leer)“. Die neue Fassung nimmt die Antworten als Liste
+oder als Einzeltext an. Im lokalen Klon getestet (Gesamtlauf mit vier Demo-PDFs, 113 von 113 Feldern).
 
 So geht es:
-1. Appian Designer öffnen, Application „Kreditkontrolle im Kreditprozess“ öffnen.
-2. Liste unten durchgehen. Links nach Objekttyp filtern hilft.
-3. Je Zeile ja oder nein notieren.
-4. Ergebnis im Chat melden. Am einfachsten: nur die Namen, die FEHLEN, plus die Zählerstände aus Teil E.
+1. Appian-Assistenten öffnen.
+2. Alles zwischen der Linie „---- AB HIER KOPIEREN ----“ und „---- BIS HIER KOPIEREN ----“ kopieren und abschicken.
+3. Prüfpunkt unten abhaken.
 
-----------------------------------------------------------------------
-A) Record Types (9)
-----------------------------------------------------------------------
-[ ] OKKP_Dokumenttyp
-[ ] OKKP_Feld
-[ ] OKKP_Abgleich
-[ ] OKKP_AbgleichFeld
-[ ] OKKP_FachRegel
-[ ] OKKP_Prueflauf
-[ ] OKKP_Dokument
-[ ] OKKP_Wert
-[ ] OKKP_Ergebnis
+---- AB HIER KOPIEREN ----
+Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den gesamten Ausdruck der Expression Rule
+OKKP_AntwortenAuswerten durch den Code unten, Zeichen für Zeichen. Nichts vom alten Ausdruck behalten.
+Rule Inputs genau so einstellen (Namen klein geschrieben, alle mit Haken bei „Array“):
+- felder: Map, Array
+- dokumente: Map, Array
+- dateien: Number (Integer), Array
+- antworten: Text, Array
+- fehler: Text, Array
+Falls ein Input anders heißt oder einen anderen Typ hat: umbenennen bzw. Typ ändern. Keine weiteren Inputs.
+Muss sich ohne Fehler speichern lassen.
+ANFANG CODE
+/* Antworten des AI Skills (aus dem Prozessmodell OKKP_PM_Auslesen) in Werte je Feld umsetzen.
+   Rule Inputs: felder (Map, Array), dokumente (Map, Array), dateien (Number (Integer), Array),
+   antworten (Text, Array), fehler (Text, Array). Je hochgeladenem Dokument eine Antwort, in dessen Reihenfolge.
+   Einzelwerte werden wie eine Liste mit einem Eintrag behandelt.
+   -> a!map(werte, sicherheiten, herkuenfte, fehler), Listen in der Reihenfolge von ri!felder. */
+a!localVariables(
+  local!antw: a!forEach({ri!antworten}, tostring(fv!item)),
+  local!feh: a!forEach({ri!fehler}, tostring(fv!item)),
+  local!pos: where(a!forEach({ri!dateien}, tointeger(fv!item) <> 0)),
+  local!je: a!forEach(
+    local!pos,
+    a!localVariables(
+      local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
+      local!text: tostring(index(local!antw, fv!index, "")),
+      local!f: tostring(index(local!feh, fv!index, "")),
+      /* JSON aus der Antwort holen: Markdown-Zaun (```json ... ```) und Zeilenumbrüche entfernen (trim kürzt nur Leerzeichen), dann ab dem ersten "{" */
+      local!ohneZaun: trim(substitute(substitute(substitute(substitute(local!text, "```json", ""), "```", ""), char(10), " "), char(13), " ")),
+      local!start: find("{", local!ohneZaun),
+      local!json: if(local!start = 0, "", trim(mid(local!ohneZaun, local!start, len(local!ohneZaun)))),
+      local!ok: and(local!json <> "", left(local!json, 1) = "{", right(local!json, 1) = "}"),
+      local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
+      a!map(
+        codes: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "code", "")))),
+        werte: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "wert", "")))),
+        sicherheiten: a!forEach(local!felder, todecimal(index(fv!item, "sicherheit", null))),
+        fehler: if(
+          local!f <> "",
+          local!name & ": " & local!f,
+          if(
+            local!ok,
+            "",
+            local!name & ": Antwort des AI Skills nicht lesbar ("
+              & if(trim(local!text) = "", "leer", "Anfang: " & left(local!text, 200)) & ")"
+          )
+        )
+      )
+    )
+  ),
+  local!codes: touniformstring(a!flatten(a!forEach(local!je, fv!item.codes))),
+  local!werte: touniformstring(a!flatten(a!forEach(local!je, fv!item.werte))),
+  local!sich: todecimal(a!flatten(a!forEach(local!je, fv!item.sicherheiten))),
+  local!idx: a!forEach(
+    ri!felder,
+    a!localVariables(local!i: wherecontains(tostring(fv!item.code), local!codes), if(count(local!i) = 0, 0, local!i[1]))
+  ),
+  a!map(
+    werte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "", index(local!werte, fv!item, "")))),
+    sicherheiten: a!forEach(local!idx, if(fv!item = 0, null, index(local!sich, fv!item, null))),
+    herkuenfte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "Erfasst", "Ausgelesen"))),
+    fehler: joinarray(reject(fn!isnull, a!forEach(local!je, if(fv!item.fehler = "", null, fv!item.fehler))), " | ")
+  )
+)
+ENDE CODE
+---- BIS HIER KOPIEREN ----
 
-Beziehungen: in OKKP_Prueflauf unter Relationships nachsehen, ob es diese drei gibt:
-[ ] okkpWert   [ ] okkpErgebnis   [ ] okkpDokument
+Prüfpunkt (von Hand):
+[ ] OKKP_AntwortenAuswerten lässt sich ohne Fehler speichern.
+[ ] Unter Rule Inputs stehen genau 5 Inputs: felder, dokumente, dateien, antworten, fehler.
+[ ] Der Ausdruck beginnt mit dem Kommentar „/* Antworten des AI Skills …“.
 
-----------------------------------------------------------------------
-B) Expression Rules (25)
-----------------------------------------------------------------------
-[ ] OKKP_ZahlLesen            [ ] OKKP_FR_P100_01A
-[ ] OKKP_DatumLesen           [ ] OKKP_FR_P100_01B
-[ ] OKKP_Mod97Schritt         [ ] OKKP_FR_P100_03
-[ ] OKKP_IbanGueltig          [ ] OKKP_FR_P200_05
-[ ] OKKP_Vergleichswert       [ ] OKKP_FR_P500_04A
-[ ] OKKP_Betrag               [ ] OKKP_FR_P500_06A
-[ ] OKKP_Rang                 [ ] OKKP_FR_P500_06B
-[ ] OKKP_WertVon              [ ] OKKP_FachlichPruefen
-[ ] OKKP_FeldPruefen          [ ] OKKP_Stammdaten
-[ ] OKKP_AbgleichPruefen      [ ] OKKP_PruefeAlle
-                              [ ] OKKP_AbgleichMatrix
-                              [ ] OKKP_ErgebnisBauen
-                              [ ] OKKP_AuslesePrompts
-                              [ ] OKKP_AntwortenAuswerten
-                              [ ] OKKP_Selbsttest
-
-Falls es noch OKKP_LlmAuslesen gibt: nur notieren. Die Rule wird nicht mehr gebraucht.
-
-----------------------------------------------------------------------
-C) Interfaces (3)
-----------------------------------------------------------------------
-[ ] OKKP_Einrichtung
-[ ] OKKP_EinrichtungNachtrag
-[ ] OKKP_Kreditkontrolle
-
-----------------------------------------------------------------------
-D) Auslesen, Constants, Site
-----------------------------------------------------------------------
-[ ] AI Skill OKKP_SKILL_Auslesen
-[ ] Process Model OKKP_PM_Auslesen
-[ ] Constant OKKP_PM_AUSLESEN (Typ Process Model)
-[ ] Constant OKKP_ORDNER_DOKUMENTE (zeigt auf den Dokumentordner)
-[ ] Site (egal welcher Name), die OKKP_Kreditkontrolle zeigt
-
-----------------------------------------------------------------------
-E) Zählerstände der Einrichtung
-----------------------------------------------------------------------
-Nur wenn OKKP_Einrichtung vorhanden ist: Interface öffnen (Vorschau reicht) und die Zeilen oben abschreiben,
-nur die Zahlen, zum Beispiel „Dokumenttypen: 3 von 4“.
-Dokumenttypen: __ von __
-Felder: __ von __
-Fachliche Regeln: __ von __
-Abgleiche: __ von __
-Feldzuordnungen der Abgleiche: __ von __
-
-Prüfpunkt: Liste vollständig durchgegangen, Ergebnis im Chat gemeldet. Dann kommt Schritt 2.
+Meldung im Chat: „Schritt 2 ok“ oder die Fehlermeldung von Appian (Text reicht, kein Code).
+Dann kommt Schritt 3: die neue Rule OKKP_Selbsttest, die das Auswerten ohne Formular prüft.
