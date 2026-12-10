@@ -1,31 +1,70 @@
-Schritt 6 von 11: Vorbereitung S3 (zwei Constants und eine kleine Rule, von Hand)
-Stand: 2026-12-10 | von Hand, ohne Assistent, ca. 10 Minuten
+Schritt 6 von 11: Vorbereitung S3 mit dem Composer (zwei Constants, eine kleine Rule)
+Stand: 2026-12-10 | mit dem Appian-Assistenten (Composer), drei kurze Aufträge nacheinander
 
 Vorweg, Rest von Schritt 5: Die Rule heißt jetzt OKKP_ErgebnisBauen, der Code ruft rule!OKKP_ErgebnisBauen auf.
-Zwei kurze Kontrollen dazu, siehe Prüfpunkt unten (Rule Inputs, OKKP_Kreditkontrolle speichert).
+Zwei kurze Kontrollen dazu, siehe Prüfpunkt unten.
 
-Warum dieser Schritt: Die hochgeladenen PDFs sollen in euren S3-Bucket. Dafür gibt es bei euch fertige
-Prozessmodelle und eine Rule, die den Object Key baut (siehe eure interne S3-Doku). Der Code hier nennt nur eigene
-Namen. Die zeigen in Appian auf eure Objekte. So steht nichts Internes im Repo.
+Warum: Die hochgeladenen PDFs sollen in den S3-Bucket. Dafür gibt es in der Umgebung schon gemeinsame Prozessmodelle
+und eine gemeinsame Rule für den Object Key. Der Code hier nennt nur eigene Namen (OKKP_PM_S3_UPLOAD,
+OKKP_PM_S3_DOWNLOAD, OKKP_S3ObjectKey). Der Composer sucht die gemeinsamen Objekte selbst und hängt sie daran.
 
-So geht es (alles in der Application „Kreditkontrolle im Kreditprozess“, Ordner „OKKP Rules & Constants“):
-1. New > Constant: Name OKKP_PM_S3_UPLOAD, Typ Process Model, Wert: euer S3-Upload-Prozessmodell laut Doku.
-2. New > Constant: Name OKKP_PM_S3_DOWNLOAD, Typ Process Model, Wert: euer S3-Download-Prozessmodell laut Doku.
-3. New > Expression Rule: Name OKKP_S3ObjectKey,
-   Beschreibung „Baut den S3 Object Key für ein Appian-Dokument (nach interner S3-Doku).“
-   Rule Input: dokument, Typ Document (kein Array).
-   Ausdruck: genau der Aufruf aus eurer S3-Doku, der den Object Key baut, mit
-   fileName = document(ri!dokument, "name"), type = document(ri!dokument, "extension"), identifier = document(ri!dokument, "id").
-   (Den internen Namen tippst du selbst; er kommt nicht ins Repo.)
+So geht es: Neuen Composer-Chat öffnen. Auftrag 1 kopieren und abschicken. Nennt der Composer die gefundenen Objekte,
+prüfen, ob sie passen, und bestätigen. Danach genauso mit Auftrag 2 und 3.
+
+---- AUFTRAG 1: AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ im Ordner „OKKP Rules & Constants“ eine Constant
+OKKP_PM_S3_UPLOAD vom Typ Process Model an. Kein Array.
+Wert: das vorhandene gemeinsame Prozessmodell für den S3-Upload in dieser Umgebung (es liegt nicht in dieser Application;
+Prozessparameter unter anderem bucket, document, objectKey). Suche es selbst. Nenne mir vor dem Anlegen den gefundenen
+Namen und warte auf meine Bestätigung. Findest du mehrere oder keins: nur auflisten, nichts anlegen.
+Keine anderen Objekte ändern.
+---- AUFTRAG 1: BIS HIER KOPIEREN ----
+
+---- AUFTRAG 2: AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ im Ordner „OKKP Rules & Constants“ eine Constant
+OKKP_PM_S3_DOWNLOAD vom Typ Process Model an. Kein Array.
+Wert: das vorhandene gemeinsame Prozessmodell für den S3-Download in dieser Umgebung (es liegt nicht in dieser Application;
+Prozessparameter unter anderem bucket, objectKey, documentName). Suche es selbst. Nenne mir vor dem Anlegen den gefundenen
+Namen und warte auf meine Bestätigung. Findest du mehrere oder keins: nur auflisten, nichts anlegen.
+Keine anderen Objekte ändern.
+---- AUFTRAG 2: BIS HIER KOPIEREN ----
+
+---- AUFTRAG 3: AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_S3ObjectKey an, im selben Ordner
+wie OKKP_AntwortenAuswerten.
+Beschreibung: „Baut den S3 Object Key für ein Appian-Dokument über die gemeinsame Rule der Umgebung.“
+Ein Rule Input: dokument, Typ Document, kein Array. Keine weiteren Inputs.
+Suche in dieser Umgebung die vorhandene gemeinsame Expression Rule, die einen S3 Object Key aus den Inputs fileName,
+type und identifier baut (sie liegt nicht in dieser Application). Nenne mir vor dem Anlegen ihren Namen und warte auf
+meine Bestätigung. Findest du mehrere oder keine: nur auflisten, nichts anlegen.
+Ausdruck genau dieser Code, Zeichen für Zeichen. Nur GEFUNDENE_RULE durch einen echten rule!-Verweis auf die gefundene
+Rule ersetzen (wie über die Autovervollständigung gewählt), sonst nichts ändern.
+ANFANG CODE
+/* OKKP_S3ObjectKey: S3 Object Key für ein Appian-Dokument (Stand 2026-12-10).
+   Rule Input: dokument (Document). Ruft die gemeinsame Rule der Umgebung auf. */
+rule!GEFUNDENE_RULE(
+  fileName: document(ri!dokument, "name"),
+  type: document(ri!dokument, "extension"),
+  identifier: document(ri!dokument, "id")
+)
+ENDE CODE
+Muss sich ohne Fehler speichern lassen. Keine anderen Objekte ändern.
+---- AUFTRAG 3: BIS HIER KOPIEREN ----
 
 Prüfpunkt (von Hand):
-[ ] Beide Constants gespeichert, Typ Process Model, zeigen auf Upload bzw. Download.
-[ ] OKKP_S3ObjectKey speichert ohne Fehler. Test mit einem beliebigen vorhandenen Dokument (Document-ID als Testwert):
-    Ergebnis ist ein Text (der Object Key), kein Fehler.
-
+[ ] OKKP_PM_S3_UPLOAD und OKKP_PM_S3_DOWNLOAD gespeichert, Typ Process Model, Wert ist das Upload- bzw.
+    Download-Modell aus eurer S3-Doku.
+[ ] OKKP_S3ObjectKey speichert ohne Fehler, ein Input dokument (Document). Test mit einem beliebigen vorhandenen
+    Dokument (Document-ID als Testwert): Ergebnis ist ein Text (der Object Key), kein Fehler.
 [ ] Rest Schritt 5: OKKP_ErgebnisBauen hat die Rule Inputs ergebnisse (Map, Array), bewertungen (Map, Array),
     prueflaufId (Number (Integer)). Abweichungen nur notieren, nicht ändern.
 [ ] Rest Schritt 5: Interface OKKP_Kreditkontrolle öffnen, speichert ohne Fehler, keine rot markierte rule!-Stelle.
+
+Findet der Composer etwas nicht oder baut den Code um: nichts übernehmen, Foto an mich. Notfalls die Objekte von Hand
+anlegen (gleiche Namen, gleicher Inhalt).
 
 Meldung im Chat: „Schritt 6 ok“, bei abweichenden Rule Inputs mit der Liste.
 Dann kommt Schritt 7: zwei neue Felder im Record Type OKKP_Dokument (objectKey, extension) über den Composer.
