@@ -17,7 +17,10 @@ Auftrag:
 Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_NachtragDok an,
 im selben Ordner wie OKKP_AntwortenAuswerten. Keine Rule Inputs. Ausdruck genau dieser Code, Zeichen für Zeichen.
 Zweck: Liest die Dokumenttypen und baut die Datensätze für Knopf 1 und 4.
-Die recordType!-Verweise zeigen auf den vorhandenen Record Type OKKP_Dokumenttyp und seine Felder.
+Alle recordType!OKKP_Dokumenttyp…-Ausdrücke (Record Type und Felder) sind echte Verweise auf den vorhandenen Record Type OKKP_Dokumenttyp, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!OKKP_Dokumenttyp( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT. Gleiches Muster wie in der vorhandenen
+Rule OKKP_ErgebnisBauen_New mit recordType!OKKP_Ergebnis( … ). Den Code nicht umbauen, keine Maps statt der Konstruktoren,
+nicht über die Pipeline neu generieren. Nur die Verweise auflösen.
 Die rule!-Aufrufe zeigen auf die vorhandene Rule OKKP_NachtragNeu.
 Muss sich ohne Fehler speichern lassen. Keine anderen Objekte ändern.
 ANFANG CODE
