@@ -1,85 +1,71 @@
-Schritt 2 von 11: Rule OKKP_AntwortenAuswerten komplett ersetzen
+Schritt 3 von 11: neue Rule OKKP_Selbsttest anlegen und ausführen
 Stand: 2026-12-10 | mit dem Appian-Assistenten, ca. 5 Minuten
 
-Warum: Diese Rule liefert beim Auslesen „nicht lesbar (leer)“. Die neue Fassung nimmt die Antworten als Liste
-oder als Einzeltext an. Im lokalen Klon getestet (Gesamtlauf mit vier Demo-PDFs, 113 von 113 Feldern).
+Warum: Der Selbsttest prüft OKKP_AntwortenAuswerten aus Schritt 2 ohne Formular und ohne AI Skill, nur mit
+erfundenen Testantworten (mit und ohne ```json, als Liste, als Einzeltext, leer).
 
 So geht es:
 1. Appian-Assistenten öffnen.
-2. Alles zwischen der Linie „---- AB HIER KOPIEREN ----“ und „---- BIS HIER KOPIEREN ----“ kopieren und abschicken.
-3. Prüfpunkt unten abhaken.
+2. Alles zwischen „---- AB HIER KOPIEREN ----“ und „---- BIS HIER KOPIEREN ----“ kopieren und abschicken.
+3. Die neue Rule OKKP_Selbsttest öffnen und oben rechts auf „Test“ klicken.
 
 ---- AB HIER KOPIEREN ----
-Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den gesamten Ausdruck der Expression Rule
-OKKP_AntwortenAuswerten durch den Code unten, Zeichen für Zeichen. Nichts vom alten Ausdruck behalten.
-Rule Inputs genau so einstellen (Namen klein geschrieben, alle mit Haken bei „Array“):
-- felder: Map, Array
-- dokumente: Map, Array
-- dateien: Number (Integer), Array
-- antworten: Text, Array
-- fehler: Text, Array
-Falls ein Input anders heißt oder einen anderen Typ hat: umbenennen bzw. Typ ändern. Keine weiteren Inputs.
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_Selbsttest an,
+im selben Ordner wie OKKP_AntwortenAuswerten. Keine Rule Inputs. Ausdruck genau dieser Code, Zeichen für Zeichen.
 Muss sich ohne Fehler speichern lassen.
 ANFANG CODE
-/* Antworten des AI Skills (aus dem Prozessmodell OKKP_PM_Auslesen) in Werte je Feld umsetzen.
-   Rule Inputs: felder (Map, Array), dokumente (Map, Array), dateien (Number (Integer), Array),
-   antworten (Text, Array), fehler (Text, Array). Je hochgeladenem Dokument eine Antwort, in dessen Reihenfolge.
-   Einzelwerte werden wie eine Liste mit einem Eintrag behandelt.
-   -> a!map(werte, sicherheiten, herkuenfte, fehler), Listen in der Reihenfolge von ri!felder. */
+/* Selbsttest für das Auswerten der AI-Skill-Antworten. Keine Rule Inputs.
+   Im Rule-Editor auf "Test" klicken: jede Zeile muss "OK" zeigen (fünf Zeilen). Nur erfundene Testwerte. */
 a!localVariables(
-  local!antw: a!forEach({ri!antworten}, tostring(fv!item)),
-  local!feh: a!forEach({ri!fehler}, tostring(fv!item)),
-  local!pos: where(a!forEach({ri!dateien}, tointeger(fv!item) <> 0)),
-  local!je: a!forEach(
-    local!pos,
+  local!felder: {
+    a!map(code: "T-1", label: "Testbetrag", dokumenttypId: 1),
+    a!map(code: "T-2", label: "Testtext", dokumenttypId: 1)
+  },
+  local!dok: {a!map(dokumenttypId: 1, code: "T", name: "Testdokument")},
+  local!json: "{""felder"": [{""code"": ""T-1"", ""wert"": ""€ 1.234,56"", ""sicherheit"": 0.9}, {""code"": ""T-2"", ""wert"": ""Muster"", ""sicherheit"": 0.8}]}",
+  local!jsonVerschachtelt: "{""felder"": [{""code"": ""T-1"", ""wert"": ""€ 1.234,56"", ""sicherheit"": 0.9, ""quelle"": {""seite"": 1}}, {""code"": ""T-2"", ""wert"": ""Muster"", ""sicherheit"": 0.8, ""quelle"": {""seite"": 2}}]}",
+  local!mitZaun: "```json" & char(10) & local!json & char(10) & "```",
+  local!pruefe: a!forEach(
+    {
+      a!map(fall: "1 Antwort mit ```json", antworten: {local!mitZaun}, fehler: {""}),
+      a!map(fall: "2 Antwort ohne Zaun", antworten: {local!json}, fehler: {""}),
+      a!map(fall: "3 Antwort als Einzeltext", antworten: local!mitZaun, fehler: ""),
+      a!map(fall: "5 Antwort mit }} am Ende", antworten: {"```json" & char(10) & local!jsonVerschachtelt & char(10) & "```"}, fehler: {""})
+    },
     a!localVariables(
-      local!name: tostring(index(index(ri!dokumente, fv!item, null), "name", "")),
-      local!text: tostring(index(local!antw, fv!index, "")),
-      local!f: tostring(index(local!feh, fv!index, "")),
-      /* JSON aus der Antwort holen: Markdown-Zaun (```json ... ```) und Zeilenumbrüche entfernen (trim kürzt nur Leerzeichen), dann ab dem ersten "{" */
-      local!ohneZaun: trim(substitute(substitute(substitute(substitute(local!text, "```json", ""), "```", ""), char(10), " "), char(13), " ")),
-      local!start: find("{", local!ohneZaun),
-      local!json: if(local!start = 0, "", trim(mid(local!ohneZaun, local!start, len(local!ohneZaun)))),
-      local!ok: and(local!json <> "", left(local!json, 1) = "{", right(local!json, 1) = "}"),
-      local!felder: if(local!ok, index(a!fromJson(local!json), "felder", {}), {}),
-      a!map(
-        codes: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "code", "")))),
-        werte: touniformstring(a!forEach(local!felder, tostring(index(fv!item, "wert", "")))),
-        sicherheiten: a!forEach(local!felder, todecimal(index(fv!item, "sicherheit", null))),
-        fehler: if(
-          local!f <> "",
-          local!name & ": " & local!f,
-          if(
-            local!ok,
-            "",
-            local!name & ": Antwort des AI Skills nicht lesbar ("
-              & if(trim(local!text) = "", "leer", "Anfang: " & left(local!text, 200)) & ")"
-          )
-        )
+      local!r: rule!OKKP_AntwortenAuswerten(
+        felder: local!felder,
+        dokumente: local!dok,
+        dateien: {5},
+        antworten: fv!item.antworten,
+        fehler: fv!item.fehler
+      ),
+      fv!item.fall & ": " & if(
+        and(
+          index(local!r.werte, 1, "") = "€ 1.234,56",
+          index(local!r.werte, 2, "") = "Muster",
+          index(local!r.herkuenfte, 1, "") = "Ausgelesen",
+          local!r.fehler = ""
+        ),
+        "OK",
+        "FEHLER | werte: " & joinarray(local!r.werte, " / ") & " | fehler: " & local!r.fehler
       )
     )
   ),
-  local!codes: touniformstring(a!flatten(a!forEach(local!je, fv!item.codes))),
-  local!werte: touniformstring(a!flatten(a!forEach(local!je, fv!item.werte))),
-  local!sich: todecimal(a!flatten(a!forEach(local!je, fv!item.sicherheiten))),
-  local!idx: a!forEach(
-    ri!felder,
-    a!localVariables(local!i: wherecontains(tostring(fv!item.code), local!codes), if(count(local!i) = 0, 0, local!i[1]))
-  ),
-  a!map(
-    werte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "", index(local!werte, fv!item, "")))),
-    sicherheiten: a!forEach(local!idx, if(fv!item = 0, null, index(local!sich, fv!item, null))),
-    herkuenfte: touniformstring(a!forEach(local!idx, if(fv!item = 0, "Erfasst", "Ausgelesen"))),
-    fehler: joinarray(reject(fn!isnull, a!forEach(local!je, if(fv!item.fehler = "", null, fv!item.fehler))), " | ")
+  local!leer: rule!OKKP_AntwortenAuswerten(felder: local!felder, dokumente: local!dok, dateien: {5}, antworten: {""}, fehler: {""}),
+  append(
+    local!pruefe,
+    "4 Leere Antwort meldet Fehler: " & if(find("leer", local!leer.fehler) > 0, "OK", "FEHLER | fehler: " & local!leer.fehler)
   )
 )
 ENDE CODE
 ---- BIS HIER KOPIEREN ----
 
 Prüfpunkt (von Hand):
-[ ] OKKP_AntwortenAuswerten lässt sich ohne Fehler speichern.
-[ ] Unter Rule Inputs stehen genau 5 Inputs: felder, dokumente, dateien, antworten, fehler.
-[ ] Der Ausdruck beginnt mit dem Kommentar „/* Antworten des AI Skills …“.
+[ ] OKKP_Selbsttest lässt sich ohne Fehler speichern, keine Rule Inputs.
+[ ] Nach „Test“ erscheinen fünf Zeilen, jede endet auf „OK“.
 
-Meldung im Chat: „Schritt 2 ok“ oder die Fehlermeldung von Appian (Text reicht, kein Code).
-Dann kommt Schritt 3: die neue Rule OKKP_Selbsttest, die das Auswerten ohne Formular prüft.
+Meldung im Chat: „Schritt 3 ok“. Steht irgendwo „FEHLER“: die ganze Zeile abschreiben oder fotografieren,
+sie zeigt, was ankommt.
+Dann kommt Schritt 4: Interface OKKP_EinrichtungNachtrag (Preisblatt und ESIS rein, Sicherheiten inaktiv).
