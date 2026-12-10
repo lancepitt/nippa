@@ -19,4 +19,4 @@ Prüfpunkt (von Hand):
 [ ] Interface OKKP_Kreditkontrolle öffnen: speichert ohne Fehler, keine rot markierte rule!-Stelle.
 
 Meldung im Chat: „Schritt 5 ok“ plus die Rule Inputs, falls sie abweichen.
-Dann kommt Schritt 6: die S3-Prozessmodelle (dafür brauche ich von dir die Parameterlisten von Upload und Löschen).
+Dann kommt Schritt 6: Vorbereitung für S3 (eigene Constants, die auf eure S3-Prozessmodelle zeigen).
