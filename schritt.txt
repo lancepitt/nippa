@@ -1,0 +1,78 @@
+Schritt 1 von 13: Bestand in Appian prüfen
+Stand: 2026-12-10 | von Hand, ohne Assistent, ca. 10 Minuten
+
+Ziel: Wissen, was in der Application „Kreditkontrolle im Kreditprozess“ schon steht. Danach kommen die
+Objekte in fester Reihenfolge komplett neu aus GitHub. Dafür reicht ja oder nein je Objekt.
+Nichts aus Appian kopieren oder hochladen, nur abhaken.
+
+So geht es:
+1. Appian Designer öffnen, Application „Kreditkontrolle im Kreditprozess“ öffnen.
+2. Liste unten durchgehen. Links nach Objekttyp filtern hilft.
+3. Je Zeile ja oder nein notieren.
+4. Ergebnis im Chat melden. Am einfachsten: nur die Namen, die FEHLEN, plus die Zählerstände aus Teil E.
+
+----------------------------------------------------------------------
+A) Record Types (9)
+----------------------------------------------------------------------
+[ ] OKKP_Dokumenttyp
+[ ] OKKP_Feld
+[ ] OKKP_Abgleich
+[ ] OKKP_AbgleichFeld
+[ ] OKKP_FachRegel
+[ ] OKKP_Prueflauf
+[ ] OKKP_Dokument
+[ ] OKKP_Wert
+[ ] OKKP_Ergebnis
+
+Beziehungen: in OKKP_Prueflauf unter Relationships nachsehen, ob es diese drei gibt:
+[ ] okkpWert   [ ] okkpErgebnis   [ ] okkpDokument
+
+----------------------------------------------------------------------
+B) Expression Rules (25)
+----------------------------------------------------------------------
+[ ] OKKP_ZahlLesen            [ ] OKKP_FR_P100_01A
+[ ] OKKP_DatumLesen           [ ] OKKP_FR_P100_01B
+[ ] OKKP_Mod97Schritt         [ ] OKKP_FR_P100_03
+[ ] OKKP_IbanGueltig          [ ] OKKP_FR_P200_05
+[ ] OKKP_Vergleichswert       [ ] OKKP_FR_P500_04A
+[ ] OKKP_Betrag               [ ] OKKP_FR_P500_06A
+[ ] OKKP_Rang                 [ ] OKKP_FR_P500_06B
+[ ] OKKP_WertVon              [ ] OKKP_FachlichPruefen
+[ ] OKKP_FeldPruefen          [ ] OKKP_Stammdaten
+[ ] OKKP_AbgleichPruefen      [ ] OKKP_PruefeAlle
+                              [ ] OKKP_AbgleichMatrix
+                              [ ] OKKP_ErgebnisBauen
+                              [ ] OKKP_AuslesePrompts
+                              [ ] OKKP_AntwortenAuswerten
+                              [ ] OKKP_Selbsttest
+
+Falls es noch OKKP_LlmAuslesen gibt: nur notieren. Die Rule wird nicht mehr gebraucht.
+
+----------------------------------------------------------------------
+C) Interfaces (3)
+----------------------------------------------------------------------
+[ ] OKKP_Einrichtung
+[ ] OKKP_EinrichtungNachtrag
+[ ] OKKP_Kreditkontrolle
+
+----------------------------------------------------------------------
+D) Auslesen, Constants, Site
+----------------------------------------------------------------------
+[ ] AI Skill OKKP_SKILL_Auslesen
+[ ] Process Model OKKP_PM_Auslesen
+[ ] Constant OKKP_PM_AUSLESEN (Typ Process Model)
+[ ] Constant OKKP_ORDNER_DOKUMENTE (zeigt auf den Dokumentordner)
+[ ] Site (egal welcher Name), die OKKP_Kreditkontrolle zeigt
+
+----------------------------------------------------------------------
+E) Zählerstände der Einrichtung
+----------------------------------------------------------------------
+Nur wenn OKKP_Einrichtung vorhanden ist: Interface öffnen (Vorschau reicht) und die Zeilen oben abschreiben,
+nur die Zahlen, zum Beispiel „Dokumenttypen: 3 von 4“.
+Dokumenttypen: __ von __
+Felder: __ von __
+Fachliche Regeln: __ von __
+Abgleiche: __ von __
+Feldzuordnungen der Abgleiche: __ von __
+
+Prüfpunkt: Liste vollständig durchgegangen, Ergebnis im Chat gemeldet. Dann kommt Schritt 2.

@@ -1,6 +1,0 @@
-/* ri!zahl (Decimal) -> "€ 1.218,30" */
-if(
-  isnull(ri!zahl),
-  "",
-  "€ " & substitute(substitute(substitute(fixed(ri!zahl, 2), ",", "#"), ".", ","), "#", ".")
-)

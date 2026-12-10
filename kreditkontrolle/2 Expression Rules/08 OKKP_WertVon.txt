@@ -1,5 +1,0 @@
-/* ri!daten (Map: codes, werte), ri!code (Text) -> Wert als Text, sonst "" */
-a!localVariables(
-  local!i: wherecontains(tostring(ri!code), touniformstring(ri!daten.codes)),
-  if(count(local!i) = 0, "", trim(tostring(index(ri!daten.werte, local!i[1], ""))))
-)
