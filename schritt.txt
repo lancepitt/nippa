@@ -1,105 +1,22 @@
-Schritt 4, Teil 4 von 4: Interface OKKP_EinrichtungNachtrag von Hand füllen und ausführen
+Schritt 5 von 11: Rule OKKP_ErgebnisBauen_New in OKKP_ErgebnisBauen umbenennen
 Stand: 2026-12-10 | von Hand, ohne Assistent, ca. 5 Minuten
 
-Warum so: Der Composer übernimmt bei Interfaces keinen fertigen Code (Pipeline-Modus), bei Expression Rules schon
-(Schritte 2 und 3). Deshalb steckt die ganze Logik mit allen recordType!-Verweisen in drei Rules (Teile 1 bis 3).
-Das Interface (Teil 4) hat keine recordType!-Verweise mehr, nur rule!-Aufrufe, und wird von Hand eingefügt.
-Im lokalen Klon gegen eine alte Einrichtung mit Sicherheitenansicht getestet: gleiche Datensätze wie das ganze
-alte Interface (5 Dokumenttypen davon 4 aktiv, 134 Felder davon 113 aktiv).
-
-Der Code hat keine recordType!-Verweise, nur rule!-Aufrufe auf die drei neuen Rules. Die setzt Appian beim
-Einfügen selbst um, wie beim Tippen.
+Warum: In Appian heißt die Rule OKKP_ErgebnisBauen_New, eine OKKP_ErgebnisBauen gibt es nicht. Der Code und alle
+weiteren Aufträge (vor allem das neue OKKP_Kreditkontrolle in Schritt 9) rufen rule!OKKP_ErgebnisBauen auf.
+Vorhandene Verweise laufen in Appian über die UUID und bleiben beim Umbenennen erhalten. Umkehrbar: einfach
+zurückbenennen. Nichts löschen, nichts am Ausdruck ändern.
 
 So geht es:
-1. Das vom Composer angelegte Interface OKKP_EinrichtungNachtrag öffnen (sonst neu anlegen: New > Interface,
-   Name OKKP_EinrichtungNachtrag, Ordner wie OKKP_Einrichtung, keine Rule Inputs).
-2. Oben auf „Expression“ umschalten, im Editor alles markieren (Strg+A) und löschen.
-3. Den Code zwischen ANFANG CODE und ENDE CODE einfügen und speichern.
-4. In der Vorschau die Knöpfe 1 bis 4 der Reihe nach klicken, jeweils warten, bis sich die Zeilen aktualisiert haben.
-
-ANFANG CODE
-/* OKKP_EinrichtungNachtrag (Stand 2026-12-10): Preisblatt und ESIS rein, Sicherheitenansicht SMS inaktiv (nicht gelöscht).
-   Alle Daten und Datensätze kommen aus den Rules OKKP_NachtragDok und OKKP_NachtragFeld. Knöpfe 1 bis 4 der Reihe nach klicken. */
-a!localVariables(
-  local!lauf: 0,
-  local!meldung: "",
-  local!dok: a!refreshVariable(value: rule!OKKP_NachtragDok(), refreshOnVarChange: local!lauf),
-  local!feld: a!refreshVariable(value: rule!OKKP_NachtragFeld(), refreshOnVarChange: local!lauf),
-  local!zeilen: {
-    a!map(name: "1 | Dokumenttypen Preisblatt und ESIS", fertig: local!dok.nNeu = 2, text: local!dok.nNeu & " von 2"),
-    a!map(name: "2 | Felder Preisblatt und ESIS", fertig: local!feld.nNeu = 31, text: local!feld.nNeu & " von 31"),
-    a!map(name: "3 | SMS-Felder deaktiviert", fertig: local!feld.nSms = 0, text: "noch aktiv: " & local!feld.nSms),
-    a!map(name: "4 | Dokumenttyp SMS deaktiviert", fertig: not(local!dok.smsAktiv), text: if(local!dok.smsAktiv, "noch aktiv", "inaktiv"))
-  },
-  a!sectionLayout(
-    label: "Nachtrag Einrichtung: Preisblatt und ESIS, ohne Sicherheitenansicht",
-    contents: {
-      a!richTextDisplayField(
-        labelPosition: "COLLAPSED",
-        value: a!forEach(
-          local!zeilen,
-          a!richTextItem(text: fv!item.name & ": " & fv!item.text & char(10), color: if(fv!item.fertig, "POSITIVE", "STANDARD"))
-        )
-      ),
-      a!richTextDisplayField(
-        labelPosition: "COLLAPSED",
-        value: a!richTextItem(text: local!meldung, style: "STRONG"),
-        showWhen: local!meldung <> ""
-      ),
-      a!buttonArrayLayout(
-        align: "START",
-        buttons: {
-          a!buttonWidget(
-            label: "1 | Dokumenttypen anlegen",
-            style: "SOLID",
-            disabled: local!dok.nNeu > 0,
-            saveInto: a!writeRecords(
-              records: local!dok.neu,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 1 erledigt")},
-              onError: a!save(local!meldung, "Schritt 1 fehlgeschlagen")
-            )
-          ),
-          a!buttonWidget(
-            label: "2 | Felder anlegen",
-            style: "SOLID",
-            disabled: or(local!dok.nNeu < 2, local!feld.nNeu > 0),
-            saveInto: a!writeRecords(
-              records: local!feld.neu,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 2 erledigt")},
-              onError: a!save(local!meldung, "Schritt 2 fehlgeschlagen")
-            )
-          ),
-          a!buttonWidget(
-            label: "3 | SMS-Felder deaktivieren",
-            style: "SOLID",
-            disabled: local!feld.nSms = 0,
-            saveInto: a!writeRecords(
-              records: local!feld.smsAus,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 3 erledigt")},
-              onError: a!save(local!meldung, "Schritt 3 fehlgeschlagen")
-            )
-          ),
-          a!buttonWidget(
-            label: "4 | Dokumenttyp SMS deaktivieren",
-            style: "SOLID",
-            disabled: or(not(local!dok.smsAktiv), local!feld.nSms > 0),
-            saveInto: a!writeRecords(
-              records: local!dok.smsAus,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 4 erledigt")},
-              onError: a!save(local!meldung, "Schritt 4 fehlgeschlagen")
-            )
-          )
-        }
-      )
-    }
-  )
-)
-ENDE CODE
+1. Rule OKKP_ErgebnisBauen_New öffnen.
+2. Über die Eigenschaften der Rule (Properties) den Namen ändern in: OKKP_ErgebnisBauen
+   Beschreibung bleibt. Speichern.
+3. Prüfpunkt unten abhaken.
 
 Prüfpunkt (von Hand):
-[ ] Speichern ohne Fehler, kein rule!-Aufruf rot unterstrichen.
-[ ] Vor dem Klicken: „1 | … 0 von 2“, „2 | … 0 von 31“, „3 | … noch aktiv: (Zahl größer 0)“, „4 | … noch aktiv“.
-[ ] Nach Knopf 4 sind alle vier Zeilen grün: 2 von 2, 31 von 31, noch aktiv: 0, inaktiv.
+[ ] Die Rule heißt jetzt OKKP_ErgebnisBauen und lässt sich ohne Fehler speichern.
+[ ] Unter Rule Inputs stehen: ergebnisse (Map, Array), bewertungen (Map, Array), prueflaufId (Number (Integer)).
+    Abweichungen (fehlender Input, anderer Typ) nur notieren, nicht ändern.
+[ ] Interface OKKP_Kreditkontrolle öffnen: speichert ohne Fehler, keine rot markierte rule!-Stelle.
 
-Meldung im Chat: „Teil 4 ok“. Ist ein Knopf gesperrt oder eine Zeile rot: Text der Zeilen abschreiben oder fotografieren.
-Dann kommt Schritt 5: der Name OKKP_ErgebnisBauen_New.
+Meldung im Chat: „Schritt 5 ok“ plus die Rule Inputs, falls sie abweichen.
+Dann kommt Schritt 6: die S3-Prozessmodelle (dafür brauche ich von dir die Parameterlisten von Upload und Löschen).
