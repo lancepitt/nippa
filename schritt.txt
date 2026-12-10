@@ -1,4 +1,4 @@
-Schritt 4, Teil 2 von 4: Expression Rule OKKP_NachtragDok anlegen
+Schritt 4, Teil 3 von 4: Expression Rule OKKP_NachtragFeld anlegen
 Stand: 2026-12-10 | mit dem Appian-Assistenten (Composer)
 
 Warum so: Der Composer übernimmt bei Interfaces keinen fertigen Code (Pipeline-Modus), bei Expression Rules schon
@@ -14,51 +14,68 @@ So geht es:
 
 ---- AB HIER KOPIEREN ----
 Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_NachtragDok an,
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_NachtragFeld an,
 im selben Ordner wie OKKP_AntwortenAuswerten. Keine Rule Inputs. Ausdruck genau dieser Code, Zeichen für Zeichen.
-Zweck: Liest die Dokumenttypen und baut die Datensätze für Knopf 1 und 4.
-Alle recordType!OKKP_Dokumenttyp…-Ausdrücke (Record Type und Felder) sind echte Verweise auf den vorhandenen Record Type OKKP_Dokumenttyp, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
-recordType!OKKP_Dokumenttyp( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT. Gleiches Muster wie in der vorhandenen
+Zweck: Liest die Felder und baut die Datensätze für Knopf 2 und 3.
+Alle recordType!OKKP_Feld…-Ausdrücke (Record Type und Felder) sind echte Verweise auf den vorhandenen Record Type OKKP_Feld, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!OKKP_Feld( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT. Gleiches Muster wie in der vorhandenen
 Rule OKKP_ErgebnisBauen_New mit recordType!OKKP_Ergebnis( … ). Den Code nicht umbauen, keine Maps statt der Konstruktoren,
 nicht über die Pipeline neu generieren. Nur die Verweise auflösen.
-Die rule!-Aufrufe zeigen auf die vorhandene Rule OKKP_NachtragNeu.
+Die rule!-Aufrufe zeigen auf die vorhandenen Rules OKKP_NachtragDok und OKKP_NachtragNeu.
 Muss sich ohne Fehler speichern lassen. Keine anderen Objekte ändern.
 ANFANG CODE
-/* OKKP_NachtragDok: Stand der Dokumenttypen für den Nachtrag (Stand 2026-12-10). Keine Rule Inputs.
-   -> a!map(codes, ids, smsId, smsAktiv, nNeu, neu, smsAus)
-   neu: Datensätze Preisblatt und ESIS zum Anlegen. smsAus: Dokumenttyp SMS mit aktiv = false. */
+/* OKKP_NachtragFeld: Stand der Felder für den Nachtrag (Stand 2026-12-10). Keine Rule Inputs.
+   -> a!map(nNeu, nSms, neu, smsAus)
+   neu: die 31 Felder von Preisblatt und ESIS zum Anlegen. smsAus: noch aktive SMS-Felder mit aktiv = false. */
 a!localVariables(
+  local!dok: rule!OKKP_NachtragDok(),
+  local!felderNeu: rule!OKKP_NachtragNeu().felder,
   local!liste: a!queryRecordType(
-    recordType: recordType!OKKP_Dokumenttyp,
-    fields: {recordType!OKKP_Dokumenttyp.fields.dokumenttypId, recordType!OKKP_Dokumenttyp.fields.code, recordType!OKKP_Dokumenttyp.fields.name, recordType!OKKP_Dokumenttyp.fields.reihenfolge, recordType!OKKP_Dokumenttyp.fields.aktiv},
+    recordType: recordType!OKKP_Feld,
+    fields: {recordType!OKKP_Feld.fields.feldId, recordType!OKKP_Feld.fields.dokumenttypId, recordType!OKKP_Feld.fields.code, recordType!OKKP_Feld.fields.abschnitt, recordType!OKKP_Feld.fields.label, recordType!OKKP_Feld.fields.typ, recordType!OKKP_Feld.fields.pflicht, recordType!OKKP_Feld.fields.minWert, recordType!OKKP_Feld.fields.maxWert, recordType!OKKP_Feld.fields.reihenfolge, recordType!OKKP_Feld.fields.aktiv},
     pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
   ).data,
-  local!codes: touniformstring(a!forEach(local!liste, fv!item[recordType!OKKP_Dokumenttyp.fields.code])),
-  local!ids: tointeger(a!forEach(local!liste, fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId])),
-  local!sms: index(local!liste, wherecontains("SMS", local!codes), {}),
+  local!codes: touniformstring(a!forEach(local!liste, fv!item[recordType!OKKP_Feld.fields.code])),
+  local!smsAktiv: index(
+    local!liste,
+    where(
+      a!forEach(
+        local!liste,
+        and(local!dok.smsId <> 0, tointeger(fv!item[recordType!OKKP_Feld.fields.dokumenttypId]) = local!dok.smsId, fv!item[recordType!OKKP_Feld.fields.aktiv] = true)
+      )
+    ),
+    {}
+  ),
   a!map(
-    codes: local!codes,
-    ids: local!ids,
-    smsId: tointeger(index(a!forEach(local!sms, fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId]), 1, 0)),
-    smsAktiv: and(count(local!sms) > 0, a!forEach(local!sms, fv!item[recordType!OKKP_Dokumenttyp.fields.aktiv] = true)),
-    nNeu: count(intersection({"PB", "ESIS"}, local!codes)),
+    nNeu: count(intersection(touniformstring(a!forEach(local!felderNeu, fv!item.code)), local!codes)),
+    nSms: count(local!smsAktiv),
     neu: a!forEach(
-      rule!OKKP_NachtragNeu().dok,
-      recordType!OKKP_Dokumenttyp(
-        recordType!OKKP_Dokumenttyp.fields.code: fv!item.code,
-        recordType!OKKP_Dokumenttyp.fields.name: fv!item.name,
-        recordType!OKKP_Dokumenttyp.fields.reihenfolge: fv!item.reihenfolge,
-        recordType!OKKP_Dokumenttyp.fields.aktiv: true
+      local!felderNeu,
+      recordType!OKKP_Feld(
+        recordType!OKKP_Feld.fields.dokumenttypId: index(local!dok.ids, index(wherecontains(tostring(fv!item.dok), local!dok.codes), 1, 0), null),
+        recordType!OKKP_Feld.fields.code: fv!item.code,
+        recordType!OKKP_Feld.fields.abschnitt: fv!item.abschnitt,
+        recordType!OKKP_Feld.fields.label: fv!item.label,
+        recordType!OKKP_Feld.fields.typ: fv!item.typ,
+        recordType!OKKP_Feld.fields.pflicht: fv!item.pflicht,
+        recordType!OKKP_Feld.fields.reihenfolge: fv!item.reihenfolge,
+        recordType!OKKP_Feld.fields.aktiv: true
       )
     ),
     smsAus: a!forEach(
-      local!sms,
-      recordType!OKKP_Dokumenttyp(
-        recordType!OKKP_Dokumenttyp.fields.dokumenttypId: fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId],
-        recordType!OKKP_Dokumenttyp.fields.code: fv!item[recordType!OKKP_Dokumenttyp.fields.code],
-        recordType!OKKP_Dokumenttyp.fields.name: fv!item[recordType!OKKP_Dokumenttyp.fields.name],
-        recordType!OKKP_Dokumenttyp.fields.reihenfolge: fv!item[recordType!OKKP_Dokumenttyp.fields.reihenfolge],
-        recordType!OKKP_Dokumenttyp.fields.aktiv: false
+      local!smsAktiv,
+      recordType!OKKP_Feld(
+        recordType!OKKP_Feld.fields.feldId: fv!item[recordType!OKKP_Feld.fields.feldId],
+        recordType!OKKP_Feld.fields.dokumenttypId: fv!item[recordType!OKKP_Feld.fields.dokumenttypId],
+        recordType!OKKP_Feld.fields.code: fv!item[recordType!OKKP_Feld.fields.code],
+        recordType!OKKP_Feld.fields.abschnitt: fv!item[recordType!OKKP_Feld.fields.abschnitt],
+        recordType!OKKP_Feld.fields.label: fv!item[recordType!OKKP_Feld.fields.label],
+        recordType!OKKP_Feld.fields.typ: fv!item[recordType!OKKP_Feld.fields.typ],
+        recordType!OKKP_Feld.fields.pflicht: fv!item[recordType!OKKP_Feld.fields.pflicht],
+        recordType!OKKP_Feld.fields.minWert: fv!item[recordType!OKKP_Feld.fields.minWert],
+        recordType!OKKP_Feld.fields.maxWert: fv!item[recordType!OKKP_Feld.fields.maxWert],
+        recordType!OKKP_Feld.fields.reihenfolge: fv!item[recordType!OKKP_Feld.fields.reihenfolge],
+        recordType!OKKP_Feld.fields.aktiv: false
       )
     )
   )
@@ -68,8 +85,7 @@ ENDE CODE
 
 Prüfpunkt (von Hand):
 [ ] Rule lässt sich ohne Fehler speichern, keine Rule Inputs.
-[ ] Rule öffnen, auf „Test“ klicken: Ergebnis ist eine Map. Erwartet: nNeu 0 (oder 2, falls Preisblatt/ESIS schon angelegt),
-    smsAktiv true, neu mit 2 Einträgen, codes enthält FA, AKV, SMS.
+[ ] Rule öffnen, auf „Test“ klicken: Ergebnis ist eine Map. Erwartet: nNeu 0, nSms größer 0, neu mit 31 Einträgen.
 
-Meldung im Chat: „Teil 2 ok“ oder die Fehlermeldung von Appian (Text reicht).
-Dann kommt Teil 3 von 4.
+Meldung im Chat: „Teil 3 ok“ oder die Fehlermeldung von Appian (Text reicht).
+Dann kommt Teil 4 von 4.
