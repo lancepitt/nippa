@@ -17,8 +17,8 @@ Auftrag:
 Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_NachtragDok an,
 im selben Ordner wie OKKP_AntwortenAuswerten. Keine Rule Inputs. Ausdruck genau dieser Code, Zeichen für Zeichen.
 Zweck: Liest die Dokumenttypen und baut die Datensätze für Knopf 1 und 4.
-Die recordType!-Verweise zeigen auf die vorhandenen Record Types OKKP_Dokumenttyp und OKKP_Feld und deren Felder.
-Die rule!-Aufrufe zeigen auf die vorhandenen Rules OKKP_NachtragNeu und OKKP_NachtragDok.
+Die recordType!-Verweise zeigen auf den vorhandenen Record Type OKKP_Dokumenttyp und seine Felder.
+Die rule!-Aufrufe zeigen auf die vorhandene Rule OKKP_NachtragNeu.
 Muss sich ohne Fehler speichern lassen. Keine anderen Objekte ändern.
 ANFANG CODE
 /* OKKP_NachtragDok: Stand der Dokumenttypen für den Nachtrag (Stand 2026-12-10). Keine Rule Inputs.
