@@ -1,0 +1,188 @@
+/* OKKP_EinrichtungNachtrag (Stand 2026-12-10): ergänzt eine bestehende Einrichtung.
+   Neu: Dokumenttypen Preisblatt (PB) und ESIS-Merkblatt (ESIS) mit 31 Feldern.
+   Sicherheitenansicht SMS wird deaktiviert (aktiv = false), nicht gelöscht. Damit fallen SMS-Felder auch aus den Abgleichen B10 und B11.
+   Die Schritte 1 bis 4 der Reihe nach klicken. Jeder Schritt sperrt sich, sobald er erledigt ist. Nur Struktur, keine Kundendaten. */
+a!localVariables(
+  local!lauf: 0,
+  local!meldung: "",
+  local!dokNeu: {
+    a!map(code: "PB", name: "Preisblatt", reihenfolge: 4),
+    a!map(code: "ESIS", name: "ESIS-Merkblatt", reihenfolge: 5)
+  },
+  local!felderNeu: {
+    a!map(dok: "PB", code: "DOK-0075", abschnitt: "Allgemein", label: "Erstellt am", typ: "DATUM", pflicht: true, reihenfolge: 104),
+    a!map(dok: "PB", code: "DOK-0076", abschnitt: "Allgemein", label: "Erstellt von", typ: "TEXT", pflicht: true, reihenfolge: 105),
+    a!map(dok: "PB", code: "DOK-0077", abschnitt: "Allgemein", label: "Kreditnehmer", typ: "TEXT", pflicht: true, reihenfolge: 106),
+    a!map(dok: "PB", code: "DOK-0078", abschnitt: "Allgemein", label: "Kredit-IBAN", typ: "IBAN", pflicht: true, reihenfolge: 107),
+    a!map(dok: "PB", code: "DOK-0079", abschnitt: "Allgemein", label: "Kreditbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 108),
+    a!map(dok: "PB", code: "DOK-0080", abschnitt: "Entgelte", label: "Entgelte: Bezeichnung (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 109),
+    a!map(dok: "PB", code: "DOK-0081", abschnitt: "Entgelte", label: "Entgelte: Prozentsatz (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: false, reihenfolge: 110),
+    a!map(dok: "PB", code: "DOK-0082", abschnitt: "Entgelte", label: "Entgelte: Betrag (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 111),
+    a!map(dok: "PB", code: "DOK-0083", abschnitt: "Entgelte", label: "Entgelte: Rhythmus (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 112),
+    a!map(dok: "PB", code: "DOK-0084", abschnitt: "Entgelte", label: "Entgelte: Bankentgelt Ja oder Nein (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 113),
+    a!map(dok: "ESIS", code: "DOK-0107", abschnitt: "Gültigkeit", label: "Erstellt am", typ: "DATUM", pflicht: true, reihenfolge: 114),
+    a!map(dok: "ESIS", code: "DOK-0108", abschnitt: "Gültigkeit", label: "Gültig bis", typ: "DATUM", pflicht: true, reihenfolge: 115),
+    a!map(dok: "ESIS", code: "DOK-0109", abschnitt: "Allgemein", label: "Kreditnehmer", typ: "TEXT", pflicht: true, reihenfolge: 116),
+    a!map(dok: "ESIS", code: "DOK-0110", abschnitt: "Kreditgeber", label: "Name und Firmenbuchnummer", typ: "TEXT", pflicht: true, reihenfolge: 117),
+    a!map(dok: "ESIS", code: "DOK-0111", abschnitt: "Kreditgeber", label: "Adresse", typ: "TEXT", pflicht: true, reihenfolge: 118),
+    a!map(dok: "ESIS", code: "DOK-0112", abschnitt: "Kreditgeber", label: "Telefon", typ: "TEXT", pflicht: true, reihenfolge: 119),
+    a!map(dok: "ESIS", code: "DOK-0113", abschnitt: "Kreditgeber", label: "E-Mail", typ: "TEXT", pflicht: true, reihenfolge: 120),
+    a!map(dok: "ESIS", code: "DOK-0114", abschnitt: "Kreditgeber", label: "Kontaktperson", typ: "TEXT", pflicht: true, reihenfolge: 121),
+    a!map(dok: "ESIS", code: "DOK-0115", abschnitt: "Kredit", label: "Kreditbetrag und Währung", typ: "TEXT", pflicht: true, reihenfolge: 122),
+    a!map(dok: "ESIS", code: "DOK-0116", abschnitt: "Kredit", label: "Laufzeit", typ: "TEXT", pflicht: true, reihenfolge: 123),
+    a!map(dok: "ESIS", code: "DOK-0117", abschnitt: "Kredit", label: "Kreditart", typ: "TEXT", pflicht: true, reihenfolge: 124),
+    a!map(dok: "ESIS", code: "DOK-0118", abschnitt: "Kredit", label: "Sicherheitenart", typ: "TEXT", pflicht: true, reihenfolge: 125),
+    a!map(dok: "ESIS", code: "DOK-0119", abschnitt: "Konditionen und Kosten", label: "Sollzinssatz", typ: "TEXT", pflicht: true, reihenfolge: 126),
+    a!map(dok: "ESIS", code: "DOK-0120", abschnitt: "Konditionen und Kosten", label: "Effektiver Jahreszins", typ: "PROZENT", pflicht: true, reihenfolge: 127),
+    a!map(dok: "ESIS", code: "DOK-0121", abschnitt: "Konditionen und Kosten", label: "Gesamtkreditkosten", typ: "BETRAG", pflicht: true, reihenfolge: 128),
+    a!map(dok: "ESIS", code: "DOK-0122", abschnitt: "Konditionen und Kosten", label: "Zurückzuzahlender Gesamtbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 129),
+    a!map(dok: "ESIS", code: "DOK-0125", abschnitt: "Auszahlung und Auflagen", label: "Auflagen während der Kreditlaufzeit", typ: "TEXT", pflicht: true, reihenfolge: 130),
+    a!map(dok: "ESIS", code: "DOK-0126", abschnitt: "Rechte und Stellen", label: "Rücktrittsrecht", typ: "TEXT", pflicht: true, reihenfolge: 131),
+    a!map(dok: "ESIS", code: "DOK-0195", abschnitt: "Konditionen und Kosten", label: "Keine Platzhalter-Punkte vorhanden (Ja oder Nein)", typ: "TEXT", pflicht: true, reihenfolge: 132),
+    a!map(dok: "ESIS", code: "DOK-0196", abschnitt: "Bewertung", label: "Schätzwert", typ: "BETRAG", pflicht: true, reihenfolge: 133),
+    a!map(dok: "ESIS", code: "DOK-0197", abschnitt: "Kosten", label: "Entgelte (wie im Preisblatt)", typ: "TEXT", pflicht: true, reihenfolge: 134)
+  },
+  local!dokListe: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_Dokumenttyp,
+      fields: {recordType!OKKP_Dokumenttyp.fields.dokumenttypId, recordType!OKKP_Dokumenttyp.fields.code, recordType!OKKP_Dokumenttyp.fields.name, recordType!OKKP_Dokumenttyp.fields.reihenfolge, recordType!OKKP_Dokumenttyp.fields.aktiv},
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+    ).data,
+    refreshOnVarChange: local!lauf
+  ),
+  local!dCodes: touniformstring(a!forEach(local!dokListe, fv!item[recordType!OKKP_Dokumenttyp.fields.code])),
+  local!dIds: tointeger(a!forEach(local!dokListe, fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId])),
+  local!smsDok: index(local!dokListe, wherecontains("SMS", local!dCodes), {}),
+  local!smsId: tointeger(index(a!forEach(local!smsDok, fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId]), 1, 0)),
+  local!smsDokAktiv: and(count(local!smsDok) > 0, a!forEach(local!smsDok, fv!item[recordType!OKKP_Dokumenttyp.fields.aktiv] = true)),
+  local!feldListe: a!refreshVariable(
+    value: a!queryRecordType(
+      recordType: recordType!OKKP_Feld,
+      fields: {recordType!OKKP_Feld.fields.feldId, recordType!OKKP_Feld.fields.dokumenttypId, recordType!OKKP_Feld.fields.code, recordType!OKKP_Feld.fields.abschnitt, recordType!OKKP_Feld.fields.label, recordType!OKKP_Feld.fields.typ, recordType!OKKP_Feld.fields.pflicht, recordType!OKKP_Feld.fields.minWert, recordType!OKKP_Feld.fields.maxWert, recordType!OKKP_Feld.fields.reihenfolge, recordType!OKKP_Feld.fields.aktiv},
+      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+    ).data,
+    refreshOnVarChange: local!lauf
+  ),
+  local!fCodes: touniformstring(a!forEach(local!feldListe, fv!item[recordType!OKKP_Feld.fields.code])),
+  local!smsIdx: where(
+    a!forEach(
+      local!feldListe,
+      and(local!smsId <> 0, tointeger(fv!item[recordType!OKKP_Feld.fields.dokumenttypId]) = local!smsId, fv!item[recordType!OKKP_Feld.fields.aktiv] = true)
+    )
+  ),
+  local!smsAktiv: index(local!feldListe, local!smsIdx, {}),
+  local!nDokNeu: count(intersection({"PB", "ESIS"}, local!dCodes)),
+  local!nFeldNeu: count(intersection(touniformstring(a!forEach(local!felderNeu, fv!item.code)), local!fCodes)),
+  local!zeile: a!forEach(
+    {
+      a!map(name: "1 | Dokumenttypen Preisblatt und ESIS", fertig: local!nDokNeu = 2, text: local!nDokNeu & " von 2"),
+      a!map(name: "2 | Felder Preisblatt und ESIS", fertig: local!nFeldNeu = 31, text: local!nFeldNeu & " von 31"),
+      a!map(name: "3 | SMS-Felder deaktiviert", fertig: count(local!smsAktiv) = 0, text: "noch aktiv: " & count(local!smsAktiv)),
+      a!map(name: "4 | Dokumenttyp SMS deaktiviert", fertig: not(local!smsDokAktiv), text: if(local!smsDokAktiv, "noch aktiv", "inaktiv"))
+    },
+    a!richTextItem(
+      text: fv!item.name & ": " & fv!item.text & char(10),
+      color: if(fv!item.fertig, "POSITIVE", "STANDARD")
+    )
+  ),
+  a!sectionLayout(
+    label: "Nachtrag Einrichtung: Preisblatt und ESIS, ohne Sicherheitenansicht",
+    contents: {
+      a!richTextDisplayField(labelPosition: "COLLAPSED", value: local!zeile),
+      a!richTextDisplayField(
+        labelPosition: "COLLAPSED",
+        value: a!richTextItem(text: local!meldung, style: "STRONG"),
+        showWhen: local!meldung <> ""
+      ),
+      a!buttonArrayLayout(
+        align: "START",
+        buttons: {
+          a!buttonWidget(
+            label: "1 | Dokumenttypen anlegen",
+            style: "SOLID",
+            disabled: local!nDokNeu > 0,
+            saveInto: a!writeRecords(
+              records: a!forEach(
+                local!dokNeu,
+                recordType!OKKP_Dokumenttyp(
+                  recordType!OKKP_Dokumenttyp.fields.code: fv!item.code,
+                  recordType!OKKP_Dokumenttyp.fields.name: fv!item.name,
+                  recordType!OKKP_Dokumenttyp.fields.reihenfolge: fv!item.reihenfolge,
+                  recordType!OKKP_Dokumenttyp.fields.aktiv: true
+                )
+              ),
+              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 1 erledigt")},
+              onError: a!save(local!meldung, "Schritt 1 fehlgeschlagen")
+            )
+          ),
+          a!buttonWidget(
+            label: "2 | Felder anlegen",
+            style: "SOLID",
+            disabled: or(local!nDokNeu < 2, local!nFeldNeu > 0),
+            saveInto: a!writeRecords(
+              records: a!forEach(
+                local!felderNeu,
+                recordType!OKKP_Feld(
+                  recordType!OKKP_Feld.fields.dokumenttypId: index(local!dIds, index(wherecontains(tostring(fv!item.dok), local!dCodes), 1, 0), null),
+                  recordType!OKKP_Feld.fields.code: fv!item.code,
+                  recordType!OKKP_Feld.fields.abschnitt: fv!item.abschnitt,
+                  recordType!OKKP_Feld.fields.label: fv!item.label,
+                  recordType!OKKP_Feld.fields.typ: fv!item.typ,
+                  recordType!OKKP_Feld.fields.pflicht: fv!item.pflicht,
+                  recordType!OKKP_Feld.fields.reihenfolge: fv!item.reihenfolge,
+                  recordType!OKKP_Feld.fields.aktiv: true
+                )
+              ),
+              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 2 erledigt")},
+              onError: a!save(local!meldung, "Schritt 2 fehlgeschlagen")
+            )
+          ),
+          a!buttonWidget(
+            label: "3 | SMS-Felder deaktivieren",
+            style: "SOLID",
+            disabled: count(local!smsAktiv) = 0,
+            saveInto: a!writeRecords(
+              records: a!forEach(
+                local!smsAktiv,
+                recordType!OKKP_Feld(
+                  recordType!OKKP_Feld.fields.feldId: fv!item[recordType!OKKP_Feld.fields.feldId],
+                  recordType!OKKP_Feld.fields.dokumenttypId: fv!item[recordType!OKKP_Feld.fields.dokumenttypId],
+                  recordType!OKKP_Feld.fields.code: fv!item[recordType!OKKP_Feld.fields.code],
+                  recordType!OKKP_Feld.fields.abschnitt: fv!item[recordType!OKKP_Feld.fields.abschnitt],
+                  recordType!OKKP_Feld.fields.label: fv!item[recordType!OKKP_Feld.fields.label],
+                  recordType!OKKP_Feld.fields.typ: fv!item[recordType!OKKP_Feld.fields.typ],
+                  recordType!OKKP_Feld.fields.pflicht: fv!item[recordType!OKKP_Feld.fields.pflicht],
+                  recordType!OKKP_Feld.fields.minWert: fv!item[recordType!OKKP_Feld.fields.minWert],
+                  recordType!OKKP_Feld.fields.maxWert: fv!item[recordType!OKKP_Feld.fields.maxWert],
+                  recordType!OKKP_Feld.fields.reihenfolge: fv!item[recordType!OKKP_Feld.fields.reihenfolge],
+                  recordType!OKKP_Feld.fields.aktiv: false
+                )
+              ),
+              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 3 erledigt")},
+              onError: a!save(local!meldung, "Schritt 3 fehlgeschlagen")
+            )
+          ),
+          a!buttonWidget(
+            label: "4 | Dokumenttyp SMS deaktivieren",
+            style: "SOLID",
+            disabled: or(not(local!smsDokAktiv), count(local!smsAktiv) > 0),
+            saveInto: a!writeRecords(
+              records: a!forEach(
+                local!smsDok,
+                recordType!OKKP_Dokumenttyp(
+                  recordType!OKKP_Dokumenttyp.fields.dokumenttypId: fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId],
+                  recordType!OKKP_Dokumenttyp.fields.code: fv!item[recordType!OKKP_Dokumenttyp.fields.code],
+                  recordType!OKKP_Dokumenttyp.fields.name: fv!item[recordType!OKKP_Dokumenttyp.fields.name],
+                  recordType!OKKP_Dokumenttyp.fields.reihenfolge: fv!item[recordType!OKKP_Dokumenttyp.fields.reihenfolge],
+                  recordType!OKKP_Dokumenttyp.fields.aktiv: false
+                )
+              ),
+              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 4 erledigt")},
+              onError: a!save(local!meldung, "Schritt 4 fehlgeschlagen")
+            )
+          )
+        }
+      )
+    }
+  )
+)

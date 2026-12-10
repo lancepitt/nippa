@@ -1,4 +1,4 @@
-"""Felder der drei Demo-Dokumente mit ERFUNDENEN Werten (kein echter Kunde, kein echtes Konto).
+"""Felder der Demo-Dokumente mit ERFUNDENEN Werten (kein echter Kunde, kein echtes Konto).
 Gleiche Codes wie OKKP_Feld (Einrichtung). Spalten: dok, code, abschnitt, label, typ, pflicht, demowert, lesesicherheit.
 Werte hier ändern, dann demo_dokumente.py neu laufen lassen.
 """
@@ -9,7 +9,9 @@ IBAN = "AT61 1904 3002 3457 3201"  # veröffentlichte Beispiel-IBAN (kein echtes
 DOKUMENTE = [
     ("FA", "Finanzierungsantrag mit Bewilligung"),
     ("AKV", "Abstattungskreditvertrag"),
-    ("SMS", "Sicherheitenansicht SMS"),
+    ("SMS", "Sicherheitenansicht SMS"),  # seit 2026-12-10 inaktiv, kein Demo-PDF mehr
+    ("PB", "Preisblatt"),
+    ("ESIS", "ESIS-Merkblatt"),
 ]
 
 # Felder: dok, code, abschnitt, label, typ, pflicht, demowert, lesesicherheit
@@ -119,4 +121,35 @@ F = [
     ("SMS", "SMS-0033", "Zusätzliche Vertragsinformation", "Eigenmittelrelevant", "TEXT", True, "Ja", 0.97),
     ("SMS", "SMS-0034", "Zusätzliche Vertragsinformation", "Unabhängig von der Bonität des Schuldners", "TEXT", True, "Ja", 0.96),
     ("SMS", "SMS-0036", "Zusätzliche Vertragsinformation", "Bemerkung", "TEXT", False, "", 0.99),
+    ("PB", "DOK-0075", "Allgemein", "Erstellt am", "DATUM", True, "02.12.2026", 0.97),
+    ("PB", "DOK-0076", "Allgemein", "Erstellt von", "TEXT", True, "Mag. Anna Berger", 0.95),
+    ("PB", "DOK-0077", "Allgemein", "Kreditnehmer", "TEXT", True, "Maximilian Huber", 0.97),
+    ("PB", "DOK-0078", "Allgemein", "Kredit-IBAN", "IBAN", True, IBAN, 0.96),
+    ("PB", "DOK-0079", "Allgemein", "Kreditbetrag", "BETRAG", True, "€ 280.000,00", 0.97),
+    ("PB", "DOK-0080", "Entgelte", "Entgelte: Bezeichnung (mehrere, mit Strichpunkt getrennt)", "TEXT", True, "Kontoführungsentgelt; Bearbeitungsentgelt; Schätzgebühr", 0.93),
+    ("PB", "DOK-0081", "Entgelte", "Entgelte: Prozentsatz (mehrere, mit Strichpunkt getrennt)", "TEXT", False, "", 0.9),
+    ("PB", "DOK-0082", "Entgelte", "Entgelte: Betrag (mehrere, mit Strichpunkt getrennt)", "TEXT", True, "€ 45,00; € 350,00; € 400,00", 0.94),
+    ("PB", "DOK-0083", "Entgelte", "Entgelte: Rhythmus (mehrere, mit Strichpunkt getrennt)", "TEXT", True, "vierteljährlich; einmalig; einmalig", 0.94),
+    ("PB", "DOK-0084", "Entgelte", "Entgelte: Bankentgelt Ja oder Nein (mehrere, mit Strichpunkt getrennt)", "TEXT", True, "Ja; Ja; Nein", 0.92),
+    ("ESIS", "DOK-0107", "Gültigkeit", "Erstellt am", "DATUM", True, "02.12.2026", 0.97),
+    ("ESIS", "DOK-0108", "Gültigkeit", "Gültig bis", "DATUM", True, "16.12.2026", 0.97),
+    ("ESIS", "DOK-0109", "Allgemein", "Kreditnehmer", "TEXT", True, "Maximilian Huber", 0.97),
+    ("ESIS", "DOK-0110", "Kreditgeber", "Name und Firmenbuchnummer", "TEXT", True, "Raiffeisenlandesbank Oberösterreich Aktiengesellschaft", 0.95),
+    ("ESIS", "DOK-0111", "Kreditgeber", "Adresse", "TEXT", True, "Europaplatz 1a, 4020 Linz", 0.95),
+    ("ESIS", "DOK-0112", "Kreditgeber", "Telefon", "TEXT", True, "+43 1 000 0000", 0.95),
+    ("ESIS", "DOK-0113", "Kreditgeber", "E-Mail", "TEXT", True, "kredit@bank.example", 0.95),
+    ("ESIS", "DOK-0114", "Kreditgeber", "Kontaktperson", "TEXT", True, "Mag. Anna Berger", 0.95),
+    ("ESIS", "DOK-0115", "Kredit", "Kreditbetrag und Währung", "TEXT", True, "€ 280.000,00 (EUR)", 0.95),
+    ("ESIS", "DOK-0116", "Kredit", "Laufzeit", "TEXT", True, "25 Jahre", 0.96),
+    ("ESIS", "DOK-0117", "Kredit", "Kreditart", "TEXT", True, "RLB Wohnfinanzierung fix/variabel", 0.94),
+    ("ESIS", "DOK-0118", "Kredit", "Sicherheitenart", "TEXT", True, "Höchstbetragshypothek", 0.94),
+    ("ESIS", "DOK-0119", "Konditionen und Kosten", "Sollzinssatz", "TEXT", True, "3,80 % p.a. fix für 10 Jahre, danach 3-Monats-EURIBOR plus 1,25 Prozentpunkte", 0.92),
+    ("ESIS", "DOK-0120", "Konditionen und Kosten", "Effektiver Jahreszins", "PROZENT", True, "4,02 %", 0.95),
+    ("ESIS", "DOK-0121", "Konditionen und Kosten", "Gesamtkreditkosten", "BETRAG", True, "€ 118.640,00", 0.95),
+    ("ESIS", "DOK-0122", "Konditionen und Kosten", "Zurückzuzahlender Gesamtbetrag", "BETRAG", True, "€ 398.640,00", 0.95),
+    ("ESIS", "DOK-0125", "Auszahlung und Auflagen", "Auflagen während der Kreditlaufzeit", "TEXT", True, "Gebäudeversicherung vinkuliert zugunsten des Kreditgebers", 0.91),
+    ("ESIS", "DOK-0126", "Rechte und Stellen", "Rücktrittsrecht", "TEXT", True, "14 Tage ab Vertragsabschluss", 0.93),
+    ("ESIS", "DOK-0195", "Konditionen und Kosten", "Keine Platzhalter-Punkte vorhanden (Ja oder Nein)", "TEXT", True, "Ja", 0.9),
+    ("ESIS", "DOK-0196", "Bewertung", "Schätzwert", "BETRAG", True, "€ 420.000,00", 0.94),
+    ("ESIS", "DOK-0197", "Kosten", "Entgelte (wie im Preisblatt)", "TEXT", True, "Kontoführungsentgelt € 45,00 vierteljährlich; Bearbeitungsentgelt € 350,00 einmalig; Schätzgebühr € 400,00 einmalig", 0.92),
 ]

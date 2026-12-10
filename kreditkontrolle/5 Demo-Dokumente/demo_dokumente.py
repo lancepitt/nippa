@@ -1,6 +1,6 @@
 """Demo-Dokumente zur Kreditkontrolle (erfundene Daten) aus felder.F erzeugen.
 
-Ausgabe: HTML je Dokument, daraus PDF (und PNG für die SMS-Ansicht) per headless Chrome.
+Ausgabe: HTML je Dokument, daraus PDF per headless Chrome.
 Aufruf: python3 demo_dokumente.py [Zielordner]   (ohne Angabe: Ordner "Demo-PDFs" neben diesem Skript)
 Braucht nur Python 3 und Google Chrome oder Microsoft Edge (Mac, Windows oder Linux), keine weiteren Pakete.
 Die Werte kommen ausschließlich aus felder.F.
@@ -186,6 +186,36 @@ def sms():
     return f"""<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Sicherheitenansicht SMS</title><style>{SMS_CSS}</style></head><body>{b}</body></html>"""
 
 
+def preisblatt():
+    k = kopf("Preisblatt", "Entgelte und Kosten zum Kredit", f"Erstellt am {v('DOK-0075')}<br>Erstellt von {v('DOK-0076')}")
+    b = k + "<h2>1 | Kredit</h2>" + tabelle(["DOK-0077", "DOK-0078", "DOK-0079"])
+    bez = [x.strip() for x in W["DOK-0080"].split(";")]
+    pro = [x.strip() for x in W["DOK-0081"].split(";")] if W["DOK-0081"] else []
+    bet = [x.strip() for x in W["DOK-0082"].split(";")]
+    rhy = [x.strip() for x in W["DOK-0083"].split(";")]
+    ban = [x.strip() for x in W["DOK-0084"].split(";")]
+    def z(liste, i):
+        return html.escape(liste[i]) if i < len(liste) and liste[i] else "&nbsp;"
+    zeilen = "".join(f'<tr><td class="w">{z(bez, i)}</td><td class="w">{z(pro, i)}</td><td class="w">{z(bet, i)}</td>'
+                     f'<td class="w">{z(rhy, i)}</td><td class="w">{z(ban, i)}</td></tr>' for i in range(len(bez)))
+    b += ('<h2>2 | Entgelte</h2><table class="f"><tr><td class="l">Bezeichnung</td><td class="l">Prozentsatz</td>'
+          '<td class="l">Betrag</td><td class="l">Rhythmus</td><td class="l">Bankentgelt</td></tr>' + zeilen + "</table>")
+    return seite("Preisblatt", b, "Preisblatt")
+
+
+def esis():
+    k = kopf("ESIS-Merkblatt", "Europäisches Standardisiertes Merkblatt | Wohnimmobilienkredit",
+             f"Erstellt am {v('DOK-0107')}<br>Gültig bis {v('DOK-0108')}")
+    b = k + "<h2>1 | Kreditnehmer</h2>" + tabelle(["DOK-0109"])
+    b += "<h2>2 | Kreditgeber</h2>" + tabelle(["DOK-0110", "DOK-0111", "DOK-0112", "DOK-0113", "DOK-0114"])
+    b += "<h2>3 | Hauptmerkmale des Kredits</h2>" + tabelle(["DOK-0115", "DOK-0116", "DOK-0117", "DOK-0118"])
+    b += "<h2>4 | Zinssatz und Kosten</h2>" + tabelle(["DOK-0119", "DOK-0120", "DOK-0121", "DOK-0122", "DOK-0197"])
+    b += "<h2>5 | Bewertung</h2>" + tabelle(["DOK-0196"])
+    b += "<h2>6 | Auszahlung und Auflagen</h2>" + tabelle(["DOK-0125"])
+    b += "<h2>7 | Rechte</h2>" + tabelle(["DOK-0126"])
+    return seite("ESIS-Merkblatt", b, "ESIS-Merkblatt")
+
+
 def chrome(args):
     subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--hide-scrollbars", *args],
                    check=True, capture_output=True)
@@ -201,14 +231,13 @@ def main(ziel):
     dokumente = {
         "Demo Finanzierungsantrag mit Bewilligung": finanzierungsantrag(),
         "Demo Abstattungskreditvertrag": kreditvertrag(),
-        "Demo Sicherheitenansicht SMS": sms(),
+        "Demo Preisblatt": preisblatt(),
+        "Demo ESIS-Merkblatt": esis(),
     }
     for name, inhalt in dokumente.items():
         h = html_dir / f"{name}.html"
         h.write_text(inhalt, encoding="utf-8")
         chrome([f"--print-to-pdf={ziel / (name + '.pdf')}", h.as_uri()])
-    h = html_dir / "Demo Sicherheitenansicht SMS.html"
-    chrome([f"--screenshot={ziel / 'Demo Sicherheitenansicht SMS.png'}", "--window-size=1062,444", h.as_uri()])
     print("\n".join(sorted(p.name for p in ziel.iterdir())))
 
 

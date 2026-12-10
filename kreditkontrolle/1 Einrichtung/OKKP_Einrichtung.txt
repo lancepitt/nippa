@@ -1,5 +1,6 @@
 /* OKKP_Einrichtung: legt die Stammdaten der Kreditkontrolle einmalig an (erzeugt aus rlb_felder.py, nur Struktur, keine Kundendaten).
-   3 Dokumenttypen, 103 Felder, 7 fachliche Regeln, 11 Abgleiche, 24 Feldzuordnungen.
+   4 Dokumenttypen (FA, AKV, Preisblatt, ESIS), 113 Felder, 7 fachliche Regeln, 11 Abgleiche, 22 Feldzuordnungen.
+   Stand 2026-12-10: Sicherheitenansicht SMS entfernt. Bestehende Umgebung: OKKP_EinrichtungNachtrag verwenden.
    Die Schritte 1 bis 5 der Reihe nach klicken. Jeder Schritt geht nur, solange sein Record Type leer ist und seine Vorgänger stehen.
    Jeder Record Type wird einzeln geschrieben, Verweise (dokumenttypId, abgleichId, feldId) über den Code nachgeschlagen; keine verschachtelten Beziehungen. */
 a!localVariables(
@@ -8,7 +9,8 @@ a!localVariables(
   local!dok: {
     a!map(code: "FA", name: "Finanzierungsantrag mit Bewilligung", reihenfolge: 1),
     a!map(code: "AKV", name: "Abstattungskreditvertrag", reihenfolge: 2),
-    a!map(code: "SMS", name: "Sicherheitenansicht SMS", reihenfolge: 3)
+    a!map(code: "PB", name: "Preisblatt", reihenfolge: 3),
+    a!map(code: "ESIS", name: "ESIS-Merkblatt", reihenfolge: 4)
   },
   local!felder: {
     a!map(dok: "FA", code: "DOK-0001", abschnitt: "Obligo", label: "Gesamtobligo vor Finanzierung", typ: "BETRAG", pflicht: true, reihenfolge: 1),
@@ -92,28 +94,38 @@ a!localVariables(
     a!map(dok: "AKV", code: "DOK-0193", abschnitt: "Rechtliches", label: "Auflagen (Passus laut Kreditantrag)", typ: "TEXT", pflicht: false, reihenfolge: 79),
     a!map(dok: "AKV", code: "DOK-0190", abschnitt: "Vertragstext", label: "Offene Platzhalter-Punkte", typ: "TEXT", pflicht: false, reihenfolge: 80),
     a!map(dok: "AKV", code: "DOK-0188", abschnitt: "Unterschrift", label: "Alle Vertragsparteien und Sicherheitengeber am Unterschriftenblock mit Geburtsdatum angegeben (Ja oder Nein)", typ: "TEXT", pflicht: true, reihenfolge: 81),
-    a!map(dok: "AKV", code: "DOK-0189", abschnitt: "Unterschrift", label: "Richtigkeit der Unterschrift geprüft (Bestätigt vom)", typ: "TEXT", pflicht: true, reihenfolge: 82),
-    a!map(dok: "SMS", code: "SMS-0001", abschnitt: "Vertragsdaten", label: "Vertragskategorie", typ: "TEXT", pflicht: true, reihenfolge: 83),
-    a!map(dok: "SMS", code: "SMS-0002", abschnitt: "Vertragsdaten", label: "Vertragsart", typ: "TEXT", pflicht: true, reihenfolge: 84),
-    a!map(dok: "SMS", code: "SMS-0003", abschnitt: "Vertragsdaten", label: "Ausprägung", typ: "TEXT", pflicht: true, reihenfolge: 85),
-    a!map(dok: "SMS", code: "SMS-0004", abschnitt: "Vertragsdaten", label: "Pfandrechtshöhe", typ: "BETRAG", pflicht: true, reihenfolge: 86),
-    a!map(dok: "SMS", code: "SMS-0005", abschnitt: "Vertragsdaten", label: "Währung", typ: "TEXT", pflicht: true, reihenfolge: 87),
-    a!map(dok: "SMS", code: "SMS-0006", abschnitt: "Vertragsdaten", label: "Variante", typ: "TEXT", pflicht: true, reihenfolge: 88),
-    a!map(dok: "SMS", code: "SMS-0007", abschnitt: "Vertragsdaten", label: "Deckelung beurk. Rahmen", typ: "TEXT", pflicht: true, reihenfolge: 89),
-    a!map(dok: "SMS", code: "SMS-0008", abschnitt: "Vertragsdaten", label: "Negative Verpflichtungserklärung", typ: "TEXT", pflicht: true, reihenfolge: 90),
-    a!map(dok: "SMS", code: "SMS-0009", abschnitt: "Vertragsdaten", label: "BLZ", typ: "TEXT", pflicht: true, reihenfolge: 91),
-    a!map(dok: "SMS", code: "SMS-0010", abschnitt: "Vertragsdaten", label: "Einlösung", typ: "TEXT", pflicht: false, reihenfolge: 92),
-    a!map(dok: "SMS", code: "SMS-0024", abschnitt: "Zusätzliche Vertragsinformation", label: "Vertragsstatus", typ: "TEXT", pflicht: true, reihenfolge: 93),
-    a!map(dok: "SMS", code: "SMS-0025", abschnitt: "Zusätzliche Vertragsinformation", label: "Land Vertragsrecht", typ: "TEXT", pflicht: true, reihenfolge: 94),
-    a!map(dok: "SMS", code: "SMS-0027", abschnitt: "Zusätzliche Vertragsinformation", label: "Datum Urkunde", typ: "DATUM", pflicht: true, reihenfolge: 95),
-    a!map(dok: "SMS", code: "SMS-0028", abschnitt: "Zusätzliche Vertragsinformation", label: "Rechtliche Durchsetzbarkeit", typ: "TEXT", pflicht: true, reihenfolge: 96),
-    a!map(dok: "SMS", code: "SMS-0029", abschnitt: "Zusätzliche Vertragsinformation", label: "Gültig von", typ: "DATUM", pflicht: true, reihenfolge: 97),
-    a!map(dok: "SMS", code: "SMS-0030", abschnitt: "Zusätzliche Vertragsinformation", label: "Gültig bis", typ: "DATUM", pflicht: true, reihenfolge: 98),
-    a!map(dok: "SMS", code: "SMS-0031", abschnitt: "Zusätzliche Vertragsinformation", label: "Referent", typ: "TEXT", pflicht: true, reihenfolge: 99),
-    a!map(dok: "SMS", code: "SMS-0032", abschnitt: "Zusätzliche Vertragsinformation", label: "Ausweis Saldenmitteilung", typ: "TEXT", pflicht: true, reihenfolge: 100),
-    a!map(dok: "SMS", code: "SMS-0033", abschnitt: "Zusätzliche Vertragsinformation", label: "Eigenmittelrelevant", typ: "TEXT", pflicht: true, reihenfolge: 101),
-    a!map(dok: "SMS", code: "SMS-0034", abschnitt: "Zusätzliche Vertragsinformation", label: "Unabhängig von der Bonität des Schuldners", typ: "TEXT", pflicht: true, reihenfolge: 102),
-    a!map(dok: "SMS", code: "SMS-0036", abschnitt: "Zusätzliche Vertragsinformation", label: "Bemerkung", typ: "TEXT", pflicht: false, reihenfolge: 103)
+    a!map(dok: "AKV", code: "DOK-0189", abschnitt: "Unterschrift", label: "Richtigkeit der Unterschrift geprüft (Bestätigt vom)", typ: "TEXT", pflicht: true, reihenfolge: 82),,
+    a!map(dok: "PB", code: "DOK-0075", abschnitt: "Allgemein", label: "Erstellt am", typ: "DATUM", pflicht: true, reihenfolge: 83),
+    a!map(dok: "PB", code: "DOK-0076", abschnitt: "Allgemein", label: "Erstellt von", typ: "TEXT", pflicht: true, reihenfolge: 84),
+    a!map(dok: "PB", code: "DOK-0077", abschnitt: "Allgemein", label: "Kreditnehmer", typ: "TEXT", pflicht: true, reihenfolge: 85),
+    a!map(dok: "PB", code: "DOK-0078", abschnitt: "Allgemein", label: "Kredit-IBAN", typ: "IBAN", pflicht: true, reihenfolge: 86),
+    a!map(dok: "PB", code: "DOK-0079", abschnitt: "Allgemein", label: "Kreditbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 87),
+    a!map(dok: "PB", code: "DOK-0080", abschnitt: "Entgelte", label: "Entgelte: Bezeichnung (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 88),
+    a!map(dok: "PB", code: "DOK-0081", abschnitt: "Entgelte", label: "Entgelte: Prozentsatz (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: false, reihenfolge: 89),
+    a!map(dok: "PB", code: "DOK-0082", abschnitt: "Entgelte", label: "Entgelte: Betrag (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 90),
+    a!map(dok: "PB", code: "DOK-0083", abschnitt: "Entgelte", label: "Entgelte: Rhythmus (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 91),
+    a!map(dok: "PB", code: "DOK-0084", abschnitt: "Entgelte", label: "Entgelte: Bankentgelt Ja oder Nein (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 92),
+    a!map(dok: "ESIS", code: "DOK-0107", abschnitt: "Gültigkeit", label: "Erstellt am", typ: "DATUM", pflicht: true, reihenfolge: 93),
+    a!map(dok: "ESIS", code: "DOK-0108", abschnitt: "Gültigkeit", label: "Gültig bis", typ: "DATUM", pflicht: true, reihenfolge: 94),
+    a!map(dok: "ESIS", code: "DOK-0109", abschnitt: "Allgemein", label: "Kreditnehmer", typ: "TEXT", pflicht: true, reihenfolge: 95),
+    a!map(dok: "ESIS", code: "DOK-0110", abschnitt: "Kreditgeber", label: "Name und Firmenbuchnummer", typ: "TEXT", pflicht: true, reihenfolge: 96),
+    a!map(dok: "ESIS", code: "DOK-0111", abschnitt: "Kreditgeber", label: "Adresse", typ: "TEXT", pflicht: true, reihenfolge: 97),
+    a!map(dok: "ESIS", code: "DOK-0112", abschnitt: "Kreditgeber", label: "Telefon", typ: "TEXT", pflicht: true, reihenfolge: 98),
+    a!map(dok: "ESIS", code: "DOK-0113", abschnitt: "Kreditgeber", label: "E-Mail", typ: "TEXT", pflicht: true, reihenfolge: 99),
+    a!map(dok: "ESIS", code: "DOK-0114", abschnitt: "Kreditgeber", label: "Kontaktperson", typ: "TEXT", pflicht: true, reihenfolge: 100),
+    a!map(dok: "ESIS", code: "DOK-0115", abschnitt: "Kredit", label: "Kreditbetrag und Währung", typ: "TEXT", pflicht: true, reihenfolge: 101),
+    a!map(dok: "ESIS", code: "DOK-0116", abschnitt: "Kredit", label: "Laufzeit", typ: "TEXT", pflicht: true, reihenfolge: 102),
+    a!map(dok: "ESIS", code: "DOK-0117", abschnitt: "Kredit", label: "Kreditart", typ: "TEXT", pflicht: true, reihenfolge: 103),
+    a!map(dok: "ESIS", code: "DOK-0118", abschnitt: "Kredit", label: "Sicherheitenart", typ: "TEXT", pflicht: true, reihenfolge: 104),
+    a!map(dok: "ESIS", code: "DOK-0119", abschnitt: "Konditionen und Kosten", label: "Sollzinssatz", typ: "TEXT", pflicht: true, reihenfolge: 105),
+    a!map(dok: "ESIS", code: "DOK-0120", abschnitt: "Konditionen und Kosten", label: "Effektiver Jahreszins", typ: "PROZENT", pflicht: true, reihenfolge: 106),
+    a!map(dok: "ESIS", code: "DOK-0121", abschnitt: "Konditionen und Kosten", label: "Gesamtkreditkosten", typ: "BETRAG", pflicht: true, reihenfolge: 107),
+    a!map(dok: "ESIS", code: "DOK-0122", abschnitt: "Konditionen und Kosten", label: "Zurückzuzahlender Gesamtbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 108),
+    a!map(dok: "ESIS", code: "DOK-0125", abschnitt: "Auszahlung und Auflagen", label: "Auflagen während der Kreditlaufzeit", typ: "TEXT", pflicht: true, reihenfolge: 109),
+    a!map(dok: "ESIS", code: "DOK-0126", abschnitt: "Rechte und Stellen", label: "Rücktrittsrecht", typ: "TEXT", pflicht: true, reihenfolge: 110),
+    a!map(dok: "ESIS", code: "DOK-0195", abschnitt: "Konditionen und Kosten", label: "Keine Platzhalter-Punkte vorhanden (Ja oder Nein)", typ: "TEXT", pflicht: true, reihenfolge: 111),
+    a!map(dok: "ESIS", code: "DOK-0196", abschnitt: "Bewertung", label: "Schätzwert", typ: "BETRAG", pflicht: true, reihenfolge: 112),
+    a!map(dok: "ESIS", code: "DOK-0197", abschnitt: "Kosten", label: "Entgelte (wie im Preisblatt)", typ: "TEXT", pflicht: true, reihenfolge: 113)
   },
   local!regeln: {
     a!map(code: "P100_01A", bezeichnung: "PRF-100-01 Bewilligungsvermerk mit Bewilliger und Datum", beschreibung: "Bewilliger (DOK-0013) und Bewilligungsdatum (DOK-0014) im Finanzierungsantrag nicht leer.", parameter: null, reihenfolge: 1),
@@ -134,8 +146,8 @@ a!localVariables(
     a!map(code: "B07", merkmal: "Ratenanzahl", vergleichsart: "WERT", toleranz: 0, reihenfolge: 7, felder: {"DOK-0041", "DOK-0062"}),
     a!map(code: "B08", merkmal: "Ratenhöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 8, felder: {"DOK-0042", "DOK-0063"}),
     a!map(code: "B09", merkmal: "Ratenbeginn", vergleichsart: "WERT", toleranz: null, reihenfolge: 9, felder: {"DOK-0043", "DOK-0064"}),
-    a!map(code: "B10", merkmal: "Sicherheitenbetrag / Pfandrechtshöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 10, felder: {"DOK-0047", "DOK-0068", "SMS-0004"}),
-    a!map(code: "B11", merkmal: "Sicherheitsart", vergleichsart: "TEXT", toleranz: null, reihenfolge: 11, felder: {"DOK-0048", "DOK-0069", "SMS-0002"})
+    a!map(code: "B10", merkmal: "Sicherheitenbetrag / Pfandrechtshöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 10, felder: {"DOK-0047", "DOK-0068"}),
+    a!map(code: "B11", merkmal: "Sicherheitsart", vergleichsart: "TEXT", toleranz: null, reihenfolge: 11, felder: {"DOK-0048", "DOK-0069"})
   },
   local!nDok: a!refreshVariable(
     value: a!queryRecordType(
@@ -201,11 +213,11 @@ a!localVariables(
   local!fehlend: difference(local!benoetigt, local!fCodes),
   local!zeile: a!forEach(
     {
-      a!map(name: "Dokumenttypen", ist: local!nDok, soll: 3),
-      a!map(name: "Felder", ist: count(local!feldListe), soll: 103),
+      a!map(name: "Dokumenttypen", ist: local!nDok, soll: 4),
+      a!map(name: "Felder", ist: count(local!feldListe), soll: 113),
       a!map(name: "Fachliche Regeln", ist: local!nRegel, soll: 7),
       a!map(name: "Abgleiche", ist: count(local!abglListe), soll: 11),
-      a!map(name: "Feldzuordnungen der Abgleiche", ist: local!nZuord, soll: 24)
+      a!map(name: "Feldzuordnungen der Abgleiche", ist: local!nZuord, soll: 22)
     },
     a!richTextItem(
       text: fv!item.name & ": " & fv!item.ist & " von " & fv!item.soll & char(10),
@@ -245,7 +257,7 @@ a!localVariables(
           a!buttonWidget(
             label: "2 | Felder anlegen",
             style: "SOLID",
-            disabled: or(count(local!feldListe) > 0, local!nDok < 3),
+            disabled: or(count(local!feldListe) > 0, local!nDok < 4),
             saveInto: a!writeRecords(
               records: a!forEach(
                 local!felder,

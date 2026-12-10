@@ -1,9 +1,11 @@
 Demo-PDFs für den Test des Auslesens (nur erfundene Daten, Wasserzeichen MUSTER)
 
-Erzeugt drei Dokumente, je eines pro Dokumenttyp:
+Erzeugt vier Dokumente, je eines pro aktivem Dokumenttyp:
 - Demo Finanzierungsantrag mit Bewilligung.pdf
 - Demo Abstattungskreditvertrag.pdf
-- Demo Sicherheitenansicht SMS.pdf (und .png)
+- Demo Preisblatt.pdf
+- Demo ESIS-Merkblatt.pdf
+(Die Sicherheitenansicht SMS ist seit 2026-12-10 inaktiv und wird nicht mehr erzeugt.)
 
 Voraussetzung: Python 3 und Google Chrome oder Microsoft Edge. Keine weiteren Pakete.
 
