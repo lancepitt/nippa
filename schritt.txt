@@ -1,22 +1,30 @@
-Schritt 5 von 11: Rule OKKP_ErgebnisBauen_New in OKKP_ErgebnisBauen umbenennen
-Stand: 2026-12-10 | von Hand, ohne Assistent, ca. 5 Minuten
+Schritt 6 von 11: Vorbereitung S3 (zwei Constants und eine kleine Rule, von Hand)
+Stand: 2026-12-10 | von Hand, ohne Assistent, ca. 10 Minuten
 
-Warum: In Appian heißt die Rule OKKP_ErgebnisBauen_New, eine OKKP_ErgebnisBauen gibt es nicht. Der Code und alle
-weiteren Aufträge (vor allem das neue OKKP_Kreditkontrolle in Schritt 9) rufen rule!OKKP_ErgebnisBauen auf.
-Vorhandene Verweise laufen in Appian über die UUID und bleiben beim Umbenennen erhalten. Umkehrbar: einfach
-zurückbenennen. Nichts löschen, nichts am Ausdruck ändern.
+Vorweg zu Schritt 5: Er entfällt. Der Name OKKP_ErgebnisBauen ist in der Umgebung schon vergeben (vermutlich ein
+Objekt außerhalb der Application). Wir benennen nichts um, der Code ruft ab jetzt rule!OKKP_ErgebnisBauen_New auf.
 
-So geht es:
-1. Rule OKKP_ErgebnisBauen_New öffnen.
-2. Über die Eigenschaften der Rule (Properties) den Namen ändern in: OKKP_ErgebnisBauen
-   Beschreibung bleibt. Speichern.
-3. Prüfpunkt unten abhaken.
+Warum dieser Schritt: Die hochgeladenen PDFs sollen in euren S3-Bucket. Dafür gibt es bei euch fertige
+Prozessmodelle und eine Rule, die den Object Key baut (siehe eure interne S3-Doku). Der Code hier nennt nur eigene
+Namen. Die zeigen in Appian auf eure Objekte. So steht nichts Internes im Repo.
+
+So geht es (alles in der Application „Kreditkontrolle im Kreditprozess“, Ordner „OKKP Rules & Constants“):
+1. New > Constant: Name OKKP_PM_S3_UPLOAD, Typ Process Model, Wert: euer S3-Upload-Prozessmodell laut Doku.
+2. New > Constant: Name OKKP_PM_S3_DOWNLOAD, Typ Process Model, Wert: euer S3-Download-Prozessmodell laut Doku.
+3. New > Expression Rule: Name OKKP_S3ObjectKey,
+   Beschreibung „Baut den S3 Object Key für ein Appian-Dokument (nach interner S3-Doku).“
+   Rule Input: dokument, Typ Document (kein Array).
+   Ausdruck: genau der Aufruf aus eurer S3-Doku, der den Object Key baut, mit
+   fileName = document(ri!dokument, "name"), type = document(ri!dokument, "extension"), identifier = document(ri!dokument, "id").
+   (Den internen Namen tippst du selbst; er kommt nicht ins Repo.)
 
 Prüfpunkt (von Hand):
-[ ] Die Rule heißt jetzt OKKP_ErgebnisBauen und lässt sich ohne Fehler speichern.
-[ ] Unter Rule Inputs stehen: ergebnisse (Map, Array), bewertungen (Map, Array), prueflaufId (Number (Integer)).
-    Abweichungen (fehlender Input, anderer Typ) nur notieren, nicht ändern.
-[ ] Interface OKKP_Kreditkontrolle öffnen: speichert ohne Fehler, keine rot markierte rule!-Stelle.
+[ ] Beide Constants gespeichert, Typ Process Model, zeigen auf Upload bzw. Download.
+[ ] OKKP_S3ObjectKey speichert ohne Fehler. Test mit einem beliebigen vorhandenen Dokument (Document-ID als Testwert):
+    Ergebnis ist ein Text (der Object Key), kein Fehler.
 
-Meldung im Chat: „Schritt 5 ok“ plus die Rule Inputs, falls sie abweichen.
-Dann kommt Schritt 6: Vorbereitung für S3 (eigene Constants, die auf eure S3-Prozessmodelle zeigen).
+Nebenbei (nur fürs spätere Aufräumen): Wenn du im Designer unter „Objects“ (über alle Applications) nach
+„ErgebnisBauen“ gesucht hast, melde, was du gefunden hast und ob es Dependents hat. Nichts löschen.
+
+Meldung im Chat: „Schritt 6 ok“ plus das Suchergebnis.
+Dann kommt Schritt 7: zwei neue Felder im Record Type OKKP_Dokument (objectKey, extension) über den Composer.
