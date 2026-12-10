@@ -1,4 +1,4 @@
-Schritt 4, Teil 1 von 4: Expression Rule OKKP_NachtragNeu anlegen
+Schritt 4, Teil 2 von 4: Expression Rule OKKP_NachtragDok anlegen
 Stand: 2026-12-10 | mit dem Appian-Assistenten (Composer)
 
 Warum so: Der Composer übernimmt bei Interfaces keinen fertigen Code (Pipeline-Modus), bei Expression Rules schon
@@ -14,59 +14,59 @@ So geht es:
 
 ---- AB HIER KOPIEREN ----
 Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_NachtragNeu an,
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_NachtragDok an,
 im selben Ordner wie OKKP_AntwortenAuswerten. Keine Rule Inputs. Ausdruck genau dieser Code, Zeichen für Zeichen.
-Zweck: Die zwei neuen Dokumenttypen und ihre 31 Felder (nur Text, keine Verweise).
+Zweck: Liest die Dokumenttypen und baut die Datensätze für Knopf 1 und 4.
+Die recordType!-Verweise zeigen auf die vorhandenen Record Types OKKP_Dokumenttyp und OKKP_Feld und deren Felder.
+Die rule!-Aufrufe zeigen auf die vorhandenen Rules OKKP_NachtragNeu und OKKP_NachtragDok.
 Muss sich ohne Fehler speichern lassen. Keine anderen Objekte ändern.
 ANFANG CODE
-/* OKKP_NachtragNeu: Daten für den Nachtrag der Einrichtung (Stand 2026-12-10). Keine Rule Inputs.
-   dok: die zwei neuen Dokumenttypen Preisblatt (PB) und ESIS-Merkblatt (ESIS).
-   felder: ihre 31 Felder. Nur Struktur, keine Kundendaten. */
-a!map(
-  dok: {
-    a!map(code: "PB", name: "Preisblatt", reihenfolge: 4),
-    a!map(code: "ESIS", name: "ESIS-Merkblatt", reihenfolge: 5)
-  },
-  felder: {
-    a!map(dok: "PB", code: "DOK-0075", abschnitt: "Allgemein", label: "Erstellt am", typ: "DATUM", pflicht: true, reihenfolge: 104),
-    a!map(dok: "PB", code: "DOK-0076", abschnitt: "Allgemein", label: "Erstellt von", typ: "TEXT", pflicht: true, reihenfolge: 105),
-    a!map(dok: "PB", code: "DOK-0077", abschnitt: "Allgemein", label: "Kreditnehmer", typ: "TEXT", pflicht: true, reihenfolge: 106),
-    a!map(dok: "PB", code: "DOK-0078", abschnitt: "Allgemein", label: "Kredit-IBAN", typ: "IBAN", pflicht: true, reihenfolge: 107),
-    a!map(dok: "PB", code: "DOK-0079", abschnitt: "Allgemein", label: "Kreditbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 108),
-    a!map(dok: "PB", code: "DOK-0080", abschnitt: "Entgelte", label: "Entgelte: Bezeichnung (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 109),
-    a!map(dok: "PB", code: "DOK-0081", abschnitt: "Entgelte", label: "Entgelte: Prozentsatz (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: false, reihenfolge: 110),
-    a!map(dok: "PB", code: "DOK-0082", abschnitt: "Entgelte", label: "Entgelte: Betrag (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 111),
-    a!map(dok: "PB", code: "DOK-0083", abschnitt: "Entgelte", label: "Entgelte: Rhythmus (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 112),
-    a!map(dok: "PB", code: "DOK-0084", abschnitt: "Entgelte", label: "Entgelte: Bankentgelt Ja oder Nein (mehrere, mit Strichpunkt getrennt)", typ: "TEXT", pflicht: true, reihenfolge: 113),
-    a!map(dok: "ESIS", code: "DOK-0107", abschnitt: "Gültigkeit", label: "Erstellt am", typ: "DATUM", pflicht: true, reihenfolge: 114),
-    a!map(dok: "ESIS", code: "DOK-0108", abschnitt: "Gültigkeit", label: "Gültig bis", typ: "DATUM", pflicht: true, reihenfolge: 115),
-    a!map(dok: "ESIS", code: "DOK-0109", abschnitt: "Allgemein", label: "Kreditnehmer", typ: "TEXT", pflicht: true, reihenfolge: 116),
-    a!map(dok: "ESIS", code: "DOK-0110", abschnitt: "Kreditgeber", label: "Name und Firmenbuchnummer", typ: "TEXT", pflicht: true, reihenfolge: 117),
-    a!map(dok: "ESIS", code: "DOK-0111", abschnitt: "Kreditgeber", label: "Adresse", typ: "TEXT", pflicht: true, reihenfolge: 118),
-    a!map(dok: "ESIS", code: "DOK-0112", abschnitt: "Kreditgeber", label: "Telefon", typ: "TEXT", pflicht: true, reihenfolge: 119),
-    a!map(dok: "ESIS", code: "DOK-0113", abschnitt: "Kreditgeber", label: "E-Mail", typ: "TEXT", pflicht: true, reihenfolge: 120),
-    a!map(dok: "ESIS", code: "DOK-0114", abschnitt: "Kreditgeber", label: "Kontaktperson", typ: "TEXT", pflicht: true, reihenfolge: 121),
-    a!map(dok: "ESIS", code: "DOK-0115", abschnitt: "Kredit", label: "Kreditbetrag und Währung", typ: "TEXT", pflicht: true, reihenfolge: 122),
-    a!map(dok: "ESIS", code: "DOK-0116", abschnitt: "Kredit", label: "Laufzeit", typ: "TEXT", pflicht: true, reihenfolge: 123),
-    a!map(dok: "ESIS", code: "DOK-0117", abschnitt: "Kredit", label: "Kreditart", typ: "TEXT", pflicht: true, reihenfolge: 124),
-    a!map(dok: "ESIS", code: "DOK-0118", abschnitt: "Kredit", label: "Sicherheitenart", typ: "TEXT", pflicht: true, reihenfolge: 125),
-    a!map(dok: "ESIS", code: "DOK-0119", abschnitt: "Konditionen und Kosten", label: "Sollzinssatz", typ: "TEXT", pflicht: true, reihenfolge: 126),
-    a!map(dok: "ESIS", code: "DOK-0120", abschnitt: "Konditionen und Kosten", label: "Effektiver Jahreszins", typ: "PROZENT", pflicht: true, reihenfolge: 127),
-    a!map(dok: "ESIS", code: "DOK-0121", abschnitt: "Konditionen und Kosten", label: "Gesamtkreditkosten", typ: "BETRAG", pflicht: true, reihenfolge: 128),
-    a!map(dok: "ESIS", code: "DOK-0122", abschnitt: "Konditionen und Kosten", label: "Zurückzuzahlender Gesamtbetrag", typ: "BETRAG", pflicht: true, reihenfolge: 129),
-    a!map(dok: "ESIS", code: "DOK-0125", abschnitt: "Auszahlung und Auflagen", label: "Auflagen während der Kreditlaufzeit", typ: "TEXT", pflicht: true, reihenfolge: 130),
-    a!map(dok: "ESIS", code: "DOK-0126", abschnitt: "Rechte und Stellen", label: "Rücktrittsrecht", typ: "TEXT", pflicht: true, reihenfolge: 131),
-    a!map(dok: "ESIS", code: "DOK-0195", abschnitt: "Konditionen und Kosten", label: "Keine Platzhalter-Punkte vorhanden (Ja oder Nein)", typ: "TEXT", pflicht: true, reihenfolge: 132),
-    a!map(dok: "ESIS", code: "DOK-0196", abschnitt: "Bewertung", label: "Schätzwert", typ: "BETRAG", pflicht: true, reihenfolge: 133),
-    a!map(dok: "ESIS", code: "DOK-0197", abschnitt: "Kosten", label: "Entgelte (wie im Preisblatt)", typ: "TEXT", pflicht: true, reihenfolge: 134)
-  }
+/* OKKP_NachtragDok: Stand der Dokumenttypen für den Nachtrag (Stand 2026-12-10). Keine Rule Inputs.
+   -> a!map(codes, ids, smsId, smsAktiv, nNeu, neu, smsAus)
+   neu: Datensätze Preisblatt und ESIS zum Anlegen. smsAus: Dokumenttyp SMS mit aktiv = false. */
+a!localVariables(
+  local!liste: a!queryRecordType(
+    recordType: recordType!OKKP_Dokumenttyp,
+    fields: {recordType!OKKP_Dokumenttyp.fields.dokumenttypId, recordType!OKKP_Dokumenttyp.fields.code, recordType!OKKP_Dokumenttyp.fields.name, recordType!OKKP_Dokumenttyp.fields.reihenfolge, recordType!OKKP_Dokumenttyp.fields.aktiv},
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+  ).data,
+  local!codes: touniformstring(a!forEach(local!liste, fv!item[recordType!OKKP_Dokumenttyp.fields.code])),
+  local!ids: tointeger(a!forEach(local!liste, fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId])),
+  local!sms: index(local!liste, wherecontains("SMS", local!codes), {}),
+  a!map(
+    codes: local!codes,
+    ids: local!ids,
+    smsId: tointeger(index(a!forEach(local!sms, fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId]), 1, 0)),
+    smsAktiv: and(count(local!sms) > 0, a!forEach(local!sms, fv!item[recordType!OKKP_Dokumenttyp.fields.aktiv] = true)),
+    nNeu: count(intersection({"PB", "ESIS"}, local!codes)),
+    neu: a!forEach(
+      rule!OKKP_NachtragNeu().dok,
+      recordType!OKKP_Dokumenttyp(
+        recordType!OKKP_Dokumenttyp.fields.code: fv!item.code,
+        recordType!OKKP_Dokumenttyp.fields.name: fv!item.name,
+        recordType!OKKP_Dokumenttyp.fields.reihenfolge: fv!item.reihenfolge,
+        recordType!OKKP_Dokumenttyp.fields.aktiv: true
+      )
+    ),
+    smsAus: a!forEach(
+      local!sms,
+      recordType!OKKP_Dokumenttyp(
+        recordType!OKKP_Dokumenttyp.fields.dokumenttypId: fv!item[recordType!OKKP_Dokumenttyp.fields.dokumenttypId],
+        recordType!OKKP_Dokumenttyp.fields.code: fv!item[recordType!OKKP_Dokumenttyp.fields.code],
+        recordType!OKKP_Dokumenttyp.fields.name: fv!item[recordType!OKKP_Dokumenttyp.fields.name],
+        recordType!OKKP_Dokumenttyp.fields.reihenfolge: fv!item[recordType!OKKP_Dokumenttyp.fields.reihenfolge],
+        recordType!OKKP_Dokumenttyp.fields.aktiv: false
+      )
+    )
+  )
 )
 ENDE CODE
 ---- BIS HIER KOPIEREN ----
 
 Prüfpunkt (von Hand):
 [ ] Rule lässt sich ohne Fehler speichern, keine Rule Inputs.
-[ ] Rule öffnen, auf „Test“ klicken: Ergebnis ist eine Map mit dok (2 Einträge: PB, ESIS) und felder (31 Einträge).
+[ ] Rule öffnen, auf „Test“ klicken: Ergebnis ist eine Map. Erwartet: nNeu 0 (oder 2, falls Preisblatt/ESIS schon angelegt),
+    smsAktiv true, neu mit 2 Einträgen, codes enthält FA, AKV, SMS.
 
-Meldung im Chat: „Teil 1 ok“ oder die Fehlermeldung von Appian (Text reicht).
-Dann kommt Teil 2 von 4.
+Meldung im Chat: „Teil 2 ok“ oder die Fehlermeldung von Appian (Text reicht).
+Dann kommt Teil 3 von 4.
