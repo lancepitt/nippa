@@ -1,157 +1,108 @@
-Schritt 11, Teil 1b: sechs Rules aus Teil 1 auf den Repo-Stand setzen, Composer-Constants löschen
-Stand: 2026-12-13 | von Hand, ohne Composer, ca. 10 Minuten
+Schritt 11, Teil 2 von 5: OKKP_FR_P500_04A und OKKP_FachlichPruefen ersetzen
+Stand: 2026-12-13 | von Hand im Rule-Editor, ca. 5 Minuten
 
-Warum: Der Composer hat in Teil 1 zusätzlich Constants angelegt, die nicht im Auftrag standen. Vermutlich hat er dabei
-Literale (z. B. 350000, Feldcodes wie "DOK-0196", Texte) durch cons!-Verweise ersetzt. Gültig ist der Code aus diesem Repo.
-Deshalb die sechs Rules von Hand auf genau diesen Code setzen (sie haben keine Record-Type-Verweise, Einfügen von Hand geht)
-und die neuen Constants danach löschen.
+Worum es geht: Ebene 3 bekommt sechs Regeln aus dem Regelwerk dazu, die sich nur mit Feldern aus Finanzierungsantrag,
+Kreditvertrag, Preisblatt und ESIS prüfen lassen. P500_04A prüft die Auflage jetzt auch in der ESIS. Ebene 2 vergleicht
+zusätzlich Preisblatt und ESIS (Vorschlag, gleiches Feld, gleicher Wert). Im Klon getestet 2026-12-13: Mit den neuen
+Demo-PDFs gibt es genau fünf Abweichungen (Name, Platzhalter, Auflage, „Unterschrift geprüft“ leer, Kontoführungsentgelt in der ESIS),
+sonst ERFUELLT oder NICHT_ANWENDBAR. Gegenprobe mit allen Werten korrekt: keine Abweichung.
 
-So geht es:
-1. Je Rule: Rule öffnen, im Ausdruck alles markieren (Cmd+A) und löschen, den Code der Rule unten einfügen, Save.
-   Rule Input bleibt daten (Map). Steht danach im Ausdruck noch ein cons!: nicht speichern, Foto schicken.
-   Steht in der Rule-Beschreibung (Description) etwas wie „Returns: Boolean …“: Beschreibung leeren oder durch
-   „siehe Kommentar im Ausdruck“ ersetzen. Zurück kommt immer eine Map (status, grund, werte), kein Boolean.
-2. Die sieben vom Composer angelegten Constants (laut Foto): OKKP_P500_05B_DOKUMENT_ESIS_OHN…, OKKP_P500_05A_DOKUMENT_ESIS,
-   OKKP_P500_05A_DOKUMENT_PREISBLATT, P200_01_OBLIGO_TICKET_THRESHOLD, OKKP_P100_07_DOKUMENT_VERA_H_DA…,
-   OKKP_P100_07_KREDITSPARTE_WOHNB…, OKKP_P100_06_MIN_SCHAETZWERT.
-3. Je Constant „Dependents“ ansehen (nach Schritt 1 sollte nichts mehr drinstehen): leer -> gleich löschen.
-   Nicht leer -> nicht löschen, Namen und Dependents notieren.
-   OKKP_TXT_S3_BUCKET, OKKP_PM_S3_UPLOAD, OKKP_PM_S3_DOWNLOAD, OKKP_ORDNER_DOKUMENTE, OKKP_PM_AUSLESEN nie löschen.
+So geht es (von Hand, ohne Composer: der Code hat keine Record-Type-Verweise, und der Composer hat in Teil 1
+ungefragt Constants angelegt):
+1. Je Rule: öffnen, im Ausdruck alles markieren (Cmd+A) und löschen, den Code unten einfügen, Save.
+2. Rule Inputs nicht ändern. Rot markiert oder Fehler beim Speichern: nichts umbauen, Foto schicken.
 
-=== OKKP_FR_P100_06 ===
+=== OKKP_FR_P500_04A ===
 ANFANG CODE
-/* P100_06 Schätzwert in der ESIS größer 0 (DOK-0196). ri!daten (Map: codes, werte, parameter) */
+/* PRF-500-04 Auflagen aus dem Antrag stehen im Kreditvertrag und (seit 2026-12-13) in der ESIS (DOK-0125). ri!daten (Map: codes, werte, parameter)
+   ESIS nur, wenn dort etwas ausgelesen ist (leer meldet schon Ebene 1 als Pflichtfeld).
+   Vergleich über die Wörter der Auflage (ab 4 Zeichen, ohne Satzzeichen): erfüllt, wenn mindestens 80 % davon im Vertragstext vorkommen.
+   So zählt eine leicht umformulierte Auflage noch als enthalten. */
 a!localVariables(
-  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0196"),
-  local!z: rule!OKKP_ZahlLesen(local!t),
-  local!werte: "Schätzwert " & if(local!t = "", "keiner", local!t),
-  if(
-    local!t = "",
-    a!map(status: "ABWEICHUNG", grund: "Schätzwert fehlt in der ESIS", werte: local!werte),
-    if(
-      isnull(local!z),
-      a!map(status: "ABWEICHUNG", grund: "Schätzwert ist keine Zahl", werte: local!werte),
-      if(local!z > 0, a!map(status: "ERFUELLT", grund: "", werte: local!werte), a!map(status: "ABWEICHUNG", grund: "Schätzwert ist nicht größer 0", werte: local!werte))
-    )
-  )
-)
-ENDE CODE
-
-=== OKKP_FR_P100_07 ===
-ANFANG CODE
-/* P100_07 VERA-H-Daten im Finanzierungsantrag befüllt (DOK-0182), nur bei Kreditsparte Wohnbau Neukredit (DOK-0025).
-   ri!daten (Map: codes, werte, parameter) */
-a!localVariables(
-  local!sparte: rule!OKKP_WertVon(ri!daten, "DOK-0025"),
-  local!v: rule!OKKP_WertVon(ri!daten, "DOK-0182"),
-  local!gilt: and(search("wohnbau", lower(local!sparte)) > 0, search("neukredit", lower(local!sparte)) > 0),
-  local!werte: "Kreditsparte " & if(local!sparte = "", "keine", local!sparte) & " | VERA-H " & if(local!v = "", "keine", local!v),
-  if(
-    not(local!gilt),
-    a!map(status: "NICHT_ANWENDBAR", grund: "Gilt nur bei Kreditsparte Wohnbau Neukredit", werte: local!werte),
-    if(local!v <> "", a!map(status: "ERFUELLT", grund: "", werte: local!werte), a!map(status: "ABWEICHUNG", grund: "VERA-H-Daten fehlen im Finanzierungsantrag", werte: local!werte))
-  )
-)
-ENDE CODE
-
-=== OKKP_FR_P200_01 ===
-ANFANG CODE
-/* P200_01 Gesamtobligo nach Finanzierung (DOK-0002) ab Parameter (350000): Ticket erforderlich. Das Ticket selbst wird nicht
-   geprüft; ab dem Grenzwert zeigt die Regel eine Abweichung als Hinweis. ri!daten (Map: codes, werte, parameter) */
-a!localVariables(
-  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0002"),
-  local!z: rule!OKKP_ZahlLesen(local!t),
-  local!g: a!defaultValue(rule!OKKP_ZahlLesen(ri!daten.parameter), 350000),
-  local!werte: "Gesamtobligo nach Finanzierung " & if(local!t = "", "keins", local!t) & " | Grenze " & local!g,
-  if(
-    isnull(local!z),
-    a!map(status: "NICHT_ANWENDBAR", grund: "Gesamtobligo nach Finanzierung fehlt oder ist keine Zahl", werte: local!werte),
-    if(
-      local!z >= local!g,
-      a!map(status: "ABWEICHUNG", grund: "Ab dieser Obligohöhe ist ein Ticket erforderlich, bitte nachweisen", werte: local!werte),
-      a!map(status: "NICHT_ANWENDBAR", grund: "Obligo unter der Grenze, kein Ticket nötig", werte: local!werte)
-    )
-  )
-)
-ENDE CODE
-
-=== OKKP_FR_P200_13A ===
-ANFANG CODE
-/* P200_13A Entgelte in der ESIS (DOK-0197) wie im Preisblatt: je Position des Preisblatts (Bezeichnung DOK-0080, Betrag DOK-0082,
-   Rhythmus DOK-0083, mit Strichpunkt getrennt) muss die ESIS eine Position mit derselben Bezeichnung, demselben Betrag und
-   demselben Rhythmus haben. Vergleich ohne Leerzeichen und Groß/Klein. ri!daten (Map: codes, werte, parameter) */
-a!localVariables(
-  local!norm: a!forEach({rule!OKKP_WertVon(ri!daten, "DOK-0080"), rule!OKKP_WertVon(ri!daten, "DOK-0082"), rule!OKKP_WertVon(ri!daten, "DOK-0083"), rule!OKKP_WertVon(ri!daten, "DOK-0197")}, fv!item),
-  local!bez: a!forEach(split(index(local!norm, 1, ""), ";"), trim(fv!item)),
-  local!bet: a!forEach(split(index(local!norm, 2, ""), ";"), trim(fv!item)),
-  local!rhy: a!forEach(split(index(local!norm, 3, ""), ";"), trim(fv!item)),
-  local!esis: a!forEach(split(index(local!norm, 4, ""), ";"), lower(substitute(fv!item, " ", ""))),
-  local!fehlt: a!flatten(
-    a!forEach(
-      local!bez,
-      a!localVariables(
-        local!b: lower(substitute(fv!item, " ", "")),
-        local!e: index(local!esis, index(where(a!forEach(local!esis, search(local!b, fv!item) > 0)), 1, 0), ""),
-        if(
-          and(
-            local!e <> "",
-            search(lower(substitute(index(local!bet, fv!index, ""), " ", "")), local!e) > 0,
-            search(lower(substitute(index(local!rhy, fv!index, ""), " ", "")), local!e) > 0
-          ),
-          {},
-          fv!item & " " & index(local!bet, fv!index, "") & " " & index(local!rhy, fv!index, "")
-        )
+  local!a: rule!OKKP_WertVon(ri!daten, "DOK-0184"),
+  local!v: rule!OKKP_WertVon(ri!daten, "DOK-0193"),
+  local!e: rule!OKKP_WertVon(ri!daten, "DOK-0125"),
+  local!norm: a!forEach(
+    {local!a, local!v, local!e},
+    trim(lower(substitute(substitute(substitute(substitute(substitute(substitute(substitute(tostring(fv!item), ".", " "), ",", " "), ";", " "), ":", " "), "(", " "), ")", " "), "-", " ")))
+  ),
+  local!woerter: a!flatten(a!forEach(split(index(local!norm, 1, ""), " "), if(len(fv!item) >= 4, fv!item, {}))),
+  /* Anteil der Auflagen-Wörter im Vertrag (2) und in der ESIS (3) */
+  local!anteile: a!forEach(
+    {2, 3},
+    a!localVariables(
+      local!ziel: index(local!norm, fv!item, ""),
+      if(
+        count(local!woerter) = 0,
+        if(and(local!ziel <> "", search(index(local!norm, 1, ""), local!ziel) > 0), 1, 0),
+        sum(a!forEach(local!woerter, if(search(fv!item, local!ziel) > 0, 1, 0))) / count(local!woerter)
       )
     )
   ),
-  local!werte: "Preisblatt " & if(index(local!norm, 1, "") = "", "keine", count(local!bez) & " Positionen") & " | ESIS " & if(index(local!norm, 4, "") = "", "keine", index(local!norm, 4, "")),
+  local!anteil: index(local!anteile, 1, 0),
+  local!werte: "Antrag " & if(local!a = "", "keine", local!a) & " | Vertrag " & if(local!v = "", "keine", local!v)
+    & " | ESIS " & if(local!e = "", "keine", local!e)
+    & if(local!a = "", "", " | Übereinstimmung Vertrag " & fixed(index(local!anteile, 1, 0) * 100, 0) & " %, ESIS " & fixed(index(local!anteile, 2, 0) * 100, 0) & " %"),
   if(
-    or(index(local!norm, 1, "") = "", index(local!norm, 4, "") = ""),
-    a!map(status: "NICHT_ANWENDBAR", grund: "Entgelte im Preisblatt oder in der ESIS nicht ausgelesen", werte: local!werte),
+    local!a = "",
+    a!map(status: "NICHT_ANWENDBAR", grund: "Keine Auflagen im Antrag", werte: local!werte),
     if(
-      count(local!fehlt) = 0,
+      and(index(local!anteile, 1, 0) >= 0.8, or(local!e = "", index(local!anteile, 2, 0) >= 0.8)),
       a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-      a!map(status: "ABWEICHUNG", grund: "In der ESIS fehlt oder weicht ab: " & joinarray(local!fehlt, "; "), werte: local!werte)
+      a!map(
+        status: "ABWEICHUNG",
+        grund: joinarray(
+          a!flatten({
+            if(index(local!anteile, 1, 0) >= 0.8, {}, if(local!v = "", "Im Kreditvertrag steht keine Auflage", "Auflage aus dem Antrag fehlt im Kreditvertrag oder weicht ab")),
+            if(or(local!e = "", index(local!anteile, 2, 0) >= 0.8), {}, "Auflage aus dem Antrag fehlt in der ESIS oder weicht ab")
+          }),
+          " | "
+        ),
+        werte: local!werte
+      )
     )
   )
 )
 ENDE CODE
 
-=== OKKP_FR_P500_05A ===
+=== OKKP_FachlichPruefen ===
 ANFANG CODE
-/* P500_05A Erstelldatum Preisblatt (DOK-0075) und ESIS (DOK-0107) befüllt. ri!daten (Map: codes, werte, parameter) */
+/* Ebene 3, Verteiler. ri!regel (Map: code, bezeichnung, parameter), ri!daten (Map: codes, werte).
+   Neue fachliche Regel: Expression Rule OKKP_FR_<Code> bauen und hier eine Zeile ergänzen. */
 a!localVariables(
-  local!p: rule!OKKP_WertVon(ri!daten, "DOK-0075"),
-  local!e: rule!OKKP_WertVon(ri!daten, "DOK-0107"),
-  local!werte: "Preisblatt " & if(local!p = "", "keins", local!p) & " | ESIS " & if(local!e = "", "keins", local!e),
-  if(
-    and(local!p <> "", local!e <> ""),
-    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-    a!map(status: "ABWEICHUNG", grund: "Erstelldatum fehlt " & if(local!p = "", "im Preisblatt", "in der ESIS"), werte: local!werte)
+  local!d: a!map(codes: ri!daten.codes, werte: ri!daten.werte, parameter: tostring(ri!regel.parameter)),
+  local!e: a!match(
+    value: tostring(ri!regel.code),
+    equals: "P100_01A", then: rule!OKKP_FR_P100_01A(daten: local!d),
+    equals: "P100_01B", then: rule!OKKP_FR_P100_01B(daten: local!d),
+    equals: "P100_03", then: rule!OKKP_FR_P100_03(daten: local!d),
+    equals: "P200_05", then: rule!OKKP_FR_P200_05(daten: local!d),
+    equals: "P500_04A", then: rule!OKKP_FR_P500_04A(daten: local!d),
+    equals: "P500_06A", then: rule!OKKP_FR_P500_06A(daten: local!d),
+    equals: "P500_06B", then: rule!OKKP_FR_P500_06B(daten: local!d),
+    equals: "P100_06", then: rule!OKKP_FR_P100_06(daten: local!d),
+    equals: "P100_07", then: rule!OKKP_FR_P100_07(daten: local!d),
+    equals: "P200_01", then: rule!OKKP_FR_P200_01(daten: local!d),
+    equals: "P200_13A", then: rule!OKKP_FR_P200_13A(daten: local!d),
+    equals: "P500_05A", then: rule!OKKP_FR_P500_05A(daten: local!d),
+    equals: "P500_05B", then: rule!OKKP_FR_P500_05B(daten: local!d),
+    default: a!map(status: "NICHT_ANWENDBAR", grund: "Keine Expression Rule für " & ri!regel.code, werte: "")
+  ),
+  a!map(
+    ebene: 3,
+    bezugCode: ri!regel.code,
+    pruefung: ri!regel.bezeichnung,
+    werte: local!e.werte,
+    status: local!e.status,
+    grund: local!e.grund,
+    rang: rule!OKKP_Rang(local!e.status)
   )
 )
 ENDE CODE
 
-=== OKKP_FR_P500_05B ===
-ANFANG CODE
-/* P500_05B ESIS ohne Platzhalter-Punkte (DOK-0195, Ja oder Nein laut Auslesen). ri!daten (Map: codes, werte, parameter) */
-a!localVariables(
-  local!u: trim(lower(rule!OKKP_WertVon(ri!daten, "DOK-0195"))),
-  local!werte: "Keine Platzhalter: " & if(local!u = "", "nicht ausgelesen", rule!OKKP_WertVon(ri!daten, "DOK-0195")),
-  if(
-    left(local!u, 2) = "ja",
-    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-    if(
-      left(local!u, 4) = "nein",
-      a!map(status: "ABWEICHUNG", grund: "Platzhalter-Punkte in der ESIS", werte: local!werte),
-      a!map(status: "NICHT_ANWENDBAR", grund: "Nicht eindeutig ausgelesen, bitte an der ESIS prüfen", werte: local!werte)
-    )
-  )
-)
-ENDE CODE
 
 Prüfpunkt:
-[ ] Sechs Rules gespeichert, in keiner steht cons!.
-[ ] Die sieben Constants gelöscht (oder mit Dependents notiert).
+[ ] Beide speichern ohne Fehler, Rule Inputs unverändert.
+[ ] OKKP_FachlichPruefen enthält jetzt 13 Zeilen equals: … then: rule!OKKP_FR_… (7 bisher, 6 neu), keine rot markiert.
 
-Meldung im Chat: „Teil 1b ok“ plus die Namen der gelöschten Constants. Dann kommt Teil 2 von 5.
+Meldung im Chat: „Teil 2 ok“ oder Foto der Meldung. Dann kommt Teil 3 von 5.
