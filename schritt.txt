@@ -1,5 +1,5 @@
-Schritt 11, Teil 2 von 5: OKKP_FR_P500_04A und OKKP_FachlichPruefen ersetzen
-Stand: 2026-12-13 | von Hand im Rule-Editor, ca. 5 Minuten
+Schritt 11, Teil 3 von 5: vier Rules für den Daten-Nachtrag anlegen
+Stand: 2026-12-13 | 3a von Hand, 3b bis 3d mit dem Composer (je Rule ein neuer Chat)
 
 Worum es geht: Ebene 3 bekommt sechs Regeln aus dem Regelwerk dazu, die sich nur mit Feldern aus Finanzierungsantrag,
 Kreditvertrag, Preisblatt und ESIS prüfen lassen. P500_04A prüft die Auflage jetzt auch in der ESIS. Ebene 2 vergleicht
@@ -7,102 +7,263 @@ zusätzlich Preisblatt und ESIS (Vorschlag, gleiches Feld, gleicher Wert). Im Kl
 Demo-PDFs gibt es genau fünf Abweichungen (Name, Platzhalter, Auflage, „Unterschrift geprüft“ leer, Kontoführungsentgelt in der ESIS),
 sonst ERFUELLT oder NICHT_ANWENDBAR. Gegenprobe mit allen Werten korrekt: keine Abweichung.
 
-So geht es (von Hand, ohne Composer: der Code hat keine Record-Type-Verweise, und der Composer hat in Teil 1
-ungefragt Constants angelegt):
-1. Je Rule: öffnen, im Ausdruck alles markieren (Cmd+A) und löschen, den Code unten einfügen, Save.
-2. Rule Inputs nicht ändern. Rot markiert oder Fehler beim Speichern: nichts umbauen, Foto schicken.
-
-=== OKKP_FR_P500_04A ===
+=== 3a) OKKP_Nachtrag3Daten (von Hand, keine Record-Type-Verweise) ===
+Neue Expression Rule OKKP_Nachtrag3Daten im selben Ordner wie OKKP_FR_P500_06B anlegen, keine Rule Inputs,
+Ausdruck genau dieser Code, Save. Keine Constants anlegen.
 ANFANG CODE
-/* PRF-500-04 Auflagen aus dem Antrag stehen im Kreditvertrag und (seit 2026-12-13) in der ESIS (DOK-0125). ri!daten (Map: codes, werte, parameter)
-   ESIS nur, wenn dort etwas ausgelesen ist (leer meldet schon Ebene 1 als Pflichtfeld).
-   Vergleich über die Wörter der Auflage (ab 4 Zeichen, ohne Satzzeichen): erfüllt, wenn mindestens 80 % davon im Vertragstext vorkommen.
-   So zählt eine leicht umformulierte Auflage noch als enthalten. */
-a!localVariables(
-  local!a: rule!OKKP_WertVon(ri!daten, "DOK-0184"),
-  local!v: rule!OKKP_WertVon(ri!daten, "DOK-0193"),
-  local!e: rule!OKKP_WertVon(ri!daten, "DOK-0125"),
-  local!norm: a!forEach(
-    {local!a, local!v, local!e},
-    trim(lower(substitute(substitute(substitute(substitute(substitute(substitute(substitute(tostring(fv!item), ".", " "), ",", " "), ";", " "), ":", " "), "(", " "), ")", " "), "-", " ")))
-  ),
-  local!woerter: a!flatten(a!forEach(split(index(local!norm, 1, ""), " "), if(len(fv!item) >= 4, fv!item, {}))),
-  /* Anteil der Auflagen-Wörter im Vertrag (2) und in der ESIS (3) */
-  local!anteile: a!forEach(
-    {2, 3},
-    a!localVariables(
-      local!ziel: index(local!norm, fv!item, ""),
-      if(
-        count(local!woerter) = 0,
-        if(and(local!ziel <> "", search(index(local!norm, 1, ""), local!ziel) > 0), 1, 0),
-        sum(a!forEach(local!woerter, if(search(fv!item, local!ziel) > 0, 1, 0))) / count(local!woerter)
-      )
-    )
-  ),
-  local!anteil: index(local!anteile, 1, 0),
-  local!werte: "Antrag " & if(local!a = "", "keine", local!a) & " | Vertrag " & if(local!v = "", "keine", local!v)
-    & " | ESIS " & if(local!e = "", "keine", local!e)
-    & if(local!a = "", "", " | Übereinstimmung Vertrag " & fixed(index(local!anteile, 1, 0) * 100, 0) & " %, ESIS " & fixed(index(local!anteile, 2, 0) * 100, 0) & " %"),
-  if(
-    local!a = "",
-    a!map(status: "NICHT_ANWENDBAR", grund: "Keine Auflagen im Antrag", werte: local!werte),
-    if(
-      and(index(local!anteile, 1, 0) >= 0.8, or(local!e = "", index(local!anteile, 2, 0) >= 0.8)),
-      a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-      a!map(
-        status: "ABWEICHUNG",
-        grund: joinarray(
-          a!flatten({
-            if(index(local!anteile, 1, 0) >= 0.8, {}, if(local!v = "", "Im Kreditvertrag steht keine Auflage", "Auflage aus dem Antrag fehlt im Kreditvertrag oder weicht ab")),
-            if(or(local!e = "", index(local!anteile, 2, 0) >= 0.8), {}, "Auflage aus dem Antrag fehlt in der ESIS oder weicht ab")
-          }),
-          " | "
-        ),
-        werte: local!werte
-      )
-    )
-  )
+/* OKKP_Nachtrag3Daten: neue Prüfregeln für Preisblatt und ESIS als reine Daten (Stand 2026-12-13). Keine Rule Inputs.
+   -> a!map(fach, abgleiche, zuordnungen)
+   fach: neue Regeln für Ebene 3 (Logik je Code in OKKP_FR_<Code>). abgleiche: neue Merkmale für Ebene 2.
+   zuordnungen: welches Feld (Feldcode) zu welchem Merkmal (Code) gehört, an welcher Stelle; auch für vorhandene Merkmale. */
+a!map(
+  fach: {
+    a!map(code: "P100_06", bezeichnung: "PRF-100-06 Schätzwert in der ESIS größer 0", beschreibung: "Schätzwert (DOK-0196) ist eine Zahl größer 0.", parameter: null, reihenfolge: 8),
+    a!map(code: "P100_07", bezeichnung: "PRF-100-07 VERA-H-Daten bei Wohnbau Neukredit", beschreibung: "Bei Kreditsparte Wohnbau Neukredit (DOK-0025) sind die VERA-H-Daten (DOK-0182) befüllt.", parameter: null, reihenfolge: 9),
+    a!map(code: "P200_01", bezeichnung: "PRF-200-01 Ticket ab Obligo-Grenze", beschreibung: "Ab Gesamtobligo nach Finanzierung (DOK-0002) gleich Parameter ist ein Ticket nötig (Hinweis, Ticket wird nicht geprüft).", parameter: "350000", reihenfolge: 10),
+    a!map(code: "P200_13A", bezeichnung: "PRF-200-13 Entgelte in der ESIS wie im Preisblatt", beschreibung: "Jede Position im Preisblatt (DOK-0080, DOK-0082, DOK-0083) steht mit Betrag und Rhythmus in der ESIS (DOK-0197).", parameter: null, reihenfolge: 11),
+    a!map(code: "P500_05A", bezeichnung: "PRF-500-05 Erstelldatum Preisblatt und ESIS", beschreibung: "Erstelldatum Preisblatt (DOK-0075) und ESIS (DOK-0107) befüllt.", parameter: null, reihenfolge: 12),
+    a!map(code: "P500_05B", bezeichnung: "PRF-500-05 ESIS ohne Platzhalter-Punkte", beschreibung: "In der ESIS keine Platzhalter-Punkte (DOK-0195 Ja).", parameter: null, reihenfolge: 13)
+  },
+  abgleiche: {
+    a!map(code: "B12", merkmal: "Kreditart", vergleichsart: "TEXT", toleranz: null, reihenfolge: 12),
+    a!map(code: "B13", merkmal: "Effektiver Jahreszins", vergleichsart: "WERT", toleranz: 0, reihenfolge: 13),
+    a!map(code: "B14", merkmal: "Zu zahlender Gesamtbetrag", vergleichsart: "WERT", toleranz: 0, reihenfolge: 14),
+    a!map(code: "B15", merkmal: "Kreditgeber", vergleichsart: "ENTHAELT", toleranz: null, reihenfolge: 15),
+    a!map(code: "B16", merkmal: "Kreditgeber-Adresse", vergleichsart: "TEXT", toleranz: null, reihenfolge: 16)
+  },
+  zuordnungen: {
+    a!map(abgleich: "B01", feld: "DOK-0077", stelle: 3),
+    a!map(abgleich: "B01", feld: "DOK-0109", stelle: 4),
+    a!map(abgleich: "B03", feld: "DOK-0078", stelle: 3),
+    a!map(abgleich: "B04", feld: "DOK-0079", stelle: 3),
+    a!map(abgleich: "B11", feld: "DOK-0118", stelle: 3),
+    a!map(abgleich: "B12", feld: "DOK-0010", stelle: 1),
+    a!map(abgleich: "B12", feld: "DOK-0117", stelle: 2),
+    a!map(abgleich: "B13", feld: "DOK-0066", stelle: 1),
+    a!map(abgleich: "B13", feld: "DOK-0120", stelle: 2),
+    a!map(abgleich: "B14", feld: "DOK-0065", stelle: 1),
+    a!map(abgleich: "B14", feld: "DOK-0122", stelle: 2),
+    a!map(abgleich: "B15", feld: "DOK-0054", stelle: 1),
+    a!map(abgleich: "B15", feld: "DOK-0110", stelle: 2),
+    a!map(abgleich: "B16", feld: "DOK-0055", stelle: 1),
+    a!map(abgleich: "B16", feld: "DOK-0111", stelle: 2)
+  }
 )
 ENDE CODE
 
-=== OKKP_FachlichPruefen ===
+Danach 3b bis 3d mit dem Composer, je Rule ein neuer Chat (sie haben Record-Type-Verweise).
+
+So geht es:
+1. Neuen Composer-Chat öffnen.
+2. Den Block (von „---- AB HIER KOPIEREN ----“ bis „---- BIS HIER KOPIEREN ----“) kopieren und abschicken.
+3. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Fehler im selben Chat zurückmelden, nicht selbst nachbessern.
+
+=== 3b) OKKP_Nachtrag3Fach ===
+
+---- AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
+Der Code enthält 10 recordType!-Verweise auf den vorhandenen Record Type OKKP_FachRegel. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Nachtrag3Daten).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+
+== OKKP_Nachtrag3Fach ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Keine Rule Inputs.
 ANFANG CODE
-/* Ebene 3, Verteiler. ri!regel (Map: code, bezeichnung, parameter), ri!daten (Map: codes, werte).
-   Neue fachliche Regel: Expression Rule OKKP_FR_<Code> bauen und hier eine Zeile ergänzen. */
+/* OKKP_Nachtrag3Fach: neue Ebene-3-Regeln (OKKP_FachRegel), die es noch nicht gibt (Stand 2026-12-13). Keine Rule Inputs.
+   -> a!map(nNeu, nFehlt, neu): nNeu = schon angelegt, nFehlt = noch anzulegen, neu = Datensätze für a!writeRecords. */
 a!localVariables(
-  local!d: a!map(codes: ri!daten.codes, werte: ri!daten.werte, parameter: tostring(ri!regel.parameter)),
-  local!e: a!match(
-    value: tostring(ri!regel.code),
-    equals: "P100_01A", then: rule!OKKP_FR_P100_01A(daten: local!d),
-    equals: "P100_01B", then: rule!OKKP_FR_P100_01B(daten: local!d),
-    equals: "P100_03", then: rule!OKKP_FR_P100_03(daten: local!d),
-    equals: "P200_05", then: rule!OKKP_FR_P200_05(daten: local!d),
-    equals: "P500_04A", then: rule!OKKP_FR_P500_04A(daten: local!d),
-    equals: "P500_06A", then: rule!OKKP_FR_P500_06A(daten: local!d),
-    equals: "P500_06B", then: rule!OKKP_FR_P500_06B(daten: local!d),
-    equals: "P100_06", then: rule!OKKP_FR_P100_06(daten: local!d),
-    equals: "P100_07", then: rule!OKKP_FR_P100_07(daten: local!d),
-    equals: "P200_01", then: rule!OKKP_FR_P200_01(daten: local!d),
-    equals: "P200_13A", then: rule!OKKP_FR_P200_13A(daten: local!d),
-    equals: "P500_05A", then: rule!OKKP_FR_P500_05A(daten: local!d),
-    equals: "P500_05B", then: rule!OKKP_FR_P500_05B(daten: local!d),
-    default: a!map(status: "NICHT_ANWENDBAR", grund: "Keine Expression Rule für " & ri!regel.code, werte: "")
+  local!soll: rule!OKKP_Nachtrag3Daten().fach,
+  local!da: touniformstring(
+    a!forEach(
+      a!queryRecordType(
+        recordType: recordType!OKKP_FachRegel,
+        fields: {recordType!OKKP_FachRegel.fields.code},
+        pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+      ).data,
+      fv!item[recordType!OKKP_FachRegel.fields.code]
+    )
   ),
+  local!fehlt: index(local!soll, where(a!forEach(local!soll, not(contains(local!da, tostring(fv!item.code))))), {}),
   a!map(
-    ebene: 3,
-    bezugCode: ri!regel.code,
-    pruefung: ri!regel.bezeichnung,
-    werte: local!e.werte,
-    status: local!e.status,
-    grund: local!e.grund,
-    rang: rule!OKKP_Rang(local!e.status)
+    nNeu: count(local!soll) - count(local!fehlt),
+    nFehlt: count(local!fehlt),
+    neu: a!forEach(
+      local!fehlt,
+      recordType!OKKP_FachRegel(
+        recordType!OKKP_FachRegel.fields.code: fv!item.code,
+        recordType!OKKP_FachRegel.fields.bezeichnung: fv!item.bezeichnung,
+        recordType!OKKP_FachRegel.fields.beschreibung: fv!item.beschreibung,
+        recordType!OKKP_FachRegel.fields.parameter: fv!item.parameter,
+        recordType!OKKP_FachRegel.fields.reihenfolge: fv!item.reihenfolge,
+        recordType!OKKP_FachRegel.fields.aktiv: true
+      )
+    )
   )
 )
 ENDE CODE
+---- BIS HIER KOPIEREN ----
+
+=== 3c) OKKP_Nachtrag3Abgl ===
+
+---- AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
+Der Code enthält 10 recordType!-Verweise auf den vorhandenen Record Type OKKP_Abgleich. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Nachtrag3Daten).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+
+== OKKP_Nachtrag3Abgl ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Keine Rule Inputs.
+ANFANG CODE
+/* OKKP_Nachtrag3Abgl: neue Ebene-2-Merkmale (OKKP_Abgleich), die es noch nicht gibt (Stand 2026-12-13). Keine Rule Inputs.
+   -> a!map(nNeu, nFehlt, neu): nNeu = schon angelegt, nFehlt = noch anzulegen, neu = Datensätze für a!writeRecords. */
+a!localVariables(
+  local!soll: rule!OKKP_Nachtrag3Daten().abgleiche,
+  local!da: touniformstring(
+    a!forEach(
+      a!queryRecordType(
+        recordType: recordType!OKKP_Abgleich,
+        fields: {recordType!OKKP_Abgleich.fields.code},
+        pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+      ).data,
+      fv!item[recordType!OKKP_Abgleich.fields.code]
+    )
+  ),
+  local!fehlt: index(local!soll, where(a!forEach(local!soll, not(contains(local!da, tostring(fv!item.code))))), {}),
+  a!map(
+    nNeu: count(local!soll) - count(local!fehlt),
+    nFehlt: count(local!fehlt),
+    neu: a!forEach(
+      local!fehlt,
+      recordType!OKKP_Abgleich(
+        recordType!OKKP_Abgleich.fields.code: fv!item.code,
+        recordType!OKKP_Abgleich.fields.merkmal: fv!item.merkmal,
+        recordType!OKKP_Abgleich.fields.vergleichsart: fv!item.vergleichsart,
+        recordType!OKKP_Abgleich.fields.toleranz: fv!item.toleranz,
+        recordType!OKKP_Abgleich.fields.reihenfolge: fv!item.reihenfolge,
+        recordType!OKKP_Abgleich.fields.aktiv: true
+      )
+    )
+  )
+)
+ENDE CODE
+---- BIS HIER KOPIEREN ----
+
+=== 3d) OKKP_Nachtrag3Zuord ===
+
+---- AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
+Der Code enthält 19 recordType!-Verweise auf die vorhandenen Record Types OKKP_Abgleich und OKKP_AbgleichFeld und OKKP_Feld. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Nachtrag3Daten).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+
+== OKKP_Nachtrag3Zuord ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Keine Rule Inputs.
+ANFANG CODE
+/* OKKP_Nachtrag3Zuord: Feldzuordnungen (OKKP_AbgleichFeld) für die Merkmale aus OKKP_Nachtrag3Daten, die es noch nicht gibt
+   (Stand 2026-12-13). Keine Rule Inputs. Braucht die Merkmale B12 bis B16 (Knopf 2) vorher.
+   -> a!map(nNeu, nFehlt, offen, neu): offen = Feld- oder Merkmalcodes, die es (noch) nicht gibt. */
+a!localVariables(
+  local!soll: rule!OKKP_Nachtrag3Daten().zuordnungen,
+  local!abgl: a!queryRecordType(
+    recordType: recordType!OKKP_Abgleich,
+    fields: {recordType!OKKP_Abgleich.fields.abgleichId, recordType!OKKP_Abgleich.fields.code},
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+  ).data,
+  local!aCodes: touniformstring(a!forEach(local!abgl, fv!item[recordType!OKKP_Abgleich.fields.code])),
+  local!aIds: tointeger(a!forEach(local!abgl, fv!item[recordType!OKKP_Abgleich.fields.abgleichId])),
+  local!feld: a!queryRecordType(
+    recordType: recordType!OKKP_Feld,
+    fields: {recordType!OKKP_Feld.fields.feldId, recordType!OKKP_Feld.fields.code},
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+  ).data,
+  local!fCodes: touniformstring(a!forEach(local!feld, fv!item[recordType!OKKP_Feld.fields.code])),
+  local!fIds: tointeger(a!forEach(local!feld, fv!item[recordType!OKKP_Feld.fields.feldId])),
+  local!da: touniformstring(
+    a!forEach(
+      a!queryRecordType(
+        recordType: recordType!OKKP_AbgleichFeld,
+        fields: {recordType!OKKP_AbgleichFeld.fields.abgleichId, recordType!OKKP_AbgleichFeld.fields.feldId},
+        pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+      ).data,
+      fv!item[recordType!OKKP_AbgleichFeld.fields.abgleichId] & "-" & fv!item[recordType!OKKP_AbgleichFeld.fields.feldId]
+    )
+  ),
+  /* je Soll-Zeile: Ids suchen (0 = gibt es nicht) */
+  local!z: a!forEach(
+    local!soll,
+    a!map(
+      aId: tointeger(index(local!aIds, index(wherecontains(tostring(fv!item.abgleich), local!aCodes), 1, 0), 0)),
+      fId: tointeger(index(local!fIds, index(wherecontains(tostring(fv!item.feld), local!fCodes), 1, 0), 0)),
+      stelle: fv!item.stelle,
+      text: fv!item.abgleich & "/" & fv!item.feld
+    )
+  ),
+  /* je Zeile: 0 = Code fehlt, 1 = schon zugeordnet, 2 = noch anzulegen */
+  local!art: a!forEach(local!z, if(or(fv!item.aId = 0, fv!item.fId = 0), 0, if(contains(local!da, fv!item.aId & "-" & fv!item.fId), 1, 2))),
+  local!offen: index(a!forEach(local!z, fv!item.text), wherecontains(0, local!art), {}),
+  local!fehlt: index(local!z, wherecontains(2, local!art), {}),
+  a!map(
+    nNeu: count(wherecontains(1, local!art)),
+    nFehlt: count(local!fehlt),
+    offen: touniformstring(local!offen),
+    neu: a!forEach(
+      local!fehlt,
+      recordType!OKKP_AbgleichFeld(
+        recordType!OKKP_AbgleichFeld.fields.abgleichId: fv!item.aId,
+        recordType!OKKP_AbgleichFeld.fields.feldId: fv!item.fId,
+        recordType!OKKP_AbgleichFeld.fields.reihenfolge: fv!item.stelle
+      )
+    )
+  )
+)
+ENDE CODE
+---- BIS HIER KOPIEREN ----
 
 
 Prüfpunkt:
-[ ] Beide speichern ohne Fehler, Rule Inputs unverändert.
-[ ] OKKP_FachlichPruefen enthält jetzt 13 Zeilen equals: … then: rule!OKKP_FR_… (7 bisher, 6 neu), keine rot markiert.
+[ ] Vier Rules speichern ohne Fehler, keine Rule Inputs.
+[ ] „Test“ bei OKKP_Nachtrag3Fach: nFehlt 6. Bei OKKP_Nachtrag3Abgl: nFehlt 5. Bei OKKP_Nachtrag3Zuord: nFehlt 5, offen mit 10 Einträgen (B12 bis B16, die kommen erst in Teil 4).
 
-Meldung im Chat: „Teil 2 ok“ oder Foto der Meldung. Dann kommt Teil 3 von 5.
+Meldung im Chat: „Teil 3 ok“ oder Foto der Meldung. Dann kommt Teil 4 von 5.
