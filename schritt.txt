@@ -1,96 +1,114 @@
-Schritt 11, Teil 4 von 5: Interface OKKP_EinrichtungNachtrag3 anlegen und Knöpfe 1 bis 3 klicken
-Stand: 2026-12-13 | von Hand im Interface-Editor
+Schritt 11, Teil 3d neu: OKKP_Nachtrag3Zuord ersetzen (Fehler in Teil 4)
+Stand: 2026-12-13 | mit dem Composer, ein neuer Chat
 
-Worum es geht: Ebene 3 bekommt sechs Regeln aus dem Regelwerk dazu, die sich nur mit Feldern aus Finanzierungsantrag,
-Kreditvertrag, Preisblatt und ESIS prüfen lassen. P500_04A prüft die Auflage jetzt auch in der ESIS. Ebene 2 vergleicht
-zusätzlich Preisblatt und ESIS (Vorschlag, gleiches Feld, gleicher Wert). Im Klon getestet 2026-12-13: Mit den neuen
-Demo-PDFs gibt es genau fünf Abweichungen (Name, Platzhalter, Auflage, „Unterschrift geprüft“ leer, Kontoführungsentgelt in der ESIS),
-sonst ERFUELLT oder NICHT_ANWENDBAR. Gegenprobe mit allen Werten korrekt: keine Abweichung.
+Warum: Teil 4 zeigt „OKKP_AbgleichFeld must be indexed by its corresponding record type fields or relationships“.
+Der Code aus nippa greift nur über recordType!-Feldverweise auf Records zu (im Klon geprüft, der jetzt jeden anderen
+Zugriff als Fehler meldet). Wahrscheinliche Ursache: In OKKP_Nachtrag3Zuord haben drei Record Types gleichnamige Felder
+(abgleichId in OKKP_Abgleich und OKKP_AbgleichFeld, feldId in OKKP_Feld und OKKP_AbgleichFeld), und beim Auflösen
+der UUIDs wurde ein Feld des falschen Record Types genommen. Deshalb die Rule noch einmal ersetzen, mit Zuordnungstabelle.
+
+Vorher prüfen (1 Minute): OKKP_Nachtrag3Zuord öffnen, „Test“. Kommt derselbe Fehler, ist sie die Ursache.
+OKKP_Nachtrag3Fach und OKKP_Nachtrag3Abgl ebenso testen; fehlerfrei mit nFehlt 6 bzw. 5 heißt: nur Zuord ersetzen.
 
 So geht es:
-1. Neues Interface OKKP_EinrichtungNachtrag3 im selben Ordner wie OKKP_EinrichtungNachtrag anlegen, Expression Mode.
-2. Alles zwischen ANFANG CODE und ENDE CODE einfügen, Save Changes. Keine Record-Type-Verweise, nur rule!-Aufrufe.
-3. In der Vorschau der Reihe nach „1 | Regeln anlegen“, „2 | Merkmale anlegen“, „3 | Feldzuordnungen anlegen“ klicken.
-4. Rot markiert oder Fehler: nichts umbauen, Foto schicken.
+1. Neuen Composer-Chat öffnen.
+2. Den Block (von „---- AB HIER KOPIEREN ----“ bis „---- BIS HIER KOPIEREN ----“) kopieren und abschicken.
+3. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Fehler im selben Chat zurückmelden, nicht selbst nachbessern.
 
+---- AB HIER KOPIEREN ----
+Auftrag:
+Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den gesamten Ausdruck der vorhandenen Expression Rule OKKP_Nachtrag3Zuord jeweils durch den Code unten, Zeichen für Zeichen.
+Nichts vom alten Ausdruck behalten, Name, Ordner und Rule Inputs bleiben.
+Der Code enthält 19 recordType!-Verweise auf die vorhandenen Record Types OKKP_Abgleich und OKKP_AbgleichFeld und OKKP_Feld. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Nachtrag3Daten).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+Besonders wichtig bei dieser Rule: Jeder Feldverweis gehört zu genau dem Record Type, der vor „.fields“ steht.
+Gleichnamige Felder anderer Record Types sind andere Felder mit anderer UUID:
+- recordType!OKKP_Abgleich.fields.abgleichId und .code: Felder von OKKP_Abgleich (local!abgl, local!aCodes, local!aIds)
+- recordType!OKKP_Feld.fields.feldId und .code: Felder von OKKP_Feld (local!feld, local!fCodes, local!fIds)
+- recordType!OKKP_AbgleichFeld.fields.abgleichId, .feldId und .reihenfolge: Felder von OKKP_AbgleichFeld
+  (local!da und der Konstruktor recordType!OKKP_AbgleichFeld( … ) unten)
+Nach dem Speichern selbst prüfen: Jede aufgelöste Feld-UUID stammt aus dem Record Type davor. Dann „Test“: kein Fehler,
+nFehlt 5 und offen mit 10 Einträgen (falls Teil 4 noch nicht geklickt) bzw. nFehlt 15 und offen leer (nach Knopf 2).
+
+== OKKP_Nachtrag3Zuord ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Keine Rule Inputs.
 ANFANG CODE
-/* OKKP_EinrichtungNachtrag3 (Stand 2026-12-13): neue Prüfregeln für Preisblatt und ESIS anlegen.
-   Daten und Datensätze kommen aus den Rules OKKP_Nachtrag3Fach, OKKP_Nachtrag3Abgl und OKKP_Nachtrag3Zuord.
-   Knöpfe 1 bis 3 der Reihe nach klicken; je Knopf genau ein Smart Service. */
+/* OKKP_Nachtrag3Zuord: Feldzuordnungen (OKKP_AbgleichFeld) für die Merkmale aus OKKP_Nachtrag3Daten, die es noch nicht gibt
+   (Stand 2026-12-13). Keine Rule Inputs. Braucht die Merkmale B12 bis B16 (Knopf 2) vorher.
+   -> a!map(nNeu, nFehlt, offen, neu): offen = Feld- oder Merkmalcodes, die es (noch) nicht gibt. */
 a!localVariables(
-  local!lauf: 0,
-  local!meldung: "",
-  local!fach: a!refreshVariable(value: rule!OKKP_Nachtrag3Fach(), refreshOnVarChange: local!lauf),
-  local!abgl: a!refreshVariable(value: rule!OKKP_Nachtrag3Abgl(), refreshOnVarChange: local!lauf),
-  local!zuord: a!refreshVariable(value: rule!OKKP_Nachtrag3Zuord(), refreshOnVarChange: local!lauf),
-  local!zeilen: {
-    a!map(name: "1 | Ebene 3: neue Regeln", fertig: local!fach.nFehlt = 0, text: local!fach.nNeu & " von " & (local!fach.nNeu + local!fach.nFehlt)),
-    a!map(name: "2 | Ebene 2: neue Merkmale", fertig: local!abgl.nFehlt = 0, text: local!abgl.nNeu & " von " & (local!abgl.nNeu + local!abgl.nFehlt)),
-    a!map(name: "3 | Ebene 2: Feldzuordnungen", fertig: and(local!zuord.nFehlt = 0, count(local!zuord.offen) = 0), text: local!zuord.nNeu & " von " & (local!zuord.nNeu + local!zuord.nFehlt + count(local!zuord.offen)))
-  },
-  a!sectionLayout(
-    label: "Nachtrag Prüfregeln: Preisblatt und ESIS",
-    contents: {
-      a!richTextDisplayField(
-        labelPosition: "COLLAPSED",
-        value: a!forEach(
-          local!zeilen,
-          a!richTextItem(text: fv!item.name & ": " & fv!item.text & char(10), color: if(fv!item.fertig, "POSITIVE", "STANDARD"))
-        )
-      ),
-      a!richTextDisplayField(
-        labelPosition: "COLLAPSED",
-        value: a!richTextItem(text: local!meldung, style: "STRONG"),
-        showWhen: local!meldung <> ""
-      ),
-      a!buttonArrayLayout(
-        align: "START",
-        buttons: {
-          a!buttonWidget(
-            label: "1 | Regeln anlegen",
-            style: "SOLID",
-            disabled: local!fach.nFehlt = 0,
-            saveInto: a!writeRecords(
-              records: local!fach.neu,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 1 erledigt")},
-              onError: a!save(local!meldung, "Schritt 1 fehlgeschlagen")
-            )
-          ),
-          a!buttonWidget(
-            label: "2 | Merkmale anlegen",
-            style: "SOLID",
-            disabled: local!abgl.nFehlt = 0,
-            saveInto: a!writeRecords(
-              records: local!abgl.neu,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 2 erledigt")},
-              onError: a!save(local!meldung, "Schritt 2 fehlgeschlagen")
-            )
-          ),
-          a!buttonWidget(
-            label: "3 | Feldzuordnungen anlegen",
-            style: "SOLID",
-            disabled: or(local!abgl.nFehlt > 0, local!zuord.nFehlt = 0),
-            saveInto: a!writeRecords(
-              records: local!zuord.neu,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 3 erledigt")},
-              onError: a!save(local!meldung, "Schritt 3 fehlgeschlagen")
-            )
-          )
-        }
-      ),
-      a!richTextDisplayField(
-        labelPosition: "COLLAPSED",
-        value: a!richTextItem(text: "Diese Feld- oder Merkmalcodes fehlen noch: " & joinarray(local!zuord.offen, ", "), color: "NEGATIVE"),
-        showWhen: and(local!abgl.nFehlt = 0, count(local!zuord.offen) > 0)
+  local!soll: rule!OKKP_Nachtrag3Daten().zuordnungen,
+  local!abgl: a!queryRecordType(
+    recordType: recordType!OKKP_Abgleich,
+    fields: {recordType!OKKP_Abgleich.fields.abgleichId, recordType!OKKP_Abgleich.fields.code},
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+  ).data,
+  local!aCodes: touniformstring(a!forEach(local!abgl, fv!item[recordType!OKKP_Abgleich.fields.code])),
+  local!aIds: tointeger(a!forEach(local!abgl, fv!item[recordType!OKKP_Abgleich.fields.abgleichId])),
+  local!feld: a!queryRecordType(
+    recordType: recordType!OKKP_Feld,
+    fields: {recordType!OKKP_Feld.fields.feldId, recordType!OKKP_Feld.fields.code},
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+  ).data,
+  local!fCodes: touniformstring(a!forEach(local!feld, fv!item[recordType!OKKP_Feld.fields.code])),
+  local!fIds: tointeger(a!forEach(local!feld, fv!item[recordType!OKKP_Feld.fields.feldId])),
+  local!da: touniformstring(
+    a!forEach(
+      a!queryRecordType(
+        recordType: recordType!OKKP_AbgleichFeld,
+        fields: {recordType!OKKP_AbgleichFeld.fields.abgleichId, recordType!OKKP_AbgleichFeld.fields.feldId},
+        pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+      ).data,
+      fv!item[recordType!OKKP_AbgleichFeld.fields.abgleichId] & "-" & fv!item[recordType!OKKP_AbgleichFeld.fields.feldId]
+    )
+  ),
+  /* je Soll-Zeile: Ids suchen (0 = gibt es nicht) */
+  local!z: a!forEach(
+    local!soll,
+    a!map(
+      aId: tointeger(index(local!aIds, index(wherecontains(tostring(fv!item.abgleich), local!aCodes), 1, 0), 0)),
+      fId: tointeger(index(local!fIds, index(wherecontains(tostring(fv!item.feld), local!fCodes), 1, 0), 0)),
+      stelle: fv!item.stelle,
+      text: fv!item.abgleich & "/" & fv!item.feld
+    )
+  ),
+  /* je Zeile: 0 = Code fehlt, 1 = schon zugeordnet, 2 = noch anzulegen */
+  local!art: a!forEach(local!z, if(or(fv!item.aId = 0, fv!item.fId = 0), 0, if(contains(local!da, fv!item.aId & "-" & fv!item.fId), 1, 2))),
+  local!offen: index(a!forEach(local!z, fv!item.text), wherecontains(0, local!art), {}),
+  local!fehlt: index(local!z, wherecontains(2, local!art), {}),
+  a!map(
+    nNeu: count(wherecontains(1, local!art)),
+    nFehlt: count(local!fehlt),
+    offen: touniformstring(local!offen),
+    neu: a!forEach(
+      local!fehlt,
+      recordType!OKKP_AbgleichFeld(
+        recordType!OKKP_AbgleichFeld.fields.abgleichId: fv!item.aId,
+        recordType!OKKP_AbgleichFeld.fields.feldId: fv!item.fId,
+        recordType!OKKP_AbgleichFeld.fields.reihenfolge: fv!item.stelle
       )
-    }
+    )
   )
 )
 ENDE CODE
+---- BIS HIER KOPIEREN ----
 
 Prüfpunkt:
-[ ] Speichert ohne Fehler.
-[ ] Nach Knopf 3 alle drei Zeilen grün: 6 von 6, 5 von 5, 15 von 15.
-[ ] Record Type OKKP_FachRegel: 13 Zeilen. OKKP_Abgleich: 16 Zeilen. OKKP_AbgleichFeld: 37 Zeilen.
+[ ] OKKP_Nachtrag3Zuord speichert ohne Fehler, „Test“ ohne Fehler.
+[ ] OKKP_EinrichtungNachtrag3 öffnen: Vorschau erscheint (drei Zeilen, drei Knöpfe). Dann weiter mit Teil 4 ab Punkt 3.
 
-Meldung im Chat: „Teil 4 ok“ oder Foto der Meldung. Dann kommt Teil 5 von 5.
+Meldung im Chat: „Teil 3d ok“ oder Foto der Meldung. Bleibt der Fehler, bitte Foto vom Test der drei Rules Fach, Abgl, Zuord.
