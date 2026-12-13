@@ -1,5 +1,5 @@
-Korrektur 1, Teil 1 von 4: sechs alte Regeln ersetzen, Daten-Rule anlegen, Verweise sichten
-Stand: 2026-12-13 | von Hand, ca. 15 Minuten
+Korrektur 1, Teil 2 von 4: Matrix-Rule ersetzen und drei Korrektur-Rules anlegen
+Stand: 2026-12-13 | mit dem Composer, je Rule ein neuer Chat
 
 Worum es geht: Teil 5 von Schritt 11 hat gezeigt, dass in DEV die Stammdaten der ersten Prüfregeln nicht stimmen
 (OKKP_FachRegel 1 bis 7 mit anderen Bezeichnungen, OKKP_Abgleich B01 bis B11 nur mit Code) und dass in OKKP_AbgleichMatrix
@@ -7,168 +7,473 @@ die Record-Type-Verweise nicht aufgelöst sind. Die Korrektur bringt alles auf d
 Zeilen, legt fehlende Zuordnungen an, löscht nichts, mehrfaches Klicken schadet nicht. Im Klon gegen genau diesen DEV-Zustand
 getestet: danach genau die fünf gezielten Abweichungen.
 
-So geht es (von Hand, ohne Composer; keine Record-Type-Verweise):
-1. Die sechs Rules unten je öffnen, Ausdruck ganz ersetzen (Cmd+A, einfügen), Save. Rule Input daten (Map) bleibt.
-   Grund: Die Bezeichnungen in DEV passen zu anderen Prüfungen (z. B. „IBAN Konsistenz“ bei P200_05), vermutlich steht auch
-   in diesen Rules nicht der Code aus dem Repo. Ersetzen ist schneller als vergleichen.
-2. Neue Expression Rule OKKP_Korr1Daten im selben Ordner wie OKKP_Nachtrag3Daten anlegen, keine Rule Inputs, Code unten, Save.
-3. Diese Rules mit Record-Type-Verweisen öffnen und nur nachsehen, ob links neben Zeilen ein Warnsymbol steht oder
-   „recordType!{urn:com:appian:recordtype:datatype}“ im Text vorkommt (wie in OKKP_AbgleichMatrix):
-   OKKP_Stammdaten, OKKP_PruefeAlle, OKKP_AbgleichMatrix, OKKP_ErgebnisBauen, OKKP_PrueflaeufeListe, OKKP_PrueflaufIdAus, OKKP_PrueflaufLesen
-   OKKP_WerteLesen, OKKP_ErgebnisseLesen, OKKP_PrueflaufBauen, OKKP_DokumenteBauen, OKKP_Nachtrag3Fach, OKKP_Nachtrag3Abgl, OKKP_Nachtrag3Zuord
-   Nichts ändern, nur die Namen mit Warnsymbol notieren. OKKP_AbgleichMatrix wird in Teil 2 ohnehin ersetzt.
+Je Rule ein neuer Composer-Chat, in dieser Reihenfolge. Nach jedem Chat selbst nachsehen: Ausdruck beginnt mit dem Kommentar
+aus dem Code, ungefähr gleich viele Zeilen, keine Warnsymbole, „Test“ wie unten. Stimmt etwas nicht: im selben Chat melden.
 
-=== OKKP_FR_P100_01A ===
-ANFANG CODE
-/* PRF-100-01 Bewilligungsvermerk mit Bewilliger und Datum. ri!daten (Map: codes, werte, parameter) */
-a!localVariables(
-  local!b: rule!OKKP_WertVon(ri!daten, "DOK-0013"),
-  local!d: rule!OKKP_WertVon(ri!daten, "DOK-0014"),
-  local!werte: "Bewilliger " & local!b & " | Datum " & local!d,
-  if(
-    and(local!b <> "", local!d <> ""),
-    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-    a!map(status: "ABWEICHUNG", grund: if(local!b = "", "Bewilliger fehlt im Bewilligungsvermerk", "Bewilligungsdatum fehlt im Bewilligungsvermerk"), werte: local!werte)
-  )
-)
-ENDE CODE
+So geht es:
+1. Neuen Composer-Chat öffnen.
+2. Den Block (von „---- AB HIER KOPIEREN ----“ bis „---- BIS HIER KOPIEREN ----“) kopieren und abschicken.
+3. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Fehler im selben Chat zurückmelden, nicht selbst nachbessern.
 
-=== OKKP_FR_P100_01B ===
+=== 2a) OKKP_AbgleichMatrix ===
+
+---- AB HIER KOPIEREN ----
+Auftrag:
+Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den gesamten Ausdruck der vorhandenen Expression Rule OKKP_AbgleichMatrix jeweils durch den Code unten, Zeichen für Zeichen.
+Nichts vom alten Ausdruck behalten, Name, Ordner und Rule Inputs bleiben.
+Der Code enthält 18 recordType!-Verweise auf die vorhandenen Record Types OKKP_Abgleich und OKKP_AbgleichFeld. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Stammdaten, OKKP_WertVon).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+
+WICHTIG: Den Code unten vollständig und Zeichen für Zeichen übernehmen, nichts selbst schreiben oder kürzen.
+Nur die recordType!-Verweise durch ihre aufgelöste Form ersetzen: Record-Type-UUID UND Feld-UUID, nie den Platzhalter
+„recordType!{urn:com:appian:recordtype:datatype}“ stehen lassen. Gleichnamige Felder verschiedener Record Types
+(z. B. code, abgleichId, feldId) haben verschiedene UUIDs: immer die des Record Types vor „.fields“.
+Selbstprüfung nach dem Speichern, alles melden: a) etwa 56 Zeilen, beginnt mit „/* Zeilen der Abgleichansicht. ri!daten “;
+b) keine Warnsymbole, kein unaufgelöster Verweis; c) Test mit daten = a!map(codes: {}, werte: {}): Liste von Maps mit code, merkmal und zellen, eine Zeile je aktivem Merkmal (vor der Korrektur 5, danach 16), keine leere Liste.
+== OKKP_AbgleichMatrix ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Rule Inputs in genau dieser Reihenfolge:
+1. daten | Typ Map
 ANFANG CODE
-/* PRF-100-01 Bewilligung nicht älter als Parameter Tage (365). ri!daten (Map: codes, werte, parameter) */
+/* Zeilen der Abgleichansicht. ri!daten (Map: codes, werte)
+   -> Map-Liste (code, merkmal, zellen: Text je Dokumenttyp in Stammdaten-Reihenfolge, "–" wenn das Dokument das Merkmal nicht hat) */
 a!localVariables(
-  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0014"),
-  local!d: rule!OKKP_DatumLesen(local!t),
-  local!n: a!defaultValue(rule!OKKP_ZahlLesen(ri!daten.parameter), 365),
-  local!werte: "Bewilligungsdatum " & local!t & " | heute " & text(today(), "dd.mm.yyyy"),
-  if(
-    isnull(local!d),
-    a!map(status: "NICHT_ANWENDBAR", grund: "Bewilligungsdatum fehlt oder ist kein Datum", werte: local!werte),
-    if(
-      local!d > today(),
-      a!map(status: "ABWEICHUNG", grund: "Bewilligungsdatum liegt in der Zukunft", werte: local!werte),
-      if(
-        /* Datum minus Datum ergibt ein Interval, daher gegen „heute minus n Tage“ vergleichen (Datum minus Zahl ergibt ein Datum) */
-        local!d >= today() - local!n,
-        a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-        a!map(status: "ABWEICHUNG", grund: "Bewilligung ist älter als " & local!n & " Tage (Stichtag " & text(today() - local!n, "dd.mm.yyyy") & ")", werte: local!werte)
+  local!st: rule!OKKP_Stammdaten(),
+  local!abgl: a!queryRecordType(
+    recordType: recordType!OKKP_Abgleich,
+    fields: {
+      recordType!OKKP_Abgleich.fields.abgleichId,
+      recordType!OKKP_Abgleich.fields.code,
+      recordType!OKKP_Abgleich.fields.merkmal,
+      recordType!OKKP_Abgleich.fields.reihenfolge
+    },
+    filters: a!queryFilter(field: recordType!OKKP_Abgleich.fields.aktiv, operator: "=", value: true),
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000, sort: a!sortInfo(field: recordType!OKKP_Abgleich.fields.reihenfolge, ascending: true))
+  ).data,
+  local!af: a!queryRecordType(
+    recordType: recordType!OKKP_AbgleichFeld,
+    fields: {
+      recordType!OKKP_AbgleichFeld.fields.abgleichFeldId,
+      recordType!OKKP_AbgleichFeld.fields.abgleichId,
+      recordType!OKKP_AbgleichFeld.fields.feldId,
+      recordType!OKKP_AbgleichFeld.fields.reihenfolge
+    },
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000, sort: a!sortInfo(field: recordType!OKKP_AbgleichFeld.fields.reihenfolge, ascending: true))
+  ).data,
+  local!afAbgl: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.abgleichId])),
+  local!afFeld: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.feldId])),
+  local!fIds: tointeger(a!forEach(local!st.felder, fv!item.feldId)),
+  local!fDok: tointeger(a!forEach(local!st.felder, fv!item.dokumenttypId)),
+  local!fCode: touniformstring(a!forEach(local!st.felder, fv!item.code)),
+  a!forEach(
+    local!abgl,
+    a!localVariables(
+      local!abglFelder: index(local!afFeld, wherecontains(tointeger(fv!item[recordType!OKKP_Abgleich.fields.abgleichId]), local!afAbgl), {}),
+      local!idx: reject(fn!isnull, a!forEach(local!abglFelder, index(wherecontains(tointeger(fv!item), local!fIds), 1, null))),
+      a!map(
+        code: fv!item[recordType!OKKP_Abgleich.fields.code],
+        merkmal: fv!item[recordType!OKKP_Abgleich.fields.merkmal],
+        zellen: a!forEach(
+          local!st.dokumente,
+          a!localVariables(
+            local!treffer: intersection(tointeger(local!idx), wherecontains(tointeger(fv!item.dokumenttypId), local!fDok)),
+            if(
+              count(local!treffer) = 0,
+              "–",
+              a!localVariables(
+                local!w: rule!OKKP_WertVon(ri!daten, index(local!fCode, local!treffer[1], "")),
+                if(local!w = "", "kein Wert", local!w)
+              )
+            )
+          )
+        )
       )
     )
   )
 )
 ENDE CODE
+---- BIS HIER KOPIEREN ----
 
-=== OKKP_FR_P100_03 ===
-ANFANG CODE
-/* PRF-100-03 Obligo vor und nach Finanzierung ausgewiesen. ri!daten (Map: codes, werte, parameter) */
-a!localVariables(
-  local!v: rule!OKKP_WertVon(ri!daten, "DOK-0001"),
-  local!n: rule!OKKP_WertVon(ri!daten, "DOK-0002"),
-  local!werte: "vor " & local!v & " | nach " & local!n,
-  if(
-    and(local!v <> "", local!n <> ""),
-    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-    a!map(status: "ABWEICHUNG", grund: "Gesamtobligo " & if(local!v = "", "vor", "nach") & " Finanzierung ist nicht ausgewiesen", werte: local!werte)
-  )
-)
-ENDE CODE
+=== 2b) OKKP_Korr1Fach ===
 
-=== OKKP_FR_P200_05 ===
-ANFANG CODE
-/* PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte. ri!daten (Map: codes, werte, parameter) */
-a!localVariables(
-  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0190"),
-  local!werte: if(local!t = "", "keine gefunden", local!t),
-  if(
-    search("...", local!t) > 0,
-    a!map(status: "ABWEICHUNG", grund: "Platzhalter-Punkte im Vertrag: Wert fehlt", werte: local!werte),
-    a!map(status: "ERFUELLT", grund: "", werte: local!werte)
-  )
-)
-ENDE CODE
+---- AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
+Der Code enthält 23 recordType!-Verweise auf den vorhandenen Record Type OKKP_FachRegel. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Korr1Daten, OKKP_Nachtrag3Daten).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+WICHTIG: Den Code unten vollständig und Zeichen für Zeichen übernehmen, nichts selbst schreiben oder kürzen.
+Nur die recordType!-Verweise durch ihre aufgelöste Form ersetzen: Record-Type-UUID UND Feld-UUID, nie den Platzhalter
+„recordType!{urn:com:appian:recordtype:datatype}“ stehen lassen. Gleichnamige Felder verschiedener Record Types
+(z. B. code, abgleichId, feldId) haben verschiedene UUIDs: immer die des Record Types vor „.fields“.
+Selbstprüfung nach dem Speichern, alles melden: a) etwa 66 Zeilen, beginnt mit „/* OKKP_Korr1Fach: OKKP_FachRegel auf de“;
+b) keine Warnsymbole, kein unaufgelöster Verweis; c) Test: Map mit nOk 6, nFalsch 7, fehlt leer und neu mit 7 Records OKKP_FachRegel (die Codes P100_01A bis P500_06B).
 
-=== OKKP_FR_P500_06A ===
+== OKKP_Korr1Fach ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Keine Rule Inputs.
 ANFANG CODE
-/* PRF-500-06 Vertragsort und Vertragsdatum eingetragen. ri!daten (Map: codes, werte, parameter) */
+/* OKKP_Korr1Fach: OKKP_FachRegel auf den Soll-Stand bringen (Stand 2026-12-13). Keine Rule Inputs.
+   Soll: OKKP_Korr1Daten und OKKP_Nachtrag3Daten. Vergleicht je Code bezeichnung, beschreibung, parameter, reihenfolge, aktiv.
+   -> a!map(nOk, nFalsch, fehlt, neu): neu = geänderte Datensätze (mit fachRegelId) für a!writeRecords, fehlt = Codes ohne Zeile */
 a!localVariables(
-  local!o: rule!OKKP_WertVon(ri!daten, "DOK-0073"),
-  local!d: rule!OKKP_WertVon(ri!daten, "DOK-0074"),
-  local!werte: "Ort " & local!o & " | Datum " & local!d,
-  if(
-    and(local!o <> "", local!d <> ""),
-    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-    a!map(status: "ABWEICHUNG", grund: if(local!o = "", "Vertragsort fehlt", "Vertragsdatum fehlt (füllt der Kunde aus)"), werte: local!werte)
-  )
-)
-ENDE CODE
-
-=== OKKP_FR_P500_06B ===
-ANFANG CODE
-/* PRF-500-06 Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock. ri!daten (Map: codes, werte, parameter)
-   Das LLM beantwortet Feld DOK-0188 mit Ja oder Nein. */
-a!localVariables(
-  local!u: trim(lower(rule!OKKP_WertVon(ri!daten, "DOK-0188"))),
-  local!werte: "Alle mit Geburtsdatum: " & if(local!u = "", "nicht ausgelesen", rule!OKKP_WertVon(ri!daten, "DOK-0188")),
-  if(
-    left(local!u, 2) = "ja",
-    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
-    if(
-      left(local!u, 4) = "nein",
-      a!map(status: "ABWEICHUNG", grund: "Nicht alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock", werte: local!werte),
-      a!map(status: "NICHT_ANWENDBAR", grund: "Unterschriftenblock nicht eindeutig ausgelesen, bitte am Vertrag prüfen", werte: local!werte)
+  local!soll: a!flatten({rule!OKKP_Korr1Daten().fach, rule!OKKP_Nachtrag3Daten().fach}),
+  local!ist: a!queryRecordType(
+    recordType: recordType!OKKP_FachRegel,
+    fields: {
+      recordType!OKKP_FachRegel.fields.fachRegelId,
+      recordType!OKKP_FachRegel.fields.code,
+      recordType!OKKP_FachRegel.fields.bezeichnung,
+      recordType!OKKP_FachRegel.fields.beschreibung,
+      recordType!OKKP_FachRegel.fields.parameter,
+      recordType!OKKP_FachRegel.fields.reihenfolge,
+      recordType!OKKP_FachRegel.fields.aktiv
+    },
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+  ).data,
+  local!m: a!forEach(
+    local!ist,
+    a!map(
+      id: fv!item[recordType!OKKP_FachRegel.fields.fachRegelId],
+      code: tostring(fv!item[recordType!OKKP_FachRegel.fields.code]),
+      text: tostring(fv!item[recordType!OKKP_FachRegel.fields.bezeichnung]) & "|" & tostring(fv!item[recordType!OKKP_FachRegel.fields.beschreibung])
+        & "|" & tostring(fv!item[recordType!OKKP_FachRegel.fields.parameter]) & "|" & tostring(fv!item[recordType!OKKP_FachRegel.fields.reihenfolge])
+        & "|" & if(fv!item[recordType!OKKP_FachRegel.fields.aktiv] = true, "ja", "nein")
+    )
+  ),
+  local!mCodes: touniformstring(a!forEach(local!m, fv!item.code)),
+  /* je Soll-Zeile: 0 = keine Zeile, 1 = stimmt, 2 = weicht ab */
+  local!z: a!forEach(
+    local!soll,
+    a!localVariables(
+      local!p: index(wherecontains(tostring(fv!item.code), local!mCodes), 1, 0),
+      local!sollText: tostring(fv!item.bezeichnung) & "|" & tostring(fv!item.beschreibung) & "|" & tostring(fv!item.parameter)
+        & "|" & tostring(fv!item.reihenfolge) & "|ja",
+      a!map(
+        art: if(local!p = 0, 0, if(index(local!m, local!p, null).text = local!sollText, 1, 2)),
+        id: if(local!p = 0, null, index(local!m, local!p, null).id),
+        code: fv!item.code
+      )
+    )
+  ),
+  local!art: tointeger(a!forEach(local!z, fv!item.art)),
+  local!falschZ: wherecontains(2, local!art),
+  a!map(
+    nOk: count(wherecontains(1, local!art)),
+    nFalsch: count(local!falschZ),
+    fehlt: touniformstring(index(a!forEach(local!z, fv!item.code), wherecontains(0, local!art), {})),
+    neu: a!forEach(
+      local!falschZ,
+      a!localVariables(
+        local!s: index(local!soll, fv!item, null),
+        recordType!OKKP_FachRegel(
+          recordType!OKKP_FachRegel.fields.fachRegelId: index(local!z, fv!item, null).id,
+          recordType!OKKP_FachRegel.fields.code: local!s.code,
+          recordType!OKKP_FachRegel.fields.bezeichnung: local!s.bezeichnung,
+          recordType!OKKP_FachRegel.fields.beschreibung: local!s.beschreibung,
+          recordType!OKKP_FachRegel.fields.parameter: local!s.parameter,
+          recordType!OKKP_FachRegel.fields.reihenfolge: local!s.reihenfolge,
+          recordType!OKKP_FachRegel.fields.aktiv: true
+        )
+      )
     )
   )
 )
 ENDE CODE
+---- BIS HIER KOPIEREN ----
 
-=== OKKP_Korr1Daten === (neu anlegen, keine Rule Inputs)
+=== 2c) OKKP_Korr1Abgl ===
+
+---- AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
+Der Code enthält 24 recordType!-Verweise auf den vorhandenen Record Type OKKP_Abgleich. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Korr1Daten, OKKP_Nachtrag3Daten).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+WICHTIG: Den Code unten vollständig und Zeichen für Zeichen übernehmen, nichts selbst schreiben oder kürzen.
+Nur die recordType!-Verweise durch ihre aufgelöste Form ersetzen: Record-Type-UUID UND Feld-UUID, nie den Platzhalter
+„recordType!{urn:com:appian:recordtype:datatype}“ stehen lassen. Gleichnamige Felder verschiedener Record Types
+(z. B. code, abgleichId, feldId) haben verschiedene UUIDs: immer die des Record Types vor „.fields“.
+Selbstprüfung nach dem Speichern, alles melden: a) etwa 67 Zeilen, beginnt mit „/* OKKP_Korr1Abgl: OKKP_Abgleich auf den“;
+b) keine Warnsymbole, kein unaufgelöster Verweis; c) Test: Map mit nOk 5, nFalsch 11, fehlt leer und neu mit 11 Records OKKP_Abgleich (B01 bis B11).
+
+== OKKP_Korr1Abgl ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Keine Rule Inputs.
 ANFANG CODE
-/* OKKP_Korr1Daten: Soll-Stand der ersten Prüfregeln (Ebene 3, Codes P100_01A bis P500_06B) und der Merkmale B01 bis B11
-   (Ebene 2) samt Feldzuordnungen, wie bei der Einrichtung vorgesehen (Stand 2026-12-13). Keine Rule Inputs.
-   Die neueren Regeln und Merkmale stehen in OKKP_Nachtrag3Daten. -> a!map(fach, abgleiche, zuordnungen) */
-a!map(
-  fach: {
-    a!map(code: "P100_01A", bezeichnung: "PRF-100-01 Bewilligungsvermerk mit Bewilliger und Datum", beschreibung: "Bewilliger (DOK-0013) und Bewilligungsdatum (DOK-0014) im Finanzierungsantrag nicht leer.", parameter: null, reihenfolge: 1),
-    a!map(code: "P100_01B", bezeichnung: "PRF-100-01 Bewilligung nicht älter als 365 Tage", beschreibung: "Bewilligungsdatum (DOK-0014) zwischen heute minus 365 Tage und heute.", parameter: "365", reihenfolge: 2),
-    a!map(code: "P100_03", bezeichnung: "PRF-100-03 Obligo vor und nach Finanzierung ausgewiesen", beschreibung: "Gesamtobligo vor (DOK-0001) und nach Finanzierung (DOK-0002) befüllt.", parameter: null, reihenfolge: 3),
-    a!map(code: "P200_05", bezeichnung: "PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte", beschreibung: "Im Kreditvertrag (DOK-0190) stehen keine Platzhalter-Punkte.", parameter: null, reihenfolge: 4),
-    a!map(code: "P500_04A", bezeichnung: "PRF-500-04 Auflagen aus dem Antrag stehen im Kreditvertrag und in der ESIS", beschreibung: "Auflagen aus dem Finanzierungsantrag (DOK-0184) stehen im Kreditvertrag (DOK-0193) und in der ESIS (DOK-0125). Vergleich über die Wörter der Auflage, ab 80 Prozent Übereinstimmung erfüllt.", parameter: null, reihenfolge: 5),
-    a!map(code: "P500_06A", bezeichnung: "PRF-500-06 Vertragsort und Vertragsdatum eingetragen", beschreibung: "Vertragsort (DOK-0073) und Vertragsdatum (DOK-0074) im Kreditvertrag befüllt.", parameter: null, reihenfolge: 6),
-    a!map(code: "P500_06B", bezeichnung: "PRF-500-06 Vertragsparteien mit Geburtsdatum am Unterschriftenblock", beschreibung: "Alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock (DOK-0188, Ja oder Nein laut Auslesen).", parameter: null, reihenfolge: 7)
-  },
-  abgleiche: {
-    a!map(code: "B01", merkmal: "Kreditnehmer", vergleichsart: "TEXT", toleranz: null, reihenfolge: 1),
-    a!map(code: "B02", merkmal: "Geburtsdatum", vergleichsart: "WERT", toleranz: null, reihenfolge: 2),
-    a!map(code: "B03", merkmal: "Kredit-IBAN", vergleichsart: "WERT", toleranz: null, reihenfolge: 3),
-    a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0, reihenfolge: 4),
-    a!map(code: "B05", merkmal: "Laufzeitende", vergleichsart: "WERT", toleranz: null, reihenfolge: 5),
-    a!map(code: "B06", merkmal: "Sollzinssatz", vergleichsart: "WERT", toleranz: 0, reihenfolge: 6),
-    a!map(code: "B07", merkmal: "Ratenanzahl", vergleichsart: "WERT", toleranz: 0, reihenfolge: 7),
-    a!map(code: "B08", merkmal: "Ratenhöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 8),
-    a!map(code: "B09", merkmal: "Ratenbeginn", vergleichsart: "WERT", toleranz: null, reihenfolge: 9),
-    a!map(code: "B10", merkmal: "Sicherheitenbetrag / Pfandrechtshöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 10),
-    a!map(code: "B11", merkmal: "Sicherheitsart", vergleichsart: "TEXT", toleranz: null, reihenfolge: 11)
-  },
-  zuordnungen: {
-    a!map(abgleich: "B01", feld: "DOK-0015", stelle: 1), a!map(abgleich: "B01", feld: "DOK-0051", stelle: 2),
-    a!map(abgleich: "B02", feld: "DOK-0022", stelle: 1), a!map(abgleich: "B02", feld: "DOK-0052", stelle: 2),
-    a!map(abgleich: "B03", feld: "DOK-0012", stelle: 1), a!map(abgleich: "B03", feld: "DOK-0050", stelle: 2),
-    a!map(abgleich: "B04", feld: "DOK-0011", stelle: 1), a!map(abgleich: "B04", feld: "DOK-0180", stelle: 2),
-    a!map(abgleich: "B05", feld: "DOK-0028", stelle: 1), a!map(abgleich: "B05", feld: "DOK-0058", stelle: 2),
-    a!map(abgleich: "B06", feld: "DOK-0032", stelle: 1), a!map(abgleich: "B06", feld: "DOK-0059", stelle: 2),
-    a!map(abgleich: "B07", feld: "DOK-0041", stelle: 1), a!map(abgleich: "B07", feld: "DOK-0062", stelle: 2),
-    a!map(abgleich: "B08", feld: "DOK-0042", stelle: 1), a!map(abgleich: "B08", feld: "DOK-0063", stelle: 2),
-    a!map(abgleich: "B09", feld: "DOK-0043", stelle: 1), a!map(abgleich: "B09", feld: "DOK-0064", stelle: 2),
-    a!map(abgleich: "B10", feld: "DOK-0047", stelle: 1), a!map(abgleich: "B10", feld: "DOK-0068", stelle: 2),
-    a!map(abgleich: "B11", feld: "DOK-0048", stelle: 1), a!map(abgleich: "B11", feld: "DOK-0069", stelle: 2)
-  }
+/* OKKP_Korr1Abgl: OKKP_Abgleich auf den Soll-Stand bringen (Stand 2026-12-13). Keine Rule Inputs.
+   Soll: OKKP_Korr1Daten und OKKP_Nachtrag3Daten. Vergleicht je Code merkmal, vergleichsart, toleranz, reihenfolge, aktiv.
+   -> a!map(nOk, nFalsch, fehlt, neu): neu = geänderte Datensätze (mit abgleichId) für a!writeRecords, fehlt = Codes ohne Zeile */
+a!localVariables(
+  local!soll: a!flatten({rule!OKKP_Korr1Daten().abgleiche, rule!OKKP_Nachtrag3Daten().abgleiche}),
+  local!ist: a!queryRecordType(
+    recordType: recordType!OKKP_Abgleich,
+    fields: {
+      recordType!OKKP_Abgleich.fields.abgleichId,
+      recordType!OKKP_Abgleich.fields.code,
+      recordType!OKKP_Abgleich.fields.merkmal,
+      recordType!OKKP_Abgleich.fields.vergleichsart,
+      recordType!OKKP_Abgleich.fields.toleranz,
+      recordType!OKKP_Abgleich.fields.reihenfolge,
+      recordType!OKKP_Abgleich.fields.aktiv
+    },
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+  ).data,
+  local!m: a!forEach(
+    local!ist,
+    a!map(
+      id: fv!item[recordType!OKKP_Abgleich.fields.abgleichId],
+      code: tostring(fv!item[recordType!OKKP_Abgleich.fields.code]),
+      text: tostring(fv!item[recordType!OKKP_Abgleich.fields.merkmal]) & "|" & tostring(fv!item[recordType!OKKP_Abgleich.fields.vergleichsart])
+        & "|" & if(isnull(fv!item[recordType!OKKP_Abgleich.fields.toleranz]), "", text(fv!item[recordType!OKKP_Abgleich.fields.toleranz], "0.00"))
+        & "|" & tostring(fv!item[recordType!OKKP_Abgleich.fields.reihenfolge])
+        & "|" & if(fv!item[recordType!OKKP_Abgleich.fields.aktiv] = true, "ja", "nein")
+    )
+  ),
+  local!mCodes: touniformstring(a!forEach(local!m, fv!item.code)),
+  /* je Soll-Zeile: 0 = keine Zeile, 1 = stimmt, 2 = weicht ab */
+  local!z: a!forEach(
+    local!soll,
+    a!localVariables(
+      local!p: index(wherecontains(tostring(fv!item.code), local!mCodes), 1, 0),
+      local!sollText: tostring(fv!item.merkmal) & "|" & tostring(fv!item.vergleichsart)
+        & "|" & if(isnull(fv!item.toleranz), "", text(fv!item.toleranz, "0.00")) & "|" & tostring(fv!item.reihenfolge) & "|ja",
+      a!map(
+        art: if(local!p = 0, 0, if(index(local!m, local!p, null).text = local!sollText, 1, 2)),
+        id: if(local!p = 0, null, index(local!m, local!p, null).id),
+        code: fv!item.code
+      )
+    )
+  ),
+  local!art: tointeger(a!forEach(local!z, fv!item.art)),
+  local!falschZ: wherecontains(2, local!art),
+  a!map(
+    nOk: count(wherecontains(1, local!art)),
+    nFalsch: count(local!falschZ),
+    fehlt: touniformstring(index(a!forEach(local!z, fv!item.code), wherecontains(0, local!art), {})),
+    neu: a!forEach(
+      local!falschZ,
+      a!localVariables(
+        local!s: index(local!soll, fv!item, null),
+        recordType!OKKP_Abgleich(
+          recordType!OKKP_Abgleich.fields.abgleichId: index(local!z, fv!item, null).id,
+          recordType!OKKP_Abgleich.fields.code: local!s.code,
+          recordType!OKKP_Abgleich.fields.merkmal: local!s.merkmal,
+          recordType!OKKP_Abgleich.fields.vergleichsart: local!s.vergleichsart,
+          recordType!OKKP_Abgleich.fields.toleranz: local!s.toleranz,
+          recordType!OKKP_Abgleich.fields.reihenfolge: local!s.reihenfolge,
+          recordType!OKKP_Abgleich.fields.aktiv: true
+        )
+      )
+    )
+  )
 )
 ENDE CODE
+---- BIS HIER KOPIEREN ----
+
+=== 2d) OKKP_Korr1Zuord ===
+
+---- AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
+Der Code enthält 29 recordType!-Verweise auf die vorhandenen Record Types OKKP_Abgleich und OKKP_AbgleichFeld und OKKP_Feld. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Korr1Daten, OKKP_Nachtrag3Daten).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+WICHTIG: Den Code unten vollständig und Zeichen für Zeichen übernehmen, nichts selbst schreiben oder kürzen.
+Nur die recordType!-Verweise durch ihre aufgelöste Form ersetzen: Record-Type-UUID UND Feld-UUID, nie den Platzhalter
+„recordType!{urn:com:appian:recordtype:datatype}“ stehen lassen. Gleichnamige Felder verschiedener Record Types
+(z. B. code, abgleichId, feldId) haben verschiedene UUIDs: immer die des Record Types vor „.fields“.
+Selbstprüfung nach dem Speichern, alles melden: a) etwa 130 Zeilen, beginnt mit „/* OKKP_Korr1Zuord: Feldzuordnungen (OKK“;
+b) keine Warnsymbole, kein unaufgelöster Verweis; c) Test: Map mit nOk, nKorr, nNeu, ueber, offen und neu; offen ist leer. Die Zahlen hängen vom Stand in DEV ab, bitte nennen.
+
+== OKKP_Korr1Zuord ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Keine Rule Inputs.
+ANFANG CODE
+/* OKKP_Korr1Zuord: Feldzuordnungen (OKKP_AbgleichFeld) aller Merkmale auf den Soll-Stand bringen (Stand 2026-12-13). Keine Rule Inputs.
+   Soll: OKKP_Korr1Daten und OKKP_Nachtrag3Daten. Je Merkmal: richtige Zeilen bleiben, Zeilen mit falscher Stelle werden
+   korrigiert, Zeilen mit falschem Feld bekommen ein fehlendes Feld, was dann noch fehlt, wird neu angelegt. Nichts wird gelöscht.
+   -> a!map(nOk, nKorr, nNeu, ueber, offen, neu): neu = Datensätze für a!writeRecords (geänderte mit abgleichFeldId, neue ohne),
+      ueber = abgleichFeldId überzähliger falscher Zeilen, offen = Merkmal- oder Feldcodes, die es nicht gibt */
+a!localVariables(
+  local!soll: a!flatten({rule!OKKP_Korr1Daten().zuordnungen, rule!OKKP_Nachtrag3Daten().zuordnungen}),
+  local!sA: touniformstring(a!forEach(local!soll, fv!item.abgleich)),
+  local!abgl: a!queryRecordType(
+    recordType: recordType!OKKP_Abgleich,
+    fields: {recordType!OKKP_Abgleich.fields.abgleichId, recordType!OKKP_Abgleich.fields.code},
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+  ).data,
+  local!aCodes: touniformstring(a!forEach(local!abgl, fv!item[recordType!OKKP_Abgleich.fields.code])),
+  local!aIds: tointeger(a!forEach(local!abgl, fv!item[recordType!OKKP_Abgleich.fields.abgleichId])),
+  local!feld: a!queryRecordType(
+    recordType: recordType!OKKP_Feld,
+    fields: {recordType!OKKP_Feld.fields.feldId, recordType!OKKP_Feld.fields.code},
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
+  ).data,
+  local!fCodes: touniformstring(a!forEach(local!feld, fv!item[recordType!OKKP_Feld.fields.code])),
+  local!fIds: tointeger(a!forEach(local!feld, fv!item[recordType!OKKP_Feld.fields.feldId])),
+  local!af: a!queryRecordType(
+    recordType: recordType!OKKP_AbgleichFeld,
+    fields: {
+      recordType!OKKP_AbgleichFeld.fields.abgleichFeldId,
+      recordType!OKKP_AbgleichFeld.fields.abgleichId,
+      recordType!OKKP_AbgleichFeld.fields.feldId,
+      recordType!OKKP_AbgleichFeld.fields.reihenfolge
+    },
+    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000, sort: a!sortInfo(field: recordType!OKKP_AbgleichFeld.fields.abgleichFeldId, ascending: true))
+  ).data,
+  local!afId: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.abgleichFeldId])),
+  local!afA: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.abgleichId])),
+  local!afF: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.feldId])),
+  local!afS: tointeger(a!forEach(local!af, fv!item[recordType!OKKP_AbgleichFeld.fields.reihenfolge])),
+  local!offen: touniformstring(
+    index(
+      a!forEach(local!soll, fv!item.abgleich & "/" & fv!item.feld),
+      where(a!forEach(local!soll, or(not(contains(local!aCodes, tostring(fv!item.abgleich))), not(contains(local!fCodes, tostring(fv!item.feld)))))),
+      {}
+    )
+  ),
+  /* je Merkmal ein Ergebnis: ok, upd (Maps id, fId, stelle), neu (Maps fId, stelle), ueber (Ids) */
+  local!je: a!forEach(
+    union(local!sA, touniformstring({})),
+    a!localVariables(
+      local!aId: tointeger(index(local!aIds, index(wherecontains(fv!item, local!aCodes), 1, 0), 0)),
+      local!ziel: index(local!soll, wherecontains(fv!item, local!sA), {}),
+      local!zF: tointeger(a!forEach(local!ziel, index(local!fIds, index(wherecontains(tostring(fv!item.feld), local!fCodes), 1, 0), 0))),
+      local!zS: tointeger(a!forEach(local!ziel, fv!item.stelle)),
+      local!pos: if(local!aId = 0, {}, wherecontains(local!aId, local!afA)),
+      local!iId: tointeger(index(local!afId, local!pos, {})),
+      local!iF: tointeger(index(local!afF, local!pos, {})),
+      local!iS: tointeger(index(local!afS, local!pos, {})),
+      /* je Ist-Zeile: Stelle des passenden Soll-Felds (0 = Feld gehört nicht zum Merkmal oder doppelt) */
+      local!tr: a!forEach(
+        local!iF,
+        if(
+          and(fv!index > 1, contains(index(local!iF, enumerate(max(fv!index - 1, 1)) + 1, {}), fv!item)),
+          0,
+          index(wherecontains(fv!item, local!zF), 1, 0)
+        )
+      ),
+      local!fremd: wherecontains(0, tointeger(local!tr)),
+      local!fehlt: where(a!forEach(local!zF, and(fv!item > 0, not(contains(local!iF, fv!item))))),
+      local!nUm: min(count(local!fremd), count(local!fehlt)),
+      a!map(
+        ok: count(where(a!forEach(local!tr, and(fv!item > 0, index(local!iS, fv!index, 0) = index(local!zS, fv!item, 0))))),
+        upd: a!flatten({
+          index(
+            a!forEach(local!tr, a!map(id: index(local!iId, fv!index, 0), aId: local!aId, fId: index(local!iF, fv!index, 0), stelle: index(local!zS, max(fv!item, 1), 0))),
+            where(a!forEach(local!tr, and(fv!item > 0, index(local!iS, fv!index, 0) <> index(local!zS, fv!item, 0)))),
+            {}
+          ),
+          a!forEach(
+            if(local!nUm = 0, {}, enumerate(local!nUm) + 1),
+            a!map(
+              id: index(local!iId, index(local!fremd, fv!item, 0), 0),
+              aId: local!aId,
+              fId: index(local!zF, index(local!fehlt, fv!item, 0), 0),
+              stelle: index(local!zS, index(local!fehlt, fv!item, 0), 0)
+            )
+          )
+        }),
+        neu: if(
+          or(local!aId = 0, count(local!fehlt) <= local!nUm),
+          {},
+          a!forEach(
+            index(local!fehlt, enumerate(count(local!fehlt) - local!nUm) + local!nUm + 1, {}),
+            a!map(aId: local!aId, fId: index(local!zF, fv!item, 0), stelle: index(local!zS, fv!item, 0))
+          )
+        ),
+        ueber: if(
+          count(local!fremd) <= local!nUm,
+          {},
+          index(local!iId, index(local!fremd, enumerate(count(local!fremd) - local!nUm) + local!nUm + 1, {}), {})
+        )
+      )
+    )
+  ),
+  local!upd: a!flatten(a!forEach(local!je, fv!item.upd)),
+  local!neu: a!flatten(a!forEach(local!je, fv!item.neu)),
+  a!map(
+    nOk: sum(a!forEach(local!je, fv!item.ok)),
+    nKorr: count(local!upd),
+    nNeu: count(local!neu),
+    ueber: tointeger(a!flatten(a!forEach(local!je, fv!item.ueber))),
+    offen: local!offen,
+    neu: a!flatten({
+      a!forEach(
+        local!upd,
+        recordType!OKKP_AbgleichFeld(
+          recordType!OKKP_AbgleichFeld.fields.abgleichFeldId: fv!item.id,
+          recordType!OKKP_AbgleichFeld.fields.abgleichId: fv!item.aId,
+          recordType!OKKP_AbgleichFeld.fields.feldId: fv!item.fId,
+          recordType!OKKP_AbgleichFeld.fields.reihenfolge: fv!item.stelle
+        )
+      ),
+      a!forEach(
+        local!neu,
+        recordType!OKKP_AbgleichFeld(
+          recordType!OKKP_AbgleichFeld.fields.abgleichId: fv!item.aId,
+          recordType!OKKP_AbgleichFeld.fields.feldId: fv!item.fId,
+          recordType!OKKP_AbgleichFeld.fields.reihenfolge: fv!item.stelle
+        )
+      )
+    })
+  )
+)
+ENDE CODE
+---- BIS HIER KOPIEREN ----
 
 
 Prüfpunkt:
-[ ] Sechs Rules gespeichert ohne Fehler; jede beginnt mit ihrem Kommentar „/* PRF-…“ bzw. „/* P…“.
-[ ] OKKP_Korr1Daten gespeichert, „Test“: Map mit fach (7), abgleiche (11), zuordnungen (22).
-[ ] Liste der Rules mit Warnsymbol (oder „keine“).
+[ ] OKKP_AbgleichMatrix: keine Warnsymbole, „Test“ liefert Zeilen.
+[ ] OKKP_Korr1Fach: nOk 6, nFalsch 7. OKKP_Korr1Abgl: nOk 5, nFalsch 11. OKKP_Korr1Zuord: offen leer, Zahlen notieren.
 
-Meldung im Chat: „Korrektur Teil 1 ok“ plus die Liste der Rules mit Warnsymbol. Dann kommt Teil 2 von 4.
+Meldung im Chat: „Korrektur Teil 2 ok“ plus die Zahlen von OKKP_Korr1Zuord. Dann kommt Teil 3 von 4.
