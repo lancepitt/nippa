@@ -1,236 +1,63 @@
-Korrektur 3b: Unterschriftenblock als Fakten auslesen, Regel PRF-500-06 urteilt selbst
-Stand: 2026-12-13 | erst Composer (ein Chat), dann von Hand, ca. 15 Minuten (ersetzt Korrektur 3)
+Schritt 12: Aufräumen (Rechte, Export, Hilfsobjekte löschen)
+Stand: 2026-12-13 | von Hand im Designer, ohne Composer, ca. 20 Minuten | erst nach Korrektur 3b ok (gespeicherter Lauf geprüft)
 
-Worum es geht: PRF-500-06 meldet weiter „Nein“, obwohl beim Kreditnehmer das Geburtsdatum steht. Das Modell urteilt über
-„alle Vertragsparteien“ selbst und zählt die Bank mit. Neu: Das Feld DOK-0188 fragt nur noch nach Fakten (je Person
-Name / Rolle / Geburtsdatum), und OKKP_FR_P500_06B urteilt: jede Person außer der Bank braucht ein Geburtsdatum.
-Fachlich zu bestätigen: dass die Bank bei dieser Prüfung nicht mitzählt. Alte Lesewerte „Ja“/„Nein“ versteht die Regel weiter.
-Im Klon mit festen Lesewerten getestet (Kreditnehmer mit Datum und Bank ohne Datum: erfüllt; Bürgin ohne Datum: Abweichung;
-nur Bank: nicht anwendbar; leer: nicht anwendbar), mit den Demo-Werten genau fünf Abweichungen. Ob das Auslesen in DEV
-den Unterschriftenblock so liefert, zeigt erst der Lauf in DEV.
+Worum es geht: Seit Korrektur 3b läuft die Prüfung mit genau den fünf gezielten Abweichungen. Die Hilfsobjekte aus Schritt 11
+und den Korrekturen werden nicht mehr gebraucht. Erst exportieren (umkehrbar), dann löschen. Gelöscht wird nur, was laut
+„Dependents“ von nichts mehr gebraucht wird außer anderen Objekten aus der Löschliste.
 
-A) Composer: neue Rule OKKP_Korr3Feld (neuer Chat)
-1. Neuen Composer-Chat öffnen, Block von „---- AB HIER KOPIEREN ----“ bis „---- BIS HIER KOPIEREN ----“ kopieren und abschicken.
-2. Warten auf „gespeichert, keine Fehler“. Fehler im selben Chat zurückmelden, nicht selbst nachbessern.
-3. Selbst prüfen: Rule öffnen, kein Warnsymbol, kein „recordType!{urn:com:appian:recordtype:datatype}“ im Ausdruck.
-   „Test“: genau 1 Datensatz, code DOK-0188, label beginnt mit „Personen am Unterschriftenblock“, die übrigen Felder gefüllt.
-   Falls doch „datatype“ drinsteht: an jeder solchen Stelle den Verweis löschen, „recordType!OKKP_Fe“ tippen, OKKP_Feld
-   aus der Liste wählen (bei „.fields.“ danach das Feld aus der Liste). Save, kein Warnsymbol mehr.
+D) Rechte am Prozessmodell zurücksetzen (aus Schritt 8)
+1. Process Model OKKP_PM_Auslesen öffnen > Security. Die Gruppe, die bei der Fehlersuche „(leer)“ auf Editor gesetzt wurde,
+   wieder auf Viewer stellen. Viewer reicht: ab Viewer liefert a!startProcess die Prozessvariablen zurück (Doku).
+2. Speichern und veröffentlichen (Save & Publish).
+3. Site: Neue Prüfung, ein Demo-PDF auslesen: grün „Ausgelesen“ mit Werten (nicht „(leer)“).
 
----- AB HIER KOPIEREN ----
-Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
-Der Code enthält 36 recordType!-Verweise auf den vorhandenen Record Type OKKP_Feld. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
-recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
-Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
-1. Hole zuerst die vorhandene Expression Rule OKKP_Stammdaten (dort recordType!OKKP_Feld und seine Felder fertig aufgelöst), für den Konstruktor zusätzlich OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
-   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
-   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
-2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
-   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
-3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
-   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
-   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
-   aufgelösten Verweise, keine Fehler.
-Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
-Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+B) Export als Sicherung
+4. Im Designer in der Application „Kreditkontrolle im Kreditprozess“ alle Objekte aus der Löschliste (C) markieren, die es gibt,
+   und als Package exportieren (Export bzw. Prepare Deployment > Export).
+5. Die ZIP-Datei lokal ablegen (nicht in GitHub, nicht in diesen Chat).
 
-== OKKP_Korr3Feld ==
-Zweck: siehe Kommentar in der ersten Zeile.
-Keine Rule Inputs.
-ANFANG CODE
-/* OKKP_Korr3Feld: Feld DOK-0188 (Unterschriftenblock) auf Faktenabfrage umstellen (Stand 2026-12-13). Keine Rule Inputs.
-   -> Liste von Records OKKP_Feld mit allen Feldern und neuem label, für a!writeRecords (leer, wenn das label schon stimmt) */
-a!localVariables(
-  local!soll: "Personen am Unterschriftenblock: je Person Name / Rolle / Geburtsdatum, Personen durch Strichpunkt getrennt (Geburtsdatum leer, wenn dort keins steht)",
-  local!ist: a!queryRecordType(
-    recordType: recordType!OKKP_Feld,
-    fields: {
-      recordType!OKKP_Feld.fields.feldId,
-      recordType!OKKP_Feld.fields.dokumenttypId,
-      recordType!OKKP_Feld.fields.code,
-      recordType!OKKP_Feld.fields.abschnitt,
-      recordType!OKKP_Feld.fields.label,
-      recordType!OKKP_Feld.fields.typ,
-      recordType!OKKP_Feld.fields.pflicht,
-      recordType!OKKP_Feld.fields.minWert,
-      recordType!OKKP_Feld.fields.maxWert,
-      recordType!OKKP_Feld.fields.reihenfolge,
-      recordType!OKKP_Feld.fields.aktiv
-    },
-    filters: a!queryFilter(field: recordType!OKKP_Feld.fields.code, operator: "=", value: "DOK-0188"),
-    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 10)
-  ).data,
-  local!anders: where(a!forEach(local!ist, tostring(fv!item[recordType!OKKP_Feld.fields.label]) <> local!soll)),
-  if(
-    count(local!anders) = 0,
-    {},
-    a!forEach(
-      index(local!ist, local!anders, {}),
-      recordType!OKKP_Feld(
-        recordType!OKKP_Feld.fields.feldId: fv!item[recordType!OKKP_Feld.fields.feldId],
-        recordType!OKKP_Feld.fields.dokumenttypId: fv!item[recordType!OKKP_Feld.fields.dokumenttypId],
-        recordType!OKKP_Feld.fields.code: fv!item[recordType!OKKP_Feld.fields.code],
-        recordType!OKKP_Feld.fields.abschnitt: fv!item[recordType!OKKP_Feld.fields.abschnitt],
-        recordType!OKKP_Feld.fields.label: local!soll,
-        recordType!OKKP_Feld.fields.typ: fv!item[recordType!OKKP_Feld.fields.typ],
-        recordType!OKKP_Feld.fields.pflicht: fv!item[recordType!OKKP_Feld.fields.pflicht],
-        recordType!OKKP_Feld.fields.minWert: fv!item[recordType!OKKP_Feld.fields.minWert],
-        recordType!OKKP_Feld.fields.maxWert: fv!item[recordType!OKKP_Feld.fields.maxWert],
-        recordType!OKKP_Feld.fields.reihenfolge: fv!item[recordType!OKKP_Feld.fields.reihenfolge],
-        recordType!OKKP_Feld.fields.aktiv: fv!item[recordType!OKKP_Feld.fields.aktiv]
-      )
-    )
-  )
-)
-ENDE CODE
----- BIS HIER KOPIEREN ----
-Selbstprüfung: Der gespeicherte Ausdruck hat 44 Zeilen und beginnt mit „/* OKKP_Korr3Feld:“; Test ergibt genau 1 Datensatz.
+C) Löschen, je Objekt einzeln, in dieser Reihenfolge (erst Interfaces, dann Rules)
+Je Objekt zuerst „Dependents“ ansehen. Löschen nur, wenn dort nichts steht oder nur Objekte aus dieser Liste.
+Steht dort etwas anderes: nicht löschen, Namen notieren. Gibt es ein Objekt nicht: abhaken mit „nicht vorhanden“.
+  Interfaces
+  [ ] OKKP_Korrektur3
+  [ ] OKKP_Korrektur1
+  [ ] OKKP_EinrichtungNachtrag3
+  Expression Rules
+  [ ] OKKP_Korr3Feld
+  [ ] OKKP_Korr1Weg (vermutlich nie angelegt)
+  [ ] OKKP_Korr1Fach
+  [ ] OKKP_Korr1Abgl
+  [ ] OKKP_Korr1Zuord
+  [ ] OKKP_Nachtrag3Fach
+  [ ] OKKP_Nachtrag3Abgl
+  [ ] OKKP_Nachtrag3Zuord
+Schon erledigt am 13.12. (vor Schritt 11, mit Export): OKKP_Kreditkontrolle_alt_20261213, OKKP_TestPruefen, OKKP_LlmAuslesen,
+OKKP_INT_*, OKKP_EinrichtungNachtrag, OKKP_NachtragNeu/Dok/Feld, die vom Composer angelegten Constants.
 
-B) Von Hand (je Objekt: öffnen, Ausdruck ganz ersetzen mit Cmd+A und Einfügen, Save; Rule Inputs nicht ändern)
-1. Rule OKKP_FR_P500_06B durch den ersten Code unten.
-2. Rule OKKP_Korr1Daten durch den zweiten Code unten (nur die Beschreibung von P500_06B ist neu).
-3. Neues Interface OKKP_Korrektur3 anlegen (gleicher Ordner wie OKKP_Korrektur1), Ausdruck = dritter Code unten, Save.
-   Vorschau zeigt „Offen: 1“. Knopf „Feld DOK-0188 umstellen“ einmal klicken, Seite neu laden: „Offen: 0“.
-4. Interface OKKP_Korrektur1 öffnen, Knopf „1 | Regeln korrigieren“ einmal klicken (übernimmt die neue Beschreibung).
-5. Site: Neue Prüfung, alle vier Demo-PDFs neu auslesen, Prüfen, danach Speichern und den gespeicherten Lauf öffnen.
+Zeilen 21 und 24 in OKKP_AbgleichFeld (dritte Felder an B10 und B11 aus der alten Einrichtung): bleiben. Sie stören die Prüfung
+nicht (nur aktive Felder zählen), und Löschen bräuchte eine neue Composer-Rule plus Knopf.
 
-=== OKKP_FR_P500_06B ===
-ANFANG CODE
-/* PRF-500-06 Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock. ri!daten (Map: codes, werte, parameter)
-   Stand 2026-12-13: Das Auslesen liefert in DOK-0188 nur Fakten: je Person „Name / Rolle / Geburtsdatum“, Personen durch Strichpunkt.
-   Die Regel urteilt selbst: jede Person außer der Bank braucht ein Geburtsdatum (Annahme, fachlich zu bestätigen).
-   Alte Lesewerte „Ja“ oder „Nein“ werden weiter verstanden. */
-a!localVariables(
-  local!roh: trim(rule!OKKP_WertVon(ri!daten, "DOK-0188")),
-  local!u: lower(local!roh),
-  local!personen: a!localVariables(
-    local!teile: split(local!roh, ";"),
-    index(local!teile, where(a!forEach(local!teile, len(trim(fv!item)) > 0)), {})
-  ),
-  local!pruef: a!forEach(
-    local!personen,
-    a!localVariables(
-      local!p: split(fv!item, "/"),
-      a!map(
-        name: trim(index(local!p, 1, "")),
-        bank: search("bank", lower(index(local!p, 2, ""))) > 0,
-        datum: len(trim(index(local!p, 3, ""))) > 0
-      )
-    )
-  ),
-  local!ohne: a!forEach(local!pruef, and(not(fv!item.bank), not(fv!item.datum))),
-  local!nNichtBank: count(where(a!forEach(local!pruef, not(fv!item.bank)))),
-  local!fehlt: index(a!forEach(local!pruef, fv!item.name), where(local!ohne), {}),
-  if(
-    local!u = "",
-    a!map(status: "NICHT_ANWENDBAR", grund: "Unterschriftenblock nicht ausgelesen, bitte am Vertrag prüfen", werte: "Unterschriftenblock: nicht ausgelesen"),
-    if(
-      or(left(local!u, 2) = "ja", left(local!u, 4) = "nein"),
-      a!map(
-        status: if(left(local!u, 2) = "ja", "ERFUELLT", "ABWEICHUNG"),
-        grund: if(left(local!u, 2) = "ja", "", "Nicht alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock"),
-        werte: "Alle mit Geburtsdatum: " & local!roh
-      ),
-      if(
-        local!nNichtBank = 0,
-        a!map(status: "NICHT_ANWENDBAR", grund: "Keine Vertragspartei außer der Bank am Unterschriftenblock erkannt, bitte am Vertrag prüfen", werte: "Unterschriftenblock: " & local!roh),
-        if(
-          count(local!fehlt) = 0,
-          a!map(status: "ERFUELLT", grund: "", werte: "Unterschriftenblock: " & local!roh),
-          a!map(
-            status: "ABWEICHUNG",
-            grund: "Ohne Geburtsdatum am Unterschriftenblock: " & joinarray(local!fehlt, ", "),
-            werte: "Unterschriftenblock: " & local!roh
-          )
-        )
-      )
-    )
-  )
-)
-ENDE CODE
-
-=== OKKP_Korr1Daten ===
-ANFANG CODE
-/* OKKP_Korr1Daten: Soll-Stand der ersten Prüfregeln (Ebene 3, Codes P100_01A bis P500_06B) und der Merkmale B01 bis B11
-   (Ebene 2) samt Feldzuordnungen, wie bei der Einrichtung vorgesehen (Stand 2026-12-13). Keine Rule Inputs.
-   Die neueren Regeln und Merkmale stehen in OKKP_Nachtrag3Daten. -> a!map(fach, abgleiche, zuordnungen) */
-a!map(
-  fach: {
-    a!map(code: "P100_01A", bezeichnung: "PRF-100-01 Bewilligungsvermerk mit Bewilliger und Datum", beschreibung: "Bewilliger (DOK-0013) und Bewilligungsdatum (DOK-0014) im Finanzierungsantrag nicht leer.", parameter: null, reihenfolge: 1),
-    a!map(code: "P100_01B", bezeichnung: "PRF-100-01 Bewilligung nicht älter als 365 Tage", beschreibung: "Bewilligungsdatum (DOK-0014) zwischen heute minus 365 Tage und heute.", parameter: "365", reihenfolge: 2),
-    a!map(code: "P100_03", bezeichnung: "PRF-100-03 Obligo vor und nach Finanzierung ausgewiesen", beschreibung: "Gesamtobligo vor (DOK-0001) und nach Finanzierung (DOK-0002) befüllt.", parameter: null, reihenfolge: 3),
-    a!map(code: "P200_05", bezeichnung: "PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte", beschreibung: "Im Kreditvertrag (DOK-0190) stehen keine Platzhalter-Punkte.", parameter: null, reihenfolge: 4),
-    a!map(code: "P500_04A", bezeichnung: "PRF-500-04 Auflagen aus dem Antrag stehen im Kreditvertrag und in der ESIS", beschreibung: "Auflagen aus dem Finanzierungsantrag (DOK-0184) stehen im Kreditvertrag (DOK-0193) und in der ESIS (DOK-0125). Vergleich über die Wörter der Auflage, ab 80 Prozent Übereinstimmung erfüllt.", parameter: null, reihenfolge: 5),
-    a!map(code: "P500_06A", bezeichnung: "PRF-500-06 Vertragsort und Vertragsdatum eingetragen", beschreibung: "Vertragsort (DOK-0073) und Vertragsdatum (DOK-0074) im Kreditvertrag befüllt.", parameter: null, reihenfolge: 6),
-    a!map(code: "P500_06B", bezeichnung: "PRF-500-06 Vertragsparteien mit Geburtsdatum am Unterschriftenblock", beschreibung: "Alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock (DOK-0188: das Auslesen liefert die Personen mit Rolle und Geburtsdatum, die Regel urteilt; die Bank zählt nicht).", parameter: null, reihenfolge: 7)
-  },
-  abgleiche: {
-    a!map(code: "B01", merkmal: "Kreditnehmer", vergleichsart: "TEXT", toleranz: null, reihenfolge: 1),
-    a!map(code: "B02", merkmal: "Geburtsdatum", vergleichsart: "WERT", toleranz: null, reihenfolge: 2),
-    a!map(code: "B03", merkmal: "Kredit-IBAN", vergleichsart: "WERT", toleranz: null, reihenfolge: 3),
-    a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0, reihenfolge: 4),
-    a!map(code: "B05", merkmal: "Laufzeitende", vergleichsart: "WERT", toleranz: null, reihenfolge: 5),
-    a!map(code: "B06", merkmal: "Sollzinssatz", vergleichsart: "WERT", toleranz: 0, reihenfolge: 6),
-    a!map(code: "B07", merkmal: "Ratenanzahl", vergleichsart: "WERT", toleranz: 0, reihenfolge: 7),
-    a!map(code: "B08", merkmal: "Ratenhöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 8),
-    a!map(code: "B09", merkmal: "Ratenbeginn", vergleichsart: "WERT", toleranz: null, reihenfolge: 9),
-    a!map(code: "B10", merkmal: "Sicherheitenbetrag / Pfandrechtshöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 10),
-    a!map(code: "B11", merkmal: "Sicherheitsart", vergleichsart: "TEXT", toleranz: null, reihenfolge: 11)
-  },
-  zuordnungen: {
-    a!map(abgleich: "B01", feld: "DOK-0015", stelle: 1), a!map(abgleich: "B01", feld: "DOK-0051", stelle: 2),
-    a!map(abgleich: "B02", feld: "DOK-0022", stelle: 1), a!map(abgleich: "B02", feld: "DOK-0052", stelle: 2),
-    a!map(abgleich: "B03", feld: "DOK-0012", stelle: 1), a!map(abgleich: "B03", feld: "DOK-0050", stelle: 2),
-    a!map(abgleich: "B04", feld: "DOK-0011", stelle: 1), a!map(abgleich: "B04", feld: "DOK-0180", stelle: 2),
-    a!map(abgleich: "B05", feld: "DOK-0028", stelle: 1), a!map(abgleich: "B05", feld: "DOK-0058", stelle: 2),
-    a!map(abgleich: "B06", feld: "DOK-0032", stelle: 1), a!map(abgleich: "B06", feld: "DOK-0059", stelle: 2),
-    a!map(abgleich: "B07", feld: "DOK-0041", stelle: 1), a!map(abgleich: "B07", feld: "DOK-0062", stelle: 2),
-    a!map(abgleich: "B08", feld: "DOK-0042", stelle: 1), a!map(abgleich: "B08", feld: "DOK-0063", stelle: 2),
-    a!map(abgleich: "B09", feld: "DOK-0043", stelle: 1), a!map(abgleich: "B09", feld: "DOK-0064", stelle: 2),
-    a!map(abgleich: "B10", feld: "DOK-0047", stelle: 1), a!map(abgleich: "B10", feld: "DOK-0068", stelle: 2),
-    a!map(abgleich: "B11", feld: "DOK-0048", stelle: 1), a!map(abgleich: "B11", feld: "DOK-0069", stelle: 2)
-  }
-)
-ENDE CODE
-
-=== OKKP_Korrektur3 (Interface) ===
-ANFANG CODE
-/* OKKP_Korrektur3: Feld DOK-0188 auf Faktenabfrage umstellen (Stand 2026-12-13). Ein Knopf, ein a!writeRecords. */
-a!localVariables(
-  local!offen: rule!OKKP_Korr3Feld(),
-  local!fertig: false,
-  {
-    a!richTextDisplayField(
-      label: "Korrektur 3: Feld DOK-0188",
-      value: a!richTextItem(
-        text: if(local!fertig, "Gespeichert. Seite neu laden: dann 0 offen.", "Offen: " & count(local!offen) & " (erwartet vor dem Klick 1, danach 0)"),
-        style: "STRONG"
-      )
-    ),
-    a!buttonArrayLayout(
-      buttons: {
-        a!buttonWidget(
-          label: "Feld DOK-0188 umstellen",
-          style: "SOLID",
-          disabled: or(local!fertig, count(local!offen) = 0),
-          saveInto: a!writeRecords(
-            records: local!offen,
-            onSuccess: a!save(local!fertig, true)
-          )
-        )
-      },
-      align: "START"
-    )
-  }
-)
-ENDE CODE
+Muss bleiben (wird von der Site, dem Auslesen oder der Prüfung gebraucht):
+- Site und Interface OKKP_Kreditkontrolle.
+- Expression Rules (39): OKKP_AbgleichMatrix, OKKP_AbgleichPruefen, OKKP_AntwortenAuswerten, OKKP_AuslesePrompts,
+  OKKP_DatumLesen, OKKP_DokumenteBauen, OKKP_ErgebnisBauen, OKKP_ErgebnisseLesen, OKKP_FachlichPruefen, OKKP_FeldPruefen,
+  OKKP_IbanGueltig, OKKP_Korr1Daten, OKKP_Mod97Schritt, OKKP_Nachtrag3Daten, OKKP_PruefeAlle, OKKP_PrueflaeufeListe,
+  OKKP_PrueflaufBauen, OKKP_PrueflaufIdAus, OKKP_PrueflaufLesen, OKKP_Rang, OKKP_S3ObjectKey, OKKP_Stammdaten,
+  OKKP_Vergleichswert, OKKP_WertVon, OKKP_WerteLesen, OKKP_ZahlLesen und alle 13 OKKP_FR_-Rules (P100_01A, P100_01B,
+  P100_03, P100_06, P100_07, P200_01, P200_05, P200_13A, P500_04A, P500_05A, P500_05B, P500_06A, P500_06B).
+  Wichtig: OKKP_Korr1Daten und OKKP_Nachtrag3Daten sehen wie Hilfsobjekte aus, OKKP_AbgleichMatrix liest aber daraus.
+- Record Types: OKKP_Dokumenttyp, OKKP_Feld, OKKP_Abgleich, OKKP_AbgleichFeld, OKKP_FachRegel, OKKP_Prueflauf, OKKP_Wert,
+  OKKP_Ergebnis, OKKP_Dokument (samt Daten; der Dokumenttyp SMS mit seinen Feldern bleibt inaktiv drin).
+- Constants: OKKP_PM_AUSLESEN, OKKP_PM_S3_DOWNLOAD, OKKP_TXT_S3_BUCKET, OKKP_ORDNER_DOKUMENTE.
+- Process Model OKKP_PM_Auslesen, AI Skill OKKP_SKILL_Auslesen, das RCO-S3-Prozessmodell, der Ordner „Temporary Documents“.
+- Zur Wiederherstellung und zum Testen: OKKP_Einrichtung, OKKP_Selbsttest.
 
 Prüfpunkt:
-[ ] OKKP_Korr3Feld „Test“ vor dem Klick 1 Datensatz, OKKP_Korrektur3 nach dem Klick „Offen: 0“.
-[ ] Schritt 2, Kreditvertrag: Feld heißt „Personen am Unterschriftenblock: …“, Wert etwa „Maximilian Hueber / Kreditnehmer /
-    03.05.1984; A. Berger / für die Bank /“ (genaue Schreibweise egal, Foto schicken).
-[ ] Kopf: 5 Abweichungen. PRF-500-06 erfüllt, Werte „Unterschriftenblock: …“.
-[ ] Gespeicherter Lauf zeigt dasselbe Ergebnis und die Tabelle „Abgleich der Dokumente“ mit 16 Zeilen.
+[ ] D) OKKP_PM_Auslesen: Gruppe wieder Viewer, Auslesen auf der Site liefert Werte.
+[ ] B) Package-Export liegt lokal.
+[ ] C) Gelöschte Objekte abgehakt; nicht gelöschte mit dem Eintrag aus „Dependents“ notiert.
+[ ] Site neu laden: Prüfläufe-Tabelle, Neue Prüfung mit allen vier Demo-PDFs bis Ergebnis (5 Abweichungen, Matrix 16 Zeilen),
+    Speichern, gespeicherten Lauf öffnen: gleiches Ergebnis.
 
-Meldung im Chat: „Korrektur 3b ok“ oder Fotos. Danach Schritt 12 (Aufräumen).
+Meldung im Chat: „Schritt 12 ok“ plus Liste der nicht gelöschten Objekte (falls welche). Dann kommt Schritt 13: Gesamttest.
