@@ -4,12 +4,13 @@ Stand: 2026-12-13 | erst nachsehen, dann Composer (ein Chat)
 Worum es geht: Nach Korrektur 1 bleiben drei Punkte. (1) Kreditart B12 weicht ab: Im Klon erzeugt genau eine überzählige
 Zuordnung „B12 mit DOK-0024“ (Kreditart aus dem Finanzierungsvorhaben) diese Abweichung; OKKP_Korrektur1 meldet zwei überzählige
 Zeilen (Id 21, 24). Knopf 4 löscht sie. (2) P200_05 erkennt jetzt auch das Auslassungszeichen „…“. (3) Die Tabelle
-„Abgleich der Dokumente“ bleibt leer: erst ein Test, dann gezielt beheben.
+„Abgleich der Dokumente“ bleibt leer, weil der Composer in OKKP_AbgleichMatrix die Record-Type-Verweise zweimal nicht
+aufgelöst hat. Die Rule kommt jetzt ohne Record-Type-Verweise (von Hand einfügbar): Merkmale und Zuordnungen aus
+OKKP_Korr1Daten und OKKP_Nachtrag3Daten, Dokumente und Felder aus OKKP_Stammdaten. Im Klon liefert sie dieselben 16 Zeilen.
 
 Erst vorher nachsehen (2 Minuten, nichts ändern), Fotos schicken:
 A) Data Preview OKKP_AbgleichFeld, Zeilen mit abgleichFeldId 21 und 24 (abgleichId, feldId, reihenfolge).
-B) Rule OKKP_AbgleichMatrix, „Test“ mit daten = a!map(codes: {"DOK-0015"}, werte: {"Max"}): wie viele Zeilen? Erwartet 16.
-C) Site, Neue Prüfung, Schritt 2 „Felder auslesen“: ausgelesener Wert von DOK-0190 (Kreditvertrag, Offene Platzhalter-Punkte).
+B) Site, Neue Prüfung, Schritt 2 „Felder auslesen“: ausgelesener Wert von DOK-0190 (Kreditvertrag, Offene Platzhalter-Punkte).
 
 Dann die Rule OKKP_Korr1Weg per Composer anlegen (neuer Chat):
 
@@ -61,8 +62,12 @@ a!localVariables(
 ENDE CODE
 ---- BIS HIER KOPIEREN ----
 
+Falls danach im Ausdruck wieder „recordType!{urn:com:appian:recordtype:datatype}“ steht (Warnsymbol): die zwei Stellen
+von Hand setzen. Zeile mit „recordType!…(“ und Zeile mit „.fields.…“: den Verweis löschen, „recordType!OKKP_Abgl“ tippen,
+OKKP_AbgleichFeld aus der Liste wählen, dann „.fields.“ tippen und abgleichFeldId wählen. Save, kein Warnsymbol mehr.
+
 Prüfpunkt:
-[ ] Fotos A, B, C geschickt.
+[ ] Fotos A und B geschickt.
 [ ] OKKP_Korr1Weg gespeichert, Test: 2 Records (21, 24).
 
-Meldung im Chat: „Korrektur 2 Teil 1 ok“ plus Fotos A bis C. Dann kommt Teil 2 von 2.
+Meldung im Chat: „Korrektur 2 Teil 1 ok“ plus Fotos A und B. Dann kommt Teil 2 von 2.
