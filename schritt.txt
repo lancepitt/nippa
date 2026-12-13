@@ -1,31 +1,22 @@
-Korrektur 2: Lese-Prompt schärfen, Matrix und P200_05 ersetzen, Prüfung wiederholen
-Stand: 2026-12-13 | von Hand, ohne Composer, ca. 15 Minuten (ersetzt die bisherigen Teile 1 und 2 von Korrektur 2)
+Korrektur 3: Lese-Prompt, Vertragsparteien am Unterschriftenblock ohne Bank
+Stand: 2026-12-13 | von Hand, ohne Composer, ca. 5 Minuten
 
-Worum es geht (Befunde aus den Fotos):
-- Kreditart B12: Die Zuordnung stimmt (Feld 5 ist DOK-0010). Das Auslesen liefert für DOK-0010 aber den Wert von DOK-0024:
-  Beide Felder heißen „Kreditart“, und der Lese-Prompt nennt bisher nur Code, Bezeichnung und Format, nicht den Abschnitt.
-- Platzhalter P200_05: DOK-0190 wird leer ausgelesen, weil der Prompt nicht sagt, was „Platzhalter-Punkte“ sind.
-  Mit Demo-Text und zwei Sprachmodellen nachgestellt: alter Prompt liefert genau diese beiden Fehler, der neue Prompt
-  (Abschnitt je Feld, Hinweis zu gleich benannten Feldern und zu Platzhalter-Punkten) liest beide richtig.
-- Tabelle „Abgleich der Dokumente“: OKKP_AbgleichMatrix kommt ohne Record-Type-Verweise (Merkmale und Zuordnungen aus
-  OKKP_Korr1Daten und OKKP_Nachtrag3Daten, Dokumente und Felder aus OKKP_Stammdaten). Im Klon dieselben 16 Zeilen wie vorher.
-- Zeilen 21 und 24 in OKKP_AbgleichFeld (B10 und B11, je ein drittes Feld, vermutlich ein inaktives Feld aus der alten
-  SMS-Liste) stören die Prüfung nicht, weil nur aktive Felder geprüft werden. Sie kommen ins Aufräumen (Schritt 12).
-  OKKP_Korr1Weg wird nicht gebraucht.
+Worum es geht: PRF-500-06 meldet „Alle mit Geburtsdatum: Nein“. Im Demo-Kreditvertrag steht am Unterschriftenblock beim
+Kreditnehmer das Geburtsdatum, bei der Bank („A. Berger, für die Bank“) keins. Zählt das Modell die Bank als Vertragspartei,
+antwortet es „Nein“. Nachgestellt mit dem Demo-Text: gpt-4.1-mini liefert mit dem jetzigen Prompt „Nein“, mit dem neuen „Ja“;
+claude-haiku-4.5 und gpt-4.1 liefern mit dem neuen ebenfalls „Ja“. Der neue Prompt sagt: Bei den Vertragsparteien am
+Unterschriftenblock zählen Kreditnehmer, Mitschuldner und Sicherheitengeber, nicht die Bank.
+Fachlich zu bestätigen: dass die Bank bei dieser Prüfung nicht mitzählt (sie hat nie ein Geburtsdatum).
 
-So geht es (je Rule: öffnen, Ausdruck ganz ersetzen mit Cmd+A und Einfügen, Save; Rule Inputs nicht ändern):
-1. OKKP_AuslesePrompts durch den ersten Code. Kein recordType! darin.
-2. OKKP_AbgleichMatrix durch den zweiten Code. Danach steht kein „recordType!“ mehr darin.
-   „Test“ mit daten = a!map(codes: {"DOK-0015"}, werte: {"Max"}): 16 Zeilen, B01 mit „Max“ in der ersten Zelle.
-3. OKKP_FR_P200_05 durch den dritten Code (erkennt auch das Auslassungszeichen „…“).
-4. Site: Neue Prüfung, alle vier Demo-PDFs neu auslesen (der neue Prompt wirkt nur beim Auslesen), Prüfen. Noch nicht speichern.
+So geht es:
+1. Rule OKKP_AuslesePrompts öffnen, Ausdruck ganz ersetzen (Cmd+A, Einfügen), Save. Rule Inputs nicht ändern.
+2. Site: Neue Prüfung, alle vier Demo-PDFs neu auslesen, Prüfen. Danach Speichern und den gespeicherten Lauf öffnen.
 
-=== OKKP_AuslesePrompts ===
 ANFANG CODE
 /* Prompts für den AI Skill (Execute Generative AI Skill, Runtime Prompt): einer je hochgeladenem Dokument, in der Reihenfolge der hochgeladenen Dokumente.
    ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp in der Reihenfolge von ri!dokumente, 0 = keins) -> Liste Text.
    Neue Felder brauchen keine Codeänderung: die Feldliste kommt aus OKKP_Feld.
-   Stand 2026-12-13: je Feld auch der Abschnitt (gleich benannte Felder in verschiedenen Abschnitten), Hinweis zu Platzhalter-Punkten. */
+   Stand 2026-12-13: je Feld auch der Abschnitt (gleich benannte Felder in verschiedenen Abschnitten), Hinweis zu Platzhalter-Punkten und zu den Vertragsparteien am Unterschriftenblock (ohne Bank). */
 a!localVariables(
   local!fDokIds: tointeger(a!forEach(ri!felder, fv!item.dokumenttypId)),
   local!formate: a!map(
@@ -56,7 +47,9 @@ a!localVariables(
         & "sicherheit ist eine Zahl von 0 bis 1 und gibt an, wie sicher der Wert eindeutig und richtig gelesen ist." & char(10)
         & "Gibt es zwei Felder mit gleicher Bezeichnung, lies den Wert aus dem genannten Abschnitt des Dokuments. "
         & "Platzhalter-Punkte sind Folgen von drei oder mehr Punkten im Text, an denen ein Wert fehlt. Fragt ein Feld nach "
-        & "Platzhalter-Punkten, gib den Satz mit den Punkten wörtlich samt Punkten zurück; nur wenn es keine gibt, leer." & char(10)
+        & "Platzhalter-Punkten, gib den Satz mit den Punkten wörtlich samt Punkten zurück; nur wenn es keine gibt, leer. "
+        & "Fragt ein Feld nach den Vertragsparteien am Unterschriftenblock, zählen Kreditnehmer, Mitschuldner und Sicherheitengeber, "
+        & "nicht die Bank." & char(10)
         & "Antworte ausschließlich mit JSON, ohne Markdown und ohne weiteren Text, genau in dieser Form:" & char(10)
         & "{""felder"": [{""code"": ""DOK-0001"", ""wert"": ""…"", ""sicherheit"": 0.9}]}" & char(10)
         & "Felder (Code | Bezeichnung | Abschnitt | Format):" & char(10) & local!liste
@@ -65,68 +58,9 @@ a!localVariables(
 )
 ENDE CODE
 
-=== OKKP_AbgleichMatrix ===
-ANFANG CODE
-/* Zeilen der Abgleichansicht. ri!daten (Map: codes, werte)
-   -> Map-Liste (code, merkmal, zellen: Text je Dokumenttyp in Stammdaten-Reihenfolge, "–" wenn das Dokument das Merkmal nicht hat)
-   Stand 2026-12-13: ohne Record-Type-Verweise (von Hand einfügbar). Merkmale und Feldzuordnungen kommen aus dem Soll-Stand
-   (OKKP_Korr1Daten und OKKP_Nachtrag3Daten), den OKKP_Korrektur1 in den Tabellen herstellt; Dokumente und Felder aus OKKP_Stammdaten. */
-a!localVariables(
-  local!st: rule!OKKP_Stammdaten(),
-  local!abgl: a!flatten({rule!OKKP_Korr1Daten().abgleiche, rule!OKKP_Nachtrag3Daten().abgleiche}),
-  local!zu: a!flatten({rule!OKKP_Korr1Daten().zuordnungen, rule!OKKP_Nachtrag3Daten().zuordnungen}),
-  local!zA: touniformstring(a!forEach(local!zu, fv!item.abgleich)),
-  local!zF: touniformstring(a!forEach(local!zu, fv!item.feld)),
-  local!fDok: tointeger(a!forEach(local!st.felder, fv!item.dokumenttypId)),
-  local!fCode: touniformstring(a!forEach(local!st.felder, fv!item.code)),
-  a!forEach(
-    local!abgl,
-    a!localVariables(
-      local!abglFelder: index(local!zF, wherecontains(tostring(fv!item.code), local!zA), {}),
-      local!idx: reject(fn!isnull, a!forEach(local!abglFelder, index(wherecontains(tostring(fv!item), local!fCode), 1, null))),
-      a!map(
-        code: fv!item.code,
-        merkmal: fv!item.merkmal,
-        zellen: a!forEach(
-          local!st.dokumente,
-          a!localVariables(
-            local!treffer: intersection(tointeger(local!idx), wherecontains(tointeger(fv!item.dokumenttypId), local!fDok)),
-            if(
-              count(local!treffer) = 0,
-              "–",
-              a!localVariables(
-                local!w: rule!OKKP_WertVon(ri!daten, index(local!fCode, local!treffer[1], "")),
-                if(local!w = "", "kein Wert", local!w)
-              )
-            )
-          )
-        )
-      )
-    )
-  )
-)
-ENDE CODE
-
-=== OKKP_FR_P200_05 ===
-ANFANG CODE
-/* PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte. ri!daten (Map: codes, werte, parameter)
-   Platzhalter: drei Punkte oder das Auslassungszeichen (…), wie es beim Auslesen oft zurückkommt (Stand 2026-12-13). */
-a!localVariables(
-  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0190"),
-  local!werte: if(local!t = "", "keine gefunden", local!t),
-  if(
-    or(search("...", local!t) > 0, search("…", local!t) > 0),
-    a!map(status: "ABWEICHUNG", grund: "Platzhalter-Punkte im Vertrag: Wert fehlt", werte: local!werte),
-    a!map(status: "ERFUELLT", grund: "", werte: local!werte)
-  )
-)
-ENDE CODE
-
 Prüfpunkt:
-[ ] Schritt 2 der Site: Finanzierungsantrag „Kreditart“ im Bewilligungsvermerk = RLB Wohnfinanzierung fix/variabel,
-    Kreditvertrag „Offene Platzhalter-Punkte“ = Mitteilungen erfolgen per ......
-[ ] Kopf: 5 Abweichungen. Ebene 2: nur Kreditnehmer (Hueber), Kreditart erfüllt.
-[ ] Ebene 3: P200_05 (Platzhalter), PRF-500-04 (Auflage), PRF-200-13 (48 € statt 45 €) Abweichung; Ebene 1: Unterschrift geprüft.
-[ ] Tabelle „Abgleich der Dokumente“: 16 Zeilen mit Werten je Dokument.
+[ ] Schritt 2: Kreditvertrag „Alle Vertragsparteien und Sicherheitengeber … mit Geburtsdatum (Ja oder Nein)“ = Ja.
+[ ] Kopf: 5 Abweichungen (Unterschrift geprüft, Kreditnehmer Hueber, PRF-200-05, PRF-500-04, PRF-200-13). PRF-500-06 erfüllt.
+[ ] Gespeicherter Lauf zeigt dasselbe Ergebnis und dieselbe Tabelle „Abgleich der Dokumente“ (16 Zeilen).
 
-Meldung im Chat: „Korrektur 2 ok“ oder Fotos. Danach Speichern testen und Schritt 12 (Aufräumen).
+Meldung im Chat: „Korrektur 3 ok“ oder Fotos. Danach Schritt 12 (Aufräumen).
