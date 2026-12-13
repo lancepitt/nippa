@@ -9,8 +9,13 @@ und die neuen Constants danach löschen.
 So geht es:
 1. Je Rule: Rule öffnen, im Ausdruck alles markieren (Cmd+A) und löschen, den Code der Rule unten einfügen, Save.
    Rule Input bleibt daten (Map). Steht danach im Ausdruck noch ein cons!: nicht speichern, Foto schicken.
-2. Constants der Application nach „Last Modified“ sortieren: die heute vom Composer angelegten notieren.
-3. Je neue Constant „Dependents“ ansehen: leer -> löschen. Nicht leer -> nicht löschen, Namen und Dependents notieren.
+   Steht in der Rule-Beschreibung (Description) etwas wie „Returns: Boolean …“: Beschreibung leeren oder durch
+   „siehe Kommentar im Ausdruck“ ersetzen. Zurück kommt immer eine Map (status, grund, werte), kein Boolean.
+2. Die sieben vom Composer angelegten Constants (laut Foto): OKKP_P500_05B_DOKUMENT_ESIS_OHN…, OKKP_P500_05A_DOKUMENT_ESIS,
+   OKKP_P500_05A_DOKUMENT_PREISBLATT, P200_01_OBLIGO_TICKET_THRESHOLD, OKKP_P100_07_DOKUMENT_VERA_H_DA…,
+   OKKP_P100_07_KREDITSPARTE_WOHNB…, OKKP_P100_06_MIN_SCHAETZWERT.
+3. Je Constant „Dependents“ ansehen (nach Schritt 1 sollte nichts mehr drinstehen): leer -> gleich löschen.
+   Nicht leer -> nicht löschen, Namen und Dependents notieren.
    OKKP_TXT_S3_BUCKET, OKKP_PM_S3_UPLOAD, OKKP_PM_S3_DOWNLOAD, OKKP_ORDNER_DOKUMENTE, OKKP_PM_AUSLESEN nie löschen.
 
 === OKKP_FR_P100_06 ===
@@ -147,6 +152,6 @@ ENDE CODE
 
 Prüfpunkt:
 [ ] Sechs Rules gespeichert, in keiner steht cons!.
-[ ] Neue Constants gelöscht (oder mit Dependents notiert).
+[ ] Die sieben Constants gelöscht (oder mit Dependents notiert).
 
 Meldung im Chat: „Teil 1b ok“ plus die Namen der gelöschten Constants. Dann kommt Teil 2 von 5.
