@@ -1,22 +1,174 @@
-Schritt 11, Teil 5 von 5: Demo-PDFs neu erzeugen und Site prüfen
-Stand: 2026-12-13 | von Hand
+Korrektur 1, Teil 1 von 4: sechs alte Regeln ersetzen, Daten-Rule anlegen, Verweise sichten
+Stand: 2026-12-13 | von Hand, ca. 15 Minuten
 
-Worum es geht: Ebene 3 bekommt sechs Regeln aus dem Regelwerk dazu, die sich nur mit Feldern aus Finanzierungsantrag,
-Kreditvertrag, Preisblatt und ESIS prüfen lassen. P500_04A prüft die Auflage jetzt auch in der ESIS. Ebene 2 vergleicht
-zusätzlich Preisblatt und ESIS (Vorschlag, gleiches Feld, gleicher Wert). Im Klon getestet 2026-12-13: Mit den neuen
-Demo-PDFs gibt es genau fünf Abweichungen (Name, Platzhalter, Auflage, „Unterschrift geprüft“ leer, Kontoführungsentgelt in der ESIS),
-sonst ERFUELLT oder NICHT_ANWENDBAR. Gegenprobe mit allen Werten korrekt: keine Abweichung.
+Worum es geht: Teil 5 von Schritt 11 hat gezeigt, dass in DEV die Stammdaten der ersten Prüfregeln nicht stimmen
+(OKKP_FachRegel 1 bis 7 mit anderen Bezeichnungen, OKKP_Abgleich B01 bis B11 nur mit Code) und dass in OKKP_AbgleichMatrix
+die Record-Type-Verweise nicht aufgelöst sind. Die Korrektur bringt alles auf den Stand dieses Repos: ändert nur abweichende
+Zeilen, legt fehlende Zuordnungen an, löscht nichts, mehrfaches Klicken schadet nicht. Im Klon gegen genau diesen DEV-Zustand
+getestet: danach genau die fünf gezielten Abweichungen.
 
-So geht es:
-1. nippa aktualisieren (git pull) und demo_pdfs.py neu laufen lassen: python demo_pdfs.py
-   Geändert in der ESIS: Effektivzins 3,93 %, Gesamtkreditkosten und Gesamtbetrag wie im Kreditvertrag, Kontoführungsentgelt 48 €.
-2. Site: Neue Prüfung, alle vier neuen PDFs auslesen, Prüfen, Weiter zum Ergebnis.
+So geht es (von Hand, ohne Composer; keine Record-Type-Verweise):
+1. Die sechs Rules unten je öffnen, Ausdruck ganz ersetzen (Cmd+A, einfügen), Save. Rule Input daten (Map) bleibt.
+   Grund: Die Bezeichnungen in DEV passen zu anderen Prüfungen (z. B. „IBAN Konsistenz“ bei P200_05), vermutlich steht auch
+   in diesen Rules nicht der Code aus dem Repo. Ersetzen ist schneller als vergleichen.
+2. Neue Expression Rule OKKP_Korr1Daten im selben Ordner wie OKKP_Nachtrag3Daten anlegen, keine Rule Inputs, Code unten, Save.
+3. Diese Rules mit Record-Type-Verweisen öffnen und nur nachsehen, ob links neben Zeilen ein Warnsymbol steht oder
+   „recordType!{urn:com:appian:recordtype:datatype}“ im Text vorkommt (wie in OKKP_AbgleichMatrix):
+   OKKP_Stammdaten, OKKP_PruefeAlle, OKKP_AbgleichMatrix, OKKP_ErgebnisBauen, OKKP_PrueflaeufeListe, OKKP_PrueflaufIdAus, OKKP_PrueflaufLesen
+   OKKP_WerteLesen, OKKP_ErgebnisseLesen, OKKP_PrueflaufBauen, OKKP_DokumenteBauen, OKKP_Nachtrag3Fach, OKKP_Nachtrag3Abgl, OKKP_Nachtrag3Zuord
+   Nichts ändern, nur die Namen mit Warnsymbol notieren. OKKP_AbgleichMatrix wird in Teil 2 ohnehin ersetzt.
+
+=== OKKP_FR_P100_01A ===
+ANFANG CODE
+/* PRF-100-01 Bewilligungsvermerk mit Bewilliger und Datum. ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!b: rule!OKKP_WertVon(ri!daten, "DOK-0013"),
+  local!d: rule!OKKP_WertVon(ri!daten, "DOK-0014"),
+  local!werte: "Bewilliger " & local!b & " | Datum " & local!d,
+  if(
+    and(local!b <> "", local!d <> ""),
+    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
+    a!map(status: "ABWEICHUNG", grund: if(local!b = "", "Bewilliger fehlt im Bewilligungsvermerk", "Bewilligungsdatum fehlt im Bewilligungsvermerk"), werte: local!werte)
+  )
+)
+ENDE CODE
+
+=== OKKP_FR_P100_01B ===
+ANFANG CODE
+/* PRF-100-01 Bewilligung nicht älter als Parameter Tage (365). ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0014"),
+  local!d: rule!OKKP_DatumLesen(local!t),
+  local!n: a!defaultValue(rule!OKKP_ZahlLesen(ri!daten.parameter), 365),
+  local!werte: "Bewilligungsdatum " & local!t & " | heute " & text(today(), "dd.mm.yyyy"),
+  if(
+    isnull(local!d),
+    a!map(status: "NICHT_ANWENDBAR", grund: "Bewilligungsdatum fehlt oder ist kein Datum", werte: local!werte),
+    if(
+      local!d > today(),
+      a!map(status: "ABWEICHUNG", grund: "Bewilligungsdatum liegt in der Zukunft", werte: local!werte),
+      if(
+        /* Datum minus Datum ergibt ein Interval, daher gegen „heute minus n Tage“ vergleichen (Datum minus Zahl ergibt ein Datum) */
+        local!d >= today() - local!n,
+        a!map(status: "ERFUELLT", grund: "", werte: local!werte),
+        a!map(status: "ABWEICHUNG", grund: "Bewilligung ist älter als " & local!n & " Tage (Stichtag " & text(today() - local!n, "dd.mm.yyyy") & ")", werte: local!werte)
+      )
+    )
+  )
+)
+ENDE CODE
+
+=== OKKP_FR_P100_03 ===
+ANFANG CODE
+/* PRF-100-03 Obligo vor und nach Finanzierung ausgewiesen. ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!v: rule!OKKP_WertVon(ri!daten, "DOK-0001"),
+  local!n: rule!OKKP_WertVon(ri!daten, "DOK-0002"),
+  local!werte: "vor " & local!v & " | nach " & local!n,
+  if(
+    and(local!v <> "", local!n <> ""),
+    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
+    a!map(status: "ABWEICHUNG", grund: "Gesamtobligo " & if(local!v = "", "vor", "nach") & " Finanzierung ist nicht ausgewiesen", werte: local!werte)
+  )
+)
+ENDE CODE
+
+=== OKKP_FR_P200_05 ===
+ANFANG CODE
+/* PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte. ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0190"),
+  local!werte: if(local!t = "", "keine gefunden", local!t),
+  if(
+    search("...", local!t) > 0,
+    a!map(status: "ABWEICHUNG", grund: "Platzhalter-Punkte im Vertrag: Wert fehlt", werte: local!werte),
+    a!map(status: "ERFUELLT", grund: "", werte: local!werte)
+  )
+)
+ENDE CODE
+
+=== OKKP_FR_P500_06A ===
+ANFANG CODE
+/* PRF-500-06 Vertragsort und Vertragsdatum eingetragen. ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!o: rule!OKKP_WertVon(ri!daten, "DOK-0073"),
+  local!d: rule!OKKP_WertVon(ri!daten, "DOK-0074"),
+  local!werte: "Ort " & local!o & " | Datum " & local!d,
+  if(
+    and(local!o <> "", local!d <> ""),
+    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
+    a!map(status: "ABWEICHUNG", grund: if(local!o = "", "Vertragsort fehlt", "Vertragsdatum fehlt (füllt der Kunde aus)"), werte: local!werte)
+  )
+)
+ENDE CODE
+
+=== OKKP_FR_P500_06B ===
+ANFANG CODE
+/* PRF-500-06 Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock. ri!daten (Map: codes, werte, parameter)
+   Das LLM beantwortet Feld DOK-0188 mit Ja oder Nein. */
+a!localVariables(
+  local!u: trim(lower(rule!OKKP_WertVon(ri!daten, "DOK-0188"))),
+  local!werte: "Alle mit Geburtsdatum: " & if(local!u = "", "nicht ausgelesen", rule!OKKP_WertVon(ri!daten, "DOK-0188")),
+  if(
+    left(local!u, 2) = "ja",
+    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
+    if(
+      left(local!u, 4) = "nein",
+      a!map(status: "ABWEICHUNG", grund: "Nicht alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock", werte: local!werte),
+      a!map(status: "NICHT_ANWENDBAR", grund: "Unterschriftenblock nicht eindeutig ausgelesen, bitte am Vertrag prüfen", werte: local!werte)
+    )
+  )
+)
+ENDE CODE
+
+=== OKKP_Korr1Daten === (neu anlegen, keine Rule Inputs)
+ANFANG CODE
+/* OKKP_Korr1Daten: Soll-Stand der ersten Prüfregeln (Ebene 3, Codes P100_01A bis P500_06B) und der Merkmale B01 bis B11
+   (Ebene 2) samt Feldzuordnungen, wie bei der Einrichtung vorgesehen (Stand 2026-12-13). Keine Rule Inputs.
+   Die neueren Regeln und Merkmale stehen in OKKP_Nachtrag3Daten. -> a!map(fach, abgleiche, zuordnungen) */
+a!map(
+  fach: {
+    a!map(code: "P100_01A", bezeichnung: "PRF-100-01 Bewilligungsvermerk mit Bewilliger und Datum", beschreibung: "Bewilliger (DOK-0013) und Bewilligungsdatum (DOK-0014) im Finanzierungsantrag nicht leer.", parameter: null, reihenfolge: 1),
+    a!map(code: "P100_01B", bezeichnung: "PRF-100-01 Bewilligung nicht älter als 365 Tage", beschreibung: "Bewilligungsdatum (DOK-0014) zwischen heute minus 365 Tage und heute.", parameter: "365", reihenfolge: 2),
+    a!map(code: "P100_03", bezeichnung: "PRF-100-03 Obligo vor und nach Finanzierung ausgewiesen", beschreibung: "Gesamtobligo vor (DOK-0001) und nach Finanzierung (DOK-0002) befüllt.", parameter: null, reihenfolge: 3),
+    a!map(code: "P200_05", bezeichnung: "PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte", beschreibung: "Im Kreditvertrag (DOK-0190) stehen keine Platzhalter-Punkte.", parameter: null, reihenfolge: 4),
+    a!map(code: "P500_04A", bezeichnung: "PRF-500-04 Auflagen aus dem Antrag stehen im Kreditvertrag und in der ESIS", beschreibung: "Auflagen aus dem Finanzierungsantrag (DOK-0184) stehen im Kreditvertrag (DOK-0193) und in der ESIS (DOK-0125). Vergleich über die Wörter der Auflage, ab 80 Prozent Übereinstimmung erfüllt.", parameter: null, reihenfolge: 5),
+    a!map(code: "P500_06A", bezeichnung: "PRF-500-06 Vertragsort und Vertragsdatum eingetragen", beschreibung: "Vertragsort (DOK-0073) und Vertragsdatum (DOK-0074) im Kreditvertrag befüllt.", parameter: null, reihenfolge: 6),
+    a!map(code: "P500_06B", bezeichnung: "PRF-500-06 Vertragsparteien mit Geburtsdatum am Unterschriftenblock", beschreibung: "Alle Vertragsparteien und Sicherheitengeber mit Geburtsdatum am Unterschriftenblock (DOK-0188, Ja oder Nein laut Auslesen).", parameter: null, reihenfolge: 7)
+  },
+  abgleiche: {
+    a!map(code: "B01", merkmal: "Kreditnehmer", vergleichsart: "TEXT", toleranz: null, reihenfolge: 1),
+    a!map(code: "B02", merkmal: "Geburtsdatum", vergleichsart: "WERT", toleranz: null, reihenfolge: 2),
+    a!map(code: "B03", merkmal: "Kredit-IBAN", vergleichsart: "WERT", toleranz: null, reihenfolge: 3),
+    a!map(code: "B04", merkmal: "Kreditbetrag", vergleichsart: "WERT", toleranz: 0, reihenfolge: 4),
+    a!map(code: "B05", merkmal: "Laufzeitende", vergleichsart: "WERT", toleranz: null, reihenfolge: 5),
+    a!map(code: "B06", merkmal: "Sollzinssatz", vergleichsart: "WERT", toleranz: 0, reihenfolge: 6),
+    a!map(code: "B07", merkmal: "Ratenanzahl", vergleichsart: "WERT", toleranz: 0, reihenfolge: 7),
+    a!map(code: "B08", merkmal: "Ratenhöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 8),
+    a!map(code: "B09", merkmal: "Ratenbeginn", vergleichsart: "WERT", toleranz: null, reihenfolge: 9),
+    a!map(code: "B10", merkmal: "Sicherheitenbetrag / Pfandrechtshöhe", vergleichsart: "WERT", toleranz: 0, reihenfolge: 10),
+    a!map(code: "B11", merkmal: "Sicherheitsart", vergleichsart: "TEXT", toleranz: null, reihenfolge: 11)
+  },
+  zuordnungen: {
+    a!map(abgleich: "B01", feld: "DOK-0015", stelle: 1), a!map(abgleich: "B01", feld: "DOK-0051", stelle: 2),
+    a!map(abgleich: "B02", feld: "DOK-0022", stelle: 1), a!map(abgleich: "B02", feld: "DOK-0052", stelle: 2),
+    a!map(abgleich: "B03", feld: "DOK-0012", stelle: 1), a!map(abgleich: "B03", feld: "DOK-0050", stelle: 2),
+    a!map(abgleich: "B04", feld: "DOK-0011", stelle: 1), a!map(abgleich: "B04", feld: "DOK-0180", stelle: 2),
+    a!map(abgleich: "B05", feld: "DOK-0028", stelle: 1), a!map(abgleich: "B05", feld: "DOK-0058", stelle: 2),
+    a!map(abgleich: "B06", feld: "DOK-0032", stelle: 1), a!map(abgleich: "B06", feld: "DOK-0059", stelle: 2),
+    a!map(abgleich: "B07", feld: "DOK-0041", stelle: 1), a!map(abgleich: "B07", feld: "DOK-0062", stelle: 2),
+    a!map(abgleich: "B08", feld: "DOK-0042", stelle: 1), a!map(abgleich: "B08", feld: "DOK-0063", stelle: 2),
+    a!map(abgleich: "B09", feld: "DOK-0043", stelle: 1), a!map(abgleich: "B09", feld: "DOK-0064", stelle: 2),
+    a!map(abgleich: "B10", feld: "DOK-0047", stelle: 1), a!map(abgleich: "B10", feld: "DOK-0068", stelle: 2),
+    a!map(abgleich: "B11", feld: "DOK-0048", stelle: 1), a!map(abgleich: "B11", feld: "DOK-0069", stelle: 2)
+  }
+)
+ENDE CODE
+
 
 Prüfpunkt:
-[ ] Ebene 1: eine Abweichung, DOK-0189 (Unterschrift geprüft leer).
-[ ] Ebene 2: eine Abweichung, B01 Kreditnehmer (Hueber). B12 bis B16 erfüllt.
-[ ] Ebene 3: drei Abweichungen, P200_05 (Platzhalter), P500_04A (Auflage, Vertrag und ESIS), P200_13A (Kontoführungsentgelt 48 € statt 45 €).
-[ ]          P200_01 NICHT_ANWENDBAR (Obligo unter der Grenze), alle anderen erfüllt.
-[ ] Weicht ein Wert ab, weil das Auslesen anders gelesen hat: Foto der Zeile, nicht die Regel ändern.
+[ ] Sechs Rules gespeichert ohne Fehler; jede beginnt mit ihrem Kommentar „/* PRF-…“ bzw. „/* P…“.
+[ ] OKKP_Korr1Daten gespeichert, „Test“: Map mit fach (7), abgleiche (11), zuordnungen (22).
+[ ] Liste der Rules mit Warnsymbol (oder „keine“).
 
-Meldung im Chat: „Teil 5 ok“ oder Foto der Meldung.
+Meldung im Chat: „Korrektur Teil 1 ok“ plus die Liste der Rules mit Warnsymbol. Dann kommt Teil 2 von 4.
