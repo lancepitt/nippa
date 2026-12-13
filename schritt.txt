@@ -1,4 +1,4 @@
-Schritt 9, Teil 2 von 4: Expression Rules OKKP_PrueflaufLesen, OKKP_WerteLesen, OKKP_ErgebnisseLesen anlegen
+Schritt 9, Teil 3 von 4: Expression Rules OKKP_PrueflaufBauen, OKKP_DokumenteBauen anlegen
 Stand: 2026-12-13 | mit dem Appian-Assistenten (Composer), je Rule ein neuer Chat
 
 Warum in Teilen: Beim Einfügen von Hand löst Appian rule!-Aufrufe selbst auf, recordType!-Verweise aber nicht
@@ -13,17 +13,26 @@ So geht es, je Rule einzeln:
    „Verweis in Zeile … ist noch ungültig, bitte wie in OKKP_ErgebnisBauen auflösen“, nicht selbst nachbessern.
 4. Nächste Rule wieder in einem neuen Chat.
 
-=== 2a) OKKP_PrueflaufLesen ===
+=== 3a) OKKP_PrueflaufBauen ===
 
 ---- AB HIER KOPIEREN ----
 Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_PrueflaufLesen an,
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_PrueflaufBauen an,
 im selben Ordner wie OKKP_AntwortenAuswerten. Ausdruck genau dieser Code, Zeichen für Zeichen.
-Zweck: Kopfdaten eines gespeicherten Prüflaufs.
+Zweck: Prüflauf-Record mit Werten und Ergebnissen zum Speichern.
 Rule Inputs in genau dieser Reihenfolge:
-1. prueflaufId | Typ Number (Integer)
-Der Code enthält 12 recordType!-Verweise auf den vorhandenen Record Type OKKP_Prueflauf (Record Type, Felder). Alle sind echte Verweise, so als wären sie über die
+1. antragsnummer | Typ Text
+2. kreditnehmer | Typ Text
+3. anzahlAbweichungen | Typ Number (Integer)
+4. gestartetAm | Typ Date and Time
+5. felder | Typ Map mit Häkchen Array (Liste)
+6. werte | Typ Text mit Häkchen Array (Liste)
+7. sicherheiten | Typ Number (Decimal) mit Häkchen Array (Liste)
+8. herkuenfte | Typ Text mit Häkchen Array (Liste)
+9. ergebnisse | Typ Map mit Häkchen Array (Liste)
+Der Code enthält 17 recordType!-Verweise auf die vorhandenen Record Types OKKP_Prueflauf und OKKP_Wert (Record Type, Felder, Beziehungen). Alle sind echte Verweise, so als wären sie über die
 Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
 Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
 1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
    Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
@@ -35,58 +44,59 @@ Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, 
    selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
    aufgelösten Verweise, keine Fehler.
 Den Code sonst nicht umbauen, nicht über die Pipeline neu generieren.
+Die rule!-Aufrufe zeigen auf die vorhandene Rule OKKP_ErgebnisBauen.
 Keine anderen Objekte ändern.
 ANFANG CODE
-/* Kopfdaten eines gespeicherten Prüflaufs für die Ansicht (Stand 2026-12-13).
-   ri!prueflaufId (Number (Integer)) -> Map (prueflaufId, antragsnummer, kreditnehmer, abgeschlossenAm, abgeschlossenVon) oder null. */
-a!localVariables(
-  local!rec: if(
-    a!isNullOrEmpty(ri!prueflaufId),
-    null,
-    index(
-      a!queryRecordType(
-        recordType: recordType!OKKP_Prueflauf,
-        fields: {
-          recordType!OKKP_Prueflauf.fields.prueflaufId,
-          recordType!OKKP_Prueflauf.fields.antragsnummer,
-          recordType!OKKP_Prueflauf.fields.kreditnehmer,
-          recordType!OKKP_Prueflauf.fields.abgeschlossenAm,
-          recordType!OKKP_Prueflauf.fields.abgeschlossenVon
-        },
-        filters: a!queryFilter(field: recordType!OKKP_Prueflauf.fields.prueflaufId, operator: "=", value: ri!prueflaufId),
-        pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1)
-      ).data,
-      1,
-      null
+/* Prüflauf-Record mit Werten und Ergebnissen für a!writeRecords bauen (Stand 2026-12-13).
+   Appian schreibt zuerst den Prüflauf und setzt dessen prueflaufId selbst in Werte und Ergebnisse ein
+   (Beziehungen okkpWert und okkpErgebnis mit „Write or delete related records“).
+   ri!felder (Map, Array, aus OKKP_Stammdaten), ri!werte (Text, Array), ri!sicherheiten (Number (Decimal), Array),
+   ri!herkuenfte (Text, Array) parallel zu ri!felder; ri!ergebnisse (Map, Array, aus OKKP_PruefeAlle). */
+recordType!OKKP_Prueflauf(
+  recordType!OKKP_Prueflauf.fields.antragsnummer: left(ri!antragsnummer, 50),
+  recordType!OKKP_Prueflauf.fields.kreditnehmer: ri!kreditnehmer,
+  recordType!OKKP_Prueflauf.fields.status: "Geprüft",
+  recordType!OKKP_Prueflauf.fields.anzahlAbweichungen: ri!anzahlAbweichungen,
+  recordType!OKKP_Prueflauf.fields.anzahlZuPruefen: 0,
+  recordType!OKKP_Prueflauf.fields.gestartetAm: ri!gestartetAm,
+  recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
+  recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
+  recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser()),
+  recordType!OKKP_Prueflauf.relationships.okkpWert: a!forEach(
+    ri!felder,
+    recordType!OKKP_Wert(
+      recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
+      recordType!OKKP_Wert.fields.wert: index(ri!werte, fv!index, ""),
+      recordType!OKKP_Wert.fields.lesesicherheit: index(ri!sicherheiten, fv!index, null),
+      recordType!OKKP_Wert.fields.herkunft: index(ri!herkuenfte, fv!index, "")
     )
   ),
-  if(
-    a!isNullOrEmpty(local!rec),
-    null,
-    a!map(
-      prueflaufId: tointeger(local!rec[recordType!OKKP_Prueflauf.fields.prueflaufId]),
-      antragsnummer: tostring(local!rec[recordType!OKKP_Prueflauf.fields.antragsnummer]),
-      kreditnehmer: tostring(local!rec[recordType!OKKP_Prueflauf.fields.kreditnehmer]),
-      abgeschlossenAm: local!rec[recordType!OKKP_Prueflauf.fields.abgeschlossenAm],
-      abgeschlossenVon: tostring(local!rec[recordType!OKKP_Prueflauf.fields.abgeschlossenVon])
-    )
+  recordType!OKKP_Prueflauf.relationships.okkpErgebnis: rule!OKKP_ErgebnisBauen(
+    ergebnisse: ri!ergebnisse,
+    bewertungen: {},
+    prueflaufId: null
   )
 )
 ENDE CODE
 ---- BIS HIER KOPIEREN ----
 
-=== 2b) OKKP_WerteLesen ===
+=== 3b) OKKP_DokumenteBauen ===
 
 ---- AB HIER KOPIEREN ----
 Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_WerteLesen an,
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_DokumenteBauen an,
 im selben Ordner wie OKKP_AntwortenAuswerten. Ausdruck genau dieser Code, Zeichen für Zeichen.
-Zweck: Werte eines gespeicherten Prüflaufs.
+Zweck: OKKP_Dokument-Records (S3 Object Key) zum Speichern.
 Rule Inputs in genau dieser Reihenfolge:
 1. prueflaufId | Typ Number (Integer)
-2. felder | Typ Map mit Häkchen Array (Liste)
-Der Code enthält 10 recordType!-Verweise auf den vorhandenen Record Type OKKP_Wert (Record Type, Felder). Alle sind echte Verweise, so als wären sie über die
+2. dokumente | Typ Map mit Häkchen Array (Liste)
+3. keys | Typ Text mit Häkchen Array (Liste)
+4. namen | Typ Text mit Häkchen Array (Liste)
+5. endungen | Typ Text mit Häkchen Array (Liste)
+6. hochgeladenAm | Typ Date and Time
+Der Code enthält 7 recordType!-Verweise auf den vorhandenen Record Type OKKP_Dokument (Record Type, Felder). Alle sind echte Verweise, so als wären sie über die
 Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
 Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
 1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
    Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
@@ -100,91 +110,18 @@ Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, 
 Den Code sonst nicht umbauen, nicht über die Pipeline neu generieren.
 Keine anderen Objekte ändern.
 ANFANG CODE
-/* Werte eines gespeicherten Prüflaufs (Stand 2026-12-13).
-   ri!prueflaufId (Number (Integer)), ri!felder (Map, Array, aus OKKP_Stammdaten)
-   -> a!map(codes, werte, sicherheiten, herkuenfte), je gespeichertem Wert ein Eintrag. */
-a!localVariables(
-  local!liste: if(
-    a!isNullOrEmpty(ri!prueflaufId),
-    {},
-    a!queryRecordType(
-      recordType: recordType!OKKP_Wert,
-      fields: {
-        recordType!OKKP_Wert.fields.feldId,
-        recordType!OKKP_Wert.fields.wert,
-        recordType!OKKP_Wert.fields.lesesicherheit,
-        recordType!OKKP_Wert.fields.herkunft
-      },
-      filters: a!queryFilter(field: recordType!OKKP_Wert.fields.prueflaufId, operator: "=", value: ri!prueflaufId),
-      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000)
-    ).data
-  ),
-  local!fCodes: touniformstring(a!forEach(ri!felder, fv!item.code)),
-  local!fIds: tointeger(a!forEach(ri!felder, fv!item.feldId)),
-  a!map(
-    codes: touniformstring(a!forEach(local!liste, index(local!fCodes, index(wherecontains(tointeger(fv!item[recordType!OKKP_Wert.fields.feldId]), local!fIds), 1, 0), ""))),
-    werte: touniformstring(a!forEach(local!liste, fv!item[recordType!OKKP_Wert.fields.wert])),
-    sicherheiten: a!forEach(local!liste, fv!item[recordType!OKKP_Wert.fields.lesesicherheit]),
-    herkuenfte: touniformstring(a!forEach(local!liste, fv!item[recordType!OKKP_Wert.fields.herkunft]))
-  )
-)
-ENDE CODE
----- BIS HIER KOPIEREN ----
-
-=== 2c) OKKP_ErgebnisseLesen ===
-
----- AB HIER KOPIEREN ----
-Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_ErgebnisseLesen an,
-im selben Ordner wie OKKP_AntwortenAuswerten. Ausdruck genau dieser Code, Zeichen für Zeichen.
-Zweck: Ergebnisse eines gespeicherten Prüflaufs.
-Rule Inputs in genau dieser Reihenfolge:
-1. prueflaufId | Typ Number (Integer)
-Der Code enthält 18 recordType!-Verweise auf den vorhandenen Record Type OKKP_Ergebnis (Record Type, Felder). Alle sind echte Verweise, so als wären sie über die
-Autovervollständigung gewählt: bitte mit UUIDs auflösen.
-Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
-1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
-   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
-   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
-2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
-   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
-3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
-   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
-   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
-   aufgelösten Verweise, keine Fehler.
-Den Code sonst nicht umbauen, nicht über die Pipeline neu generieren.
-Keine anderen Objekte ändern.
-ANFANG CODE
-/* Ergebnisse eines gespeicherten Prüflaufs (Stand 2026-12-13).
-   ri!prueflaufId (Number (Integer)) -> Liste von Maps (ebene, bezugCode, pruefung, werte, status, grund, rang). */
+/* Je PDF im S3-Bucket ein OKKP_Dokument-Record für a!writeRecords bauen (Stand 2026-12-13).
+   ri!prueflaufId (Number (Integer)), ri!dokumente (Map, Array, aus OKKP_Stammdaten), ri!keys, ri!namen, ri!endungen
+   (Text, Array, parallel zu ri!dokumente, "" = kein PDF), ri!hochgeladenAm (Date and Time) -> Liste von Records. */
 a!forEach(
-  if(
-    a!isNullOrEmpty(ri!prueflaufId),
-    {},
-    a!queryRecordType(
-      recordType: recordType!OKKP_Ergebnis,
-      fields: {
-        recordType!OKKP_Ergebnis.fields.ergebnisId,
-        recordType!OKKP_Ergebnis.fields.ebene,
-        recordType!OKKP_Ergebnis.fields.bezugCode,
-        recordType!OKKP_Ergebnis.fields.pruefung,
-        recordType!OKKP_Ergebnis.fields.werte,
-        recordType!OKKP_Ergebnis.fields.status,
-        recordType!OKKP_Ergebnis.fields.grund,
-        recordType!OKKP_Ergebnis.fields.rang
-      },
-      filters: a!queryFilter(field: recordType!OKKP_Ergebnis.fields.prueflaufId, operator: "=", value: ri!prueflaufId),
-      pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 1000, sort: a!sortInfo(field: recordType!OKKP_Ergebnis.fields.ergebnisId, ascending: true))
-    ).data
-  ),
-  a!map(
-    ebene: fv!item[recordType!OKKP_Ergebnis.fields.ebene],
-    bezugCode: fv!item[recordType!OKKP_Ergebnis.fields.bezugCode],
-    pruefung: fv!item[recordType!OKKP_Ergebnis.fields.pruefung],
-    werte: fv!item[recordType!OKKP_Ergebnis.fields.werte],
-    status: fv!item[recordType!OKKP_Ergebnis.fields.status],
-    grund: fv!item[recordType!OKKP_Ergebnis.fields.grund],
-    rang: fv!item[recordType!OKKP_Ergebnis.fields.rang]
+  where(a!forEach(ri!keys, tostring(fv!item) <> "")),
+  recordType!OKKP_Dokument(
+    recordType!OKKP_Dokument.fields.prueflaufId: ri!prueflaufId,
+    recordType!OKKP_Dokument.fields.dokumenttypId: tointeger(index(ri!dokumente, fv!item, null).dokumenttypId),
+    recordType!OKKP_Dokument.fields.dateiname: left(index(ri!namen, fv!item, ""), 255),
+    recordType!OKKP_Dokument.fields.hochgeladenAm: ri!hochgeladenAm,
+    recordType!OKKP_Dokument.fields.objectKey: left(index(ri!keys, fv!item, ""), 1000),
+    recordType!OKKP_Dokument.fields.extension: left(index(ri!endungen, fv!item, ""), 10)
   )
 )
 ENDE CODE
@@ -192,9 +129,7 @@ ENDE CODE
 
 Prüfpunkt (von Hand):
 [ ] Alle Rules dieses Teils speichern ohne Fehler, Rule Inputs wie im Auftrag.
-[ ] OKKP_PrueflaufLesen: „Test“ mit prueflaufId leer ergibt null; mit der ID eines gespeicherten Prüflaufs eine Map.
-[ ] OKKP_WerteLesen: „Test“ mit prueflaufId leer, felder leer ergibt eine Map mit vier leeren Listen.
-[ ] OKKP_ErgebnisseLesen: „Test“ mit prueflaufId leer ergibt eine leere Liste.
+[ ] Kein Test mit Werten nötig, beide werden erst in Teil 4 beim Speichern einer Prüfung benutzt.
 
-Meldung im Chat: „Teil 2 ok“ oder die Fehlermeldung (Text reicht).
-Dann kommt Teil 3 von 4.
+Meldung im Chat: „Teil 3 ok“ oder die Fehlermeldung (Text reicht).
+Dann kommt Teil 4 von 4.
