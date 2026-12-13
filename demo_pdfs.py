@@ -121,7 +121,7 @@ F = [
     ("AKV", "DOK-0191", "Rechtliches", "KSchG-Passus (§ 25a)", "TEXT", False, "Informationsurkunde gemäß § 25a KSchG ausgehändigt", 0.9),
     ("AKV", "DOK-0193", "Rechtliches", "Auflagen (Passus laut Kreditantrag)", "TEXT", False, "", 0.98),
     ("AKV", "DOK-0190", "Vertragstext", "Offene Platzhalter-Punkte", "TEXT", False, "Mitteilungen erfolgen per ......", 0.84),
-    ("AKV", "DOK-0188", "Unterschrift", "Alle Vertragsparteien und Sicherheitengeber am Unterschriftenblock mit Geburtsdatum angegeben (Ja oder Nein)", "TEXT", True, "Ja", 0.92),
+    ("AKV", "DOK-0188", "Unterschrift", "Personen am Unterschriftenblock: je Person Name / Rolle / Geburtsdatum, Personen durch Strichpunkt getrennt (Geburtsdatum leer, wenn dort keins steht)", "TEXT", True, "Maximilian Hueber / Kreditnehmer / 03.05.1984; A. Berger / für die Bank /", 0.92),
     ("AKV", "DOK-0189", "Unterschrift", "Richtigkeit der Unterschrift geprüft (Bestätigt vom)", "TEXT", True, "", 0.95),
 
     ("SMS", "SMS-0001", "Vertragsdaten", "Vertragskategorie", "TEXT", True, "Grundbücherl. Sicherstellung", 0.98),
