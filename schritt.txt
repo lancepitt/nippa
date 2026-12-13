@@ -1,23 +1,68 @@
-Korrektur 1, Teil 4 von 4: Demo-PDFs neu erzeugen und Prüfung wiederholen
-Stand: 2026-12-13 | von Hand
+Korrektur 2, Teil 1 von 2: nachsehen, Rule OKKP_Korr1Weg anlegen
+Stand: 2026-12-13 | erst nachsehen, dann Composer (ein Chat)
 
-Worum es geht: Teil 5 von Schritt 11 hat gezeigt, dass in DEV die Stammdaten der ersten Prüfregeln nicht stimmen
-(OKKP_FachRegel 1 bis 7 mit anderen Bezeichnungen, OKKP_Abgleich B01 bis B11 nur mit Code) und dass in OKKP_AbgleichMatrix
-die Record-Type-Verweise nicht aufgelöst sind. Die Korrektur bringt alles auf den Stand dieses Repos: ändert nur abweichende
-Zeilen, legt fehlende Zuordnungen an, löscht nichts, mehrfaches Klicken schadet nicht. Im Klon gegen genau diesen DEV-Zustand
-getestet: danach genau die fünf gezielten Abweichungen.
+Worum es geht: Nach Korrektur 1 bleiben drei Punkte. (1) Kreditart B12 weicht ab: Im Klon erzeugt genau eine überzählige
+Zuordnung „B12 mit DOK-0024“ (Kreditart aus dem Finanzierungsvorhaben) diese Abweichung; OKKP_Korrektur1 meldet zwei überzählige
+Zeilen (Id 21, 24). Knopf 4 löscht sie. (2) P200_05 erkennt jetzt auch das Auslassungszeichen „…“. (3) Die Tabelle
+„Abgleich der Dokumente“ bleibt leer: erst ein Test, dann gezielt beheben.
+
+Erst vorher nachsehen (2 Minuten, nichts ändern), Fotos schicken:
+A) Data Preview OKKP_AbgleichFeld, Zeilen mit abgleichFeldId 21 und 24 (abgleichId, feldId, reihenfolge).
+B) Rule OKKP_AbgleichMatrix, „Test“ mit daten = a!map(codes: {"DOK-0015"}, werte: {"Max"}): wie viele Zeilen? Erwartet 16.
+C) Site, Neue Prüfung, Schritt 2 „Felder auslesen“: ausgelesener Wert von DOK-0190 (Kreditvertrag, Offene Platzhalter-Punkte).
+
+Dann die Rule OKKP_Korr1Weg per Composer anlegen (neuer Chat):
 
 So geht es:
-1. nippa aktualisieren (git pull) und python demo_pdfs.py. Neu: Die ESIS zeigt im Abschnitt „8 | Vollständigkeit“
-   „Keine Platzhalter-Punkte vorhanden: Ja“ (fehlte bisher, deshalb war das Feld leer).
-2. Site: Neue Prüfung, alle vier neuen PDFs auslesen, Prüfen, Weiter zum Ergebnis. Noch nicht speichern.
+1. Neuen Composer-Chat öffnen.
+2. Den Block (von „---- AB HIER KOPIEREN ----“ bis „---- BIS HIER KOPIEREN ----“) kopieren und abschicken.
+3. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Fehler im selben Chat zurückmelden, nicht selbst nachbessern.
+
+---- AB HIER KOPIEREN ----
+Auftrag:
+Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
+Der Code enthält 2 recordType!-Verweise auf den vorhandenen Record Type OKKP_AbgleichFeld. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Korr1Zuord).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+WICHTIG: Den Code unten vollständig und Zeichen für Zeichen übernehmen, nichts selbst schreiben oder kürzen. Nur die
+recordType!-Verweise auflösen (Record-Type-UUID und Feld-UUID von OKKP_AbgleichFeld), keinen Platzhalter stehen lassen.
+Selbstprüfung nach dem Speichern, alles melden: a) etwa 13 Zeilen, beginnt mit „/* OKKP_Korr1Weg:“; b) keine Warnsymbole;
+c) Test: Liste mit 2 Records OKKP_AbgleichFeld, nur abgleichFeldId gefüllt (21 und 24). Nichts löschen, nur testen.
+
+== OKKP_Korr1Weg ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Keine Rule Inputs.
+ANFANG CODE
+/* OKKP_Korr1Weg: überzählige Feldzuordnungen (OKKP_AbgleichFeld) zum Löschen, Ids aus OKKP_Korr1Zuord (Stand 2026-12-13).
+   Keine Rule Inputs. -> Liste von Records OKKP_AbgleichFeld nur mit abgleichFeldId, für a!deleteRecords (leer, wenn nichts überzählig) */
+a!localVariables(
+  local!ids: tointeger(rule!OKKP_Korr1Zuord().ueber),
+  if(
+    count(local!ids) = 0,
+    {},
+    a!forEach(
+      local!ids,
+      recordType!OKKP_AbgleichFeld(recordType!OKKP_AbgleichFeld.fields.abgleichFeldId: fv!item)
+    )
+  )
+)
+ENDE CODE
+---- BIS HIER KOPIEREN ----
 
 Prüfpunkt:
-[ ] Kopf: 5 Abweichungen.
-[ ] Tabelle „Abgleich der Dokumente“: 16 Zeilen (Merkmal mit Werten je Dokument).
-[ ] Ebene 1: eine Abweichung, „Richtigkeit der Unterschrift geprüft“ leer.
-[ ] Ebene 2: 16 Merkmale, eine Abweichung B01 Kreditnehmer (Hueber). Kreditart erfüllt.
-[ ] Ebene 3: 13 Regeln mit Bezeichnung „PRF-…“, Abweichungen P200_05 (Platzhalter), P500_04A (Auflage), PRF-200-13 (48 € statt 45 €),
-[ ]          P200_01 nicht anwendbar, alle anderen erfüllt.
+[ ] Fotos A, B, C geschickt.
+[ ] OKKP_Korr1Weg gespeichert, Test: 2 Records (21, 24).
 
-Meldung im Chat: „Korrektur Teil 4 ok“ oder Fotos der abweichenden Zeilen. Danach Speichern testen und Schritt 12 (Aufräumen).
+Meldung im Chat: „Korrektur 2 Teil 1 ok“ plus Fotos A bis C. Dann kommt Teil 2 von 2.
