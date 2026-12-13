@@ -10,6 +10,9 @@ Aufruf (Mac):      python3 demo_pdfs.py
 Die PDFs landen im Unterordner Demo-PDFs neben diesem Skript. Anderer Ordner: python demo_pdfs.py <Ordner>
 Kein Browser gefunden: Umgebungsvariable CHROME auf den Pfad zu chrome.exe bzw. msedge.exe setzen.
 Werte ändern (z. B. für einen Fall mit Abweichung): in der Liste F die Spalte demowert anpassen und neu erzeugen.
+Gezielte Abweichungen für die Vorführung (Stand 2026-12-13): Name im Kreditvertrag (Hueber statt Huber), Platzhalter-Punkte
+im Kreditvertrag, Auflage aus dem Antrag fehlt im Vertrag und in der ESIS, „Unterschrift geprüft“ leer, Kontoführungsentgelt
+in der ESIS 48 € statt 45 € wie im Preisblatt. Alles andere passt zusammen.
 Die Codes (DOK-0011 usw.) sind dieselben wie in OKKP_Feld.
 """
 
@@ -165,14 +168,14 @@ F = [
     ("ESIS", "DOK-0117", "Kredit", "Kreditart", "TEXT", True, "RLB Wohnfinanzierung fix/variabel", 0.94),
     ("ESIS", "DOK-0118", "Kredit", "Sicherheitenart", "TEXT", True, "Höchstbetragshypothek", 0.94),
     ("ESIS", "DOK-0119", "Konditionen und Kosten", "Sollzinssatz", "TEXT", True, "3,80 % p.a. fix für 10 Jahre, danach 3-Monats-EURIBOR plus 1,25 Prozentpunkte", 0.92),
-    ("ESIS", "DOK-0120", "Konditionen und Kosten", "Effektiver Jahreszins", "PROZENT", True, "4,02 %", 0.95),
-    ("ESIS", "DOK-0121", "Konditionen und Kosten", "Gesamtkreditkosten", "BETRAG", True, "€ 118.640,00", 0.95),
-    ("ESIS", "DOK-0122", "Konditionen und Kosten", "Zurückzuzahlender Gesamtbetrag", "BETRAG", True, "€ 398.640,00", 0.95),
+    ("ESIS", "DOK-0120", "Konditionen und Kosten", "Effektiver Jahreszins", "PROZENT", True, "3,93 %", 0.95),
+    ("ESIS", "DOK-0121", "Konditionen und Kosten", "Gesamtkreditkosten", "BETRAG", True, "€ 157.000,00", 0.95),
+    ("ESIS", "DOK-0122", "Konditionen und Kosten", "Zurückzuzahlender Gesamtbetrag", "BETRAG", True, "€ 437.000,00", 0.95),
     ("ESIS", "DOK-0125", "Auszahlung und Auflagen", "Auflagen während der Kreditlaufzeit", "TEXT", True, "Gebäudeversicherung vinkuliert zugunsten des Kreditgebers", 0.91),
     ("ESIS", "DOK-0126", "Rechte und Stellen", "Rücktrittsrecht", "TEXT", True, "14 Tage ab Vertragsabschluss", 0.93),
     ("ESIS", "DOK-0195", "Konditionen und Kosten", "Keine Platzhalter-Punkte vorhanden (Ja oder Nein)", "TEXT", True, "Ja", 0.9),
     ("ESIS", "DOK-0196", "Bewertung", "Schätzwert", "BETRAG", True, "€ 420.000,00", 0.94),
-    ("ESIS", "DOK-0197", "Kosten", "Entgelte (wie im Preisblatt)", "TEXT", True, "Kontoführungsentgelt € 45,00 vierteljährlich; Bearbeitungsentgelt € 350,00 einmalig; Schätzgebühr € 400,00 einmalig", 0.92),
+    ("ESIS", "DOK-0197", "Kosten", "Entgelte (wie im Preisblatt)", "TEXT", True, "Kontoführungsentgelt € 48,00 vierteljährlich; Bearbeitungsentgelt € 350,00 einmalig; Schätzgebühr € 400,00 einmalig", 0.92),
 ]
 
 r = types.SimpleNamespace(F=F, DOKUMENTE=DOKUMENTE, IBAN=IBAN)
