@@ -1,8 +1,54 @@
-Schritt 9 wartet: erst den S3-Upload aus Schritt 8 klären
-Stand: 2026-12-13
+Schritt 8 von 11 (korrigiert): OKKP_PM_Auslesen legt die PDFs im S3-Bucket ab
+Stand: 2026-12-13, Korrektur der Input-Reihenfolge
 
-Der Upload nach S3 ist im Monitoring beim Knoten „Upload document to S3“ stehen geblieben. Schritt 9 (PDF aus S3
-anzeigen) setzt einen funktionierenden Upload voraus und kommt erst danach wieder hierher.
+Korrektur: In der ersten Fassung standen die Inputs von „In S3 ablegen“ nicht in Appians Reihenfolge. Beim Eintragen
+der Reihe nach ist alles ab deleteDocument um eine Zeile verrutscht. Nur Punkt E prüfen und richtigstellen,
+der Rest von Schritt 8 bleibt. Danach im Prüfpunkt wieder ein PDF hochladen und auslesen. | von Hand im Process Modeler, ca. 15 Minuten
 
-Jetzt nur: In der Instanz von RCO S3 Upload die Fehlermeldung holen (Process Details > Reiter Errors bzw. Alerts),
-Text abschreiben oder Foto schicken. Nichts ändern, nichts neu starten.
+Neuer Ablauf: Start -> Auslesen -> S3-Schlüssel -> In S3 ablegen -> Ende
+- S3-Schlüssel (Script Task): baut je Dokument den Object Key über rule!OKKP_S3ObjectKey, speichert ihn in pv!objectKeys.
+  Das Interface bekommt die Schlüssel damit zurück (für OKKP_Dokument in Schritt 9).
+- In S3 ablegen (Sub-Process RCO S3 Upload, asynchron, je Dokument): lädt hoch und löscht danach das Appian-Dokument
+  (deleteDocument true). Er ersetzt den bisherigen Knoten „Dokumente löschen“. Das Formular wartet nicht auf den Upload.
+- deleteDocumentOnError false (ausdrücklich setzen, nicht leer lassen): Scheitert der Upload, bleibt das Dokument im OKKP-Dokumentordner liegen, statt verloren zu
+  gehen. Muss dann von Hand nachgeholt oder gelöscht werden.
+
+Vorher prüfen: Wer die Site nutzt (Gruppe OKKP Users, zum Testen du selbst), muss Mitglied der Gruppe
+„OKKP S3 Bucket Users“ sein. Sonst scheitert der Upload. Weil das Formular nicht auf den Upload wartet, sieht man
+das nur im Monitoring.
+
+A) OKKP_PM_Auslesen im Process Modeler öffnen.
+B) File > Properties > Variables: Add Variable objectKeys | Type Text | Multiple ja | Parameter nein. OK.
+C) Script Task aus der Palette (Activities) auf den Pfeil zwischen „Auslesen“ und „Dokumente löschen“ ziehen.
+   General: Name S3-Schlüssel. Data > Outputs > New Custom Output:
+   Expression a!forEach(pv!dokumente, rule!OKKP_S3ObjectKey(dokument: fv!item)) | Target objectKeys | „is stored as“. OK.
+D) Knoten „Dokumente löschen“ markieren und löschen; Pfeil von S3-Schlüssel zum Ende ziehen, falls er fehlt.
+E) Sub-Process aus der Palette auf den Pfeil zwischen S3-Schlüssel und Ende ziehen. General: Name In S3 ablegen.
+   Setup: Process Model = RCO S3 Upload (Application RCO). Ausführung asynchron (nicht auf das Ende warten).
+   Input Variables, in der Reihenfolge, in der Appian sie zeigt (alphabetisch). Je Zeile den Namen links in
+   Appian mit dem Namen hier vergleichen, nicht nur die Position:
+     bucket                = cons!OKKP_TXT_S3_BUCKET
+     deleteDocument        = true
+     deleteDocumentOnError = false
+     document              = pv!dokumente[tp!instanceindex]
+     objectKey             = pv!objectKeys[tp!instanceindex]
+     showErrorMessage      = false
+   Other > Multiple Instances: Häkchen, „Run one instance for each item in“ dokumente, „Run instances one at a time“. OK.
+F) Alle Pfeile Activity-Chain (Start->Auslesen, Auslesen->S3-Schlüssel, S3-Schlüssel->In S3 ablegen, In S3 ablegen->Ende).
+G) File > Save & Publish.
+
+Prüfpunkt:
+[ ] Gespeichert und veröffentlicht, keine roten Warnungen an den Knoten.
+[ ] In der Site ein Demo-PDF hochladen und auslesen: wie bisher grün „Ausgelesen“, Felder gefüllt.
+[ ] Monitoring der Prozessinstanz OKKP_PM_Auslesen: pv objectKeys enthält einen Text je Dokument (der Object Key).
+    Das ist zugleich der Test von OKKP_S3ObjectKey aus Schritt 6.
+[ ] Variables der RCO-Instanz: document zeigt das PDF, objectKey den Schlüssel (nicht „true“ oder „false“).
+[ ] Monitoring: Je Dokument eine Instanz von RCO S3 Upload, ohne Fehler beendet; das PDF ist nicht mehr im
+    OKKP-Dokumentordner.
+
+Meldung im Chat: „Schritt 8 ok“ oder Foto vom Monitoring bzw. der Fehlermeldung.
+Dann kommt Schritt 9: OKKP_Kreditkontrolle speichert die Object Keys in OKKP_Dokument und zeigt PDFs über den S3-Download.
+
+Im Klon getestet 2026-12-13 (uebergabe/schritt8_test.py): 1 und 2 Dokumente, Schlüssel gebaut, Unterprozesse fertig,
+Appian-Dokumente gelöscht, Selbsttest 5 von 5, 28 von 28 Tests. Klon-Attrappe für Schlüsselformat und Bucket (erfunden). Alle Upload-Parameter sind Einzelwerte, deshalb
+eine Instanz je Dokument.
