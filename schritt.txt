@@ -1,28 +1,19 @@
-Schritt 11, Teil 1 von 5: sechs neue Regeln für Ebene 3 anlegen
-Stand: 2026-12-13 | mit dem Composer, ein Chat (keine Record-Type-Verweise)
+Schritt 11, Teil 1b: sechs Rules aus Teil 1 auf den Repo-Stand setzen, Composer-Constants löschen
+Stand: 2026-12-13 | von Hand, ohne Composer, ca. 10 Minuten
 
-Worum es geht: Ebene 3 bekommt sechs Regeln aus dem Regelwerk dazu, die sich nur mit Feldern aus Finanzierungsantrag,
-Kreditvertrag, Preisblatt und ESIS prüfen lassen. P500_04A prüft die Auflage jetzt auch in der ESIS. Ebene 2 vergleicht
-zusätzlich Preisblatt und ESIS (Vorschlag, gleiches Feld, gleicher Wert). Im Klon getestet 2026-12-13: Mit den neuen
-Demo-PDFs gibt es genau fünf Abweichungen (Name, Platzhalter, Auflage, „Unterschrift geprüft“ leer, Kontoführungsentgelt in der ESIS),
-sonst ERFUELLT oder NICHT_ANWENDBAR. Gegenprobe mit allen Werten korrekt: keine Abweichung.
+Warum: Der Composer hat in Teil 1 zusätzlich Constants angelegt, die nicht im Auftrag standen. Vermutlich hat er dabei
+Literale (z. B. 350000, Feldcodes wie "DOK-0196", Texte) durch cons!-Verweise ersetzt. Gültig ist der Code aus diesem Repo.
+Deshalb die sechs Rules von Hand auf genau diesen Code setzen (sie haben keine Record-Type-Verweise, Einfügen von Hand geht)
+und die neuen Constants danach löschen.
 
 So geht es:
-1. Neuen Composer-Chat öffnen.
-2. Den Block (von „---- AB HIER KOPIEREN ----“ bis „---- BIS HIER KOPIEREN ----“) kopieren und abschicken.
-3. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Fehler im selben Chat zurückmelden, nicht selbst nachbessern.
+1. Je Rule: Rule öffnen, im Ausdruck alles markieren (Cmd+A) und löschen, den Code der Rule unten einfügen, Save.
+   Rule Input bleibt daten (Map). Steht danach im Ausdruck noch ein cons!: nicht speichern, Foto schicken.
+2. Constants der Application nach „Last Modified“ sortieren: die heute vom Composer angelegten notieren.
+3. Je neue Constant „Dependents“ ansehen: leer -> löschen. Nicht leer -> nicht löschen, Namen und Dependents notieren.
+   OKKP_TXT_S3_BUCKET, OKKP_PM_S3_UPLOAD, OKKP_PM_S3_DOWNLOAD, OKKP_ORDNER_DOKUMENTE, OKKP_PM_AUSLESEN nie löschen.
 
----- AB HIER KOPIEREN ----
-Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ diese neuen Expression Rules an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
-Der Code hat keine recordType!-Verweise. Muss sich ohne Fehler speichern lassen.
-Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_WertVon, OKKP_ZahlLesen).
-Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
-
-== OKKP_FR_P100_06 ==
-Zweck: siehe Kommentar in der ersten Zeile.
-Rule Inputs in genau dieser Reihenfolge:
-1. daten | Typ Map
+=== OKKP_FR_P100_06 ===
 ANFANG CODE
 /* P100_06 Schätzwert in der ESIS größer 0 (DOK-0196). ri!daten (Map: codes, werte, parameter) */
 a!localVariables(
@@ -41,10 +32,7 @@ a!localVariables(
 )
 ENDE CODE
 
-== OKKP_FR_P100_07 ==
-Zweck: siehe Kommentar in der ersten Zeile.
-Rule Inputs in genau dieser Reihenfolge:
-1. daten | Typ Map
+=== OKKP_FR_P100_07 ===
 ANFANG CODE
 /* P100_07 VERA-H-Daten im Finanzierungsantrag befüllt (DOK-0182), nur bei Kreditsparte Wohnbau Neukredit (DOK-0025).
    ri!daten (Map: codes, werte, parameter) */
@@ -61,10 +49,7 @@ a!localVariables(
 )
 ENDE CODE
 
-== OKKP_FR_P200_01 ==
-Zweck: siehe Kommentar in der ersten Zeile.
-Rule Inputs in genau dieser Reihenfolge:
-1. daten | Typ Map
+=== OKKP_FR_P200_01 ===
 ANFANG CODE
 /* P200_01 Gesamtobligo nach Finanzierung (DOK-0002) ab Parameter (350000): Ticket erforderlich. Das Ticket selbst wird nicht
    geprüft; ab dem Grenzwert zeigt die Regel eine Abweichung als Hinweis. ri!daten (Map: codes, werte, parameter) */
@@ -85,10 +70,7 @@ a!localVariables(
 )
 ENDE CODE
 
-== OKKP_FR_P200_13A ==
-Zweck: siehe Kommentar in der ersten Zeile.
-Rule Inputs in genau dieser Reihenfolge:
-1. daten | Typ Map
+=== OKKP_FR_P200_13A ===
 ANFANG CODE
 /* P200_13A Entgelte in der ESIS (DOK-0197) wie im Preisblatt: je Position des Preisblatts (Bezeichnung DOK-0080, Betrag DOK-0082,
    Rhythmus DOK-0083, mit Strichpunkt getrennt) muss die ESIS eine Position mit derselben Bezeichnung, demselben Betrag und
@@ -130,10 +112,7 @@ a!localVariables(
 )
 ENDE CODE
 
-== OKKP_FR_P500_05A ==
-Zweck: siehe Kommentar in der ersten Zeile.
-Rule Inputs in genau dieser Reihenfolge:
-1. daten | Typ Map
+=== OKKP_FR_P500_05A ===
 ANFANG CODE
 /* P500_05A Erstelldatum Preisblatt (DOK-0075) und ESIS (DOK-0107) befüllt. ri!daten (Map: codes, werte, parameter) */
 a!localVariables(
@@ -148,10 +127,7 @@ a!localVariables(
 )
 ENDE CODE
 
-== OKKP_FR_P500_05B ==
-Zweck: siehe Kommentar in der ersten Zeile.
-Rule Inputs in genau dieser Reihenfolge:
-1. daten | Typ Map
+=== OKKP_FR_P500_05B ===
 ANFANG CODE
 /* P500_05B ESIS ohne Platzhalter-Punkte (DOK-0195, Ja oder Nein laut Auslesen). ri!daten (Map: codes, werte, parameter) */
 a!localVariables(
@@ -168,9 +144,9 @@ a!localVariables(
   )
 )
 ENDE CODE
----- BIS HIER KOPIEREN ----
 
 Prüfpunkt:
-[ ] Sechs neue Rules OKKP_FR_P100_06, OKKP_FR_P100_07, OKKP_FR_P200_01, OKKP_FR_P200_13A, OKKP_FR_P500_05A, OKKP_FR_P500_05B speichern ohne Fehler, je ein Rule Input daten (Map).
+[ ] Sechs Rules gespeichert, in keiner steht cons!.
+[ ] Neue Constants gelöscht (oder mit Dependents notiert).
 
-Meldung im Chat: „Teil 1 ok“ oder Foto der Meldung. Dann kommt Teil 2 von 5.
+Meldung im Chat: „Teil 1b ok“ plus die Namen der gelöschten Constants. Dann kommt Teil 2 von 5.
