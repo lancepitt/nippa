@@ -7,8 +7,8 @@ Zugriff als Fehler meldet). Wahrscheinliche Ursache: In OKKP_Nachtrag3Zuord habe
 (abgleichId in OKKP_Abgleich und OKKP_AbgleichFeld, feldId in OKKP_Feld und OKKP_AbgleichFeld), und beim Auflösen
 der UUIDs wurde ein Feld des falschen Record Types genommen. Deshalb die Rule noch einmal ersetzen, mit Zuordnungstabelle.
 
-Vorher prüfen (1 Minute): OKKP_Nachtrag3Zuord öffnen, „Test“. Kommt derselbe Fehler, ist sie die Ursache.
-OKKP_Nachtrag3Fach und OKKP_Nachtrag3Abgl ebenso testen; fehlerfrei mit nFehlt 6 bzw. 5 heißt: nur Zuord ersetzen.
+Ergebnis der Tests (13.12.): Fach und Abgl stimmen. OKKP_Nachtrag3Zuord enthält aber nicht den Code aus nippa, sondern
+einen vom Composer erfundenen Ausdruck (feste Liste mit drei Records, 19 Zeilen). Deshalb jetzt ersetzen.
 
 So geht es:
 1. Neuen Composer-Chat öffnen.
@@ -34,14 +34,22 @@ Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, 
 Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Nachtrag3Daten).
 Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
 Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
+WICHTIG: Beim letzten Mal stand danach ein selbst geschriebener Ausdruck in der Rule (feste Liste mit drei
+OKKP_AbgleichFeld-Records). Das ist falsch. Übernimm den Code unten vollständig, Zeichen für Zeichen, und erfinde nichts.
+Der Code hat 57 Zeilen und gibt eine Map mit genau den Schlüsseln nNeu, nFehlt, offen und neu zurück, keine Record-Liste.
+Ersetze nur die recordType!-Verweise durch ihre aufgelöste Form, alles andere bleibt wörtlich gleich.
 Besonders wichtig bei dieser Rule: Jeder Feldverweis gehört zu genau dem Record Type, der vor „.fields“ steht.
 Gleichnamige Felder anderer Record Types sind andere Felder mit anderer UUID:
 - recordType!OKKP_Abgleich.fields.abgleichId und .code: Felder von OKKP_Abgleich (local!abgl, local!aCodes, local!aIds)
 - recordType!OKKP_Feld.fields.feldId und .code: Felder von OKKP_Feld (local!feld, local!fCodes, local!fIds)
 - recordType!OKKP_AbgleichFeld.fields.abgleichId, .feldId und .reihenfolge: Felder von OKKP_AbgleichFeld
   (local!da und der Konstruktor recordType!OKKP_AbgleichFeld( … ) unten)
-Nach dem Speichern selbst prüfen: Jede aufgelöste Feld-UUID stammt aus dem Record Type davor. Dann „Test“: kein Fehler,
-nFehlt 5 und offen mit 10 Einträgen (falls Teil 4 noch nicht geklickt) bzw. nFehlt 15 und offen leer (nach Knopf 2).
+Selbstprüfung nach dem Speichern, alles melden:
+a) Gespeicherter Ausdruck hat etwa 57 Zeilen, beginnt mit dem Kommentar „/* OKKP_Nachtrag3Zuord:“ und enthält local!soll,
+   local!z, local!art, local!offen, local!fehlt.
+b) Jede aufgelöste Feld-UUID stammt aus dem Record Type davor.
+c) Rule testen: Ergebnis ist eine Map mit nNeu 0, nFehlt 5, offen mit 10 Einträgen (z. B. „B12/DOK-0010“) und neu mit
+   5 Records OKKP_AbgleichFeld. Weicht es ab: nicht den Code ändern, sondern die Abweichung melden.
 
 == OKKP_Nachtrag3Zuord ==
 Zweck: siehe Kommentar in der ersten Zeile.
@@ -108,7 +116,8 @@ ENDE CODE
 ---- BIS HIER KOPIEREN ----
 
 Prüfpunkt:
-[ ] OKKP_Nachtrag3Zuord speichert ohne Fehler, „Test“ ohne Fehler.
+[ ] OKKP_Nachtrag3Zuord öffnen: Ausdruck beginnt mit „/* OKKP_Nachtrag3Zuord:“, rund 57 Zeilen, keine feste Record-Liste.
+[ ] „Test“: Map mit nNeu 0, nFehlt 5, offen 10 Einträge, neu 5 Records.
 [ ] OKKP_EinrichtungNachtrag3 öffnen: Vorschau erscheint (drei Zeilen, drei Knöpfe). Dann weiter mit Teil 4 ab Punkt 3.
 
 Meldung im Chat: „Teil 3d ok“ oder Foto der Meldung. Bleibt der Fehler, bitte Foto vom Test der drei Rules Fach, Abgl, Zuord.
