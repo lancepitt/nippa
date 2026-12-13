@@ -1,73 +1,132 @@
-Korrektur 2, Teil 1 von 2: nachsehen, Rule OKKP_Korr1Weg anlegen
-Stand: 2026-12-13 | erst nachsehen, dann Composer (ein Chat)
+Korrektur 2: Lese-Prompt schärfen, Matrix und P200_05 ersetzen, Prüfung wiederholen
+Stand: 2026-12-13 | von Hand, ohne Composer, ca. 15 Minuten (ersetzt die bisherigen Teile 1 und 2 von Korrektur 2)
 
-Worum es geht: Nach Korrektur 1 bleiben drei Punkte. (1) Kreditart B12 weicht ab: Im Klon erzeugt genau eine überzählige
-Zuordnung „B12 mit DOK-0024“ (Kreditart aus dem Finanzierungsvorhaben) diese Abweichung; OKKP_Korrektur1 meldet zwei überzählige
-Zeilen (Id 21, 24). Knopf 4 löscht sie. (2) P200_05 erkennt jetzt auch das Auslassungszeichen „…“. (3) Die Tabelle
-„Abgleich der Dokumente“ bleibt leer, weil der Composer in OKKP_AbgleichMatrix die Record-Type-Verweise zweimal nicht
-aufgelöst hat. Die Rule kommt jetzt ohne Record-Type-Verweise (von Hand einfügbar): Merkmale und Zuordnungen aus
-OKKP_Korr1Daten und OKKP_Nachtrag3Daten, Dokumente und Felder aus OKKP_Stammdaten. Im Klon liefert sie dieselben 16 Zeilen.
+Worum es geht (Befunde aus den Fotos):
+- Kreditart B12: Die Zuordnung stimmt (Feld 5 ist DOK-0010). Das Auslesen liefert für DOK-0010 aber den Wert von DOK-0024:
+  Beide Felder heißen „Kreditart“, und der Lese-Prompt nennt bisher nur Code, Bezeichnung und Format, nicht den Abschnitt.
+- Platzhalter P200_05: DOK-0190 wird leer ausgelesen, weil der Prompt nicht sagt, was „Platzhalter-Punkte“ sind.
+  Mit Demo-Text und zwei Sprachmodellen nachgestellt: alter Prompt liefert genau diese beiden Fehler, der neue Prompt
+  (Abschnitt je Feld, Hinweis zu gleich benannten Feldern und zu Platzhalter-Punkten) liest beide richtig.
+- Tabelle „Abgleich der Dokumente“: OKKP_AbgleichMatrix kommt ohne Record-Type-Verweise (Merkmale und Zuordnungen aus
+  OKKP_Korr1Daten und OKKP_Nachtrag3Daten, Dokumente und Felder aus OKKP_Stammdaten). Im Klon dieselben 16 Zeilen wie vorher.
+- Zeilen 21 und 24 in OKKP_AbgleichFeld (B10 und B11, je ein drittes Feld, vermutlich ein inaktives Feld aus der alten
+  SMS-Liste) stören die Prüfung nicht, weil nur aktive Felder geprüft werden. Sie kommen ins Aufräumen (Schritt 12).
+  OKKP_Korr1Weg wird nicht gebraucht.
 
-Erst vorher nachsehen (2 Minuten, nichts ändern), Fotos schicken:
-A) Data Preview OKKP_AbgleichFeld, Zeilen mit abgleichFeldId 21 und 24 (abgleichId, feldId, reihenfolge).
-B) Site, Neue Prüfung, Schritt 2 „Felder auslesen“: ausgelesener Wert von DOK-0190 (Kreditvertrag, Offene Platzhalter-Punkte).
+So geht es (je Rule: öffnen, Ausdruck ganz ersetzen mit Cmd+A und Einfügen, Save; Rule Inputs nicht ändern):
+1. OKKP_AuslesePrompts durch den ersten Code. Kein recordType! darin.
+2. OKKP_AbgleichMatrix durch den zweiten Code. Danach steht kein „recordType!“ mehr darin.
+   „Test“ mit daten = a!map(codes: {"DOK-0015"}, werte: {"Max"}): 16 Zeilen, B01 mit „Max“ in der ersten Zelle.
+3. OKKP_FR_P200_05 durch den dritten Code (erkennt auch das Auslassungszeichen „…“).
+4. Site: Neue Prüfung, alle vier Demo-PDFs neu auslesen (der neue Prompt wirkt nur beim Auslesen), Prüfen. Noch nicht speichern.
 
-Dann die Rule OKKP_Korr1Weg per Composer anlegen (neuer Chat):
-
-So geht es:
-1. Neuen Composer-Chat öffnen.
-2. Den Block (von „---- AB HIER KOPIEREN ----“ bis „---- BIS HIER KOPIEREN ----“) kopieren und abschicken.
-3. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Fehler im selben Chat zurückmelden, nicht selbst nachbessern.
-
----- AB HIER KOPIEREN ----
-Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
-Der Code enthält 2 recordType!-Verweise auf den vorhandenen Record Type OKKP_AbgleichFeld. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
-recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
-Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
-1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
-   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
-   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
-2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
-   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
-3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
-   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
-   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
-   aufgelösten Verweise, keine Fehler.
-Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Korr1Zuord).
-Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
-Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
-WICHTIG: Den Code unten vollständig und Zeichen für Zeichen übernehmen, nichts selbst schreiben oder kürzen. Nur die
-recordType!-Verweise auflösen (Record-Type-UUID und Feld-UUID von OKKP_AbgleichFeld), keinen Platzhalter stehen lassen.
-Selbstprüfung nach dem Speichern, alles melden: a) etwa 13 Zeilen, beginnt mit „/* OKKP_Korr1Weg:“; b) keine Warnsymbole;
-c) Test: Liste mit 2 Records OKKP_AbgleichFeld, nur abgleichFeldId gefüllt (21 und 24). Nichts löschen, nur testen.
-
-== OKKP_Korr1Weg ==
-Zweck: siehe Kommentar in der ersten Zeile.
-Keine Rule Inputs.
+=== OKKP_AuslesePrompts ===
 ANFANG CODE
-/* OKKP_Korr1Weg: überzählige Feldzuordnungen (OKKP_AbgleichFeld) zum Löschen, Ids aus OKKP_Korr1Zuord (Stand 2026-12-13).
-   Keine Rule Inputs. -> Liste von Records OKKP_AbgleichFeld nur mit abgleichFeldId, für a!deleteRecords (leer, wenn nichts überzählig) */
+/* Prompts für den AI Skill (Execute Generative AI Skill, Runtime Prompt): einer je hochgeladenem Dokument, in der Reihenfolge der hochgeladenen Dokumente.
+   ri!felder, ri!dokumente (aus OKKP_Stammdaten), ri!dateien (Dokument-ID je Dokumenttyp in der Reihenfolge von ri!dokumente, 0 = keins) -> Liste Text.
+   Neue Felder brauchen keine Codeänderung: die Feldliste kommt aus OKKP_Feld.
+   Stand 2026-12-13: je Feld auch der Abschnitt (gleich benannte Felder in verschiedenen Abschnitten), Hinweis zu Platzhalter-Punkten. */
 a!localVariables(
-  local!ids: tointeger(rule!OKKP_Korr1Zuord().ueber),
-  if(
-    count(local!ids) = 0,
-    {},
-    a!forEach(
-      local!ids,
-      recordType!OKKP_AbgleichFeld(recordType!OKKP_AbgleichFeld.fields.abgleichFeldId: fv!item)
+  local!fDokIds: tointeger(a!forEach(ri!felder, fv!item.dokumenttypId)),
+  local!formate: a!map(
+    BETRAG: "Betrag im Format € 1.234,56",
+    ZAHL: "Zahl im deutschen Format, z. B. 1.234,5",
+    PROZENT: "Prozentwert im Format 3,25 %",
+    DATUM: "Datum im Format TT.MM.JJJJ",
+    IBAN: "IBAN mit Leerzeichen in Vierergruppen",
+    JANEIN: "Ja, wenn die Unterschrift vorhanden ist, sonst Nein"
+  ),
+  local!pos: where(a!forEach(ri!dateien, tointeger(fv!item) <> 0)),
+  a!forEach(
+    local!pos,
+    a!localVariables(
+      local!d: index(ri!dokumente, fv!item, null),
+      local!fp: wherecontains(tointeger(local!d.dokumenttypId), local!fDokIds),
+      local!liste: joinarray(
+        a!forEach(
+          index(ri!felder, local!fp, {}),
+          fv!item.code & " | " & fv!item.label & " | " & fv!item.abschnitt & " | "
+            & index(local!formate, tostring(fv!item.typ), "Text wie im Dokument")
+        ),
+        char(10)
+      ),
+      "Du liest Felder aus einem Kreditdokument einer Bank aus. Dokumenttyp: " & local!d.name & char(10)
+        & "Gib jedes angefragte Feld genau einmal zurück, mit seinem Code. Übernimm den Wert so, wie er im Dokument steht, im angegebenen Format. "
+        & "Erfinde nichts: fehlt ein Feld im Dokument, gib wert als leeren Text und sicherheit 0 zurück. "
+        & "sicherheit ist eine Zahl von 0 bis 1 und gibt an, wie sicher der Wert eindeutig und richtig gelesen ist." & char(10)
+        & "Gibt es zwei Felder mit gleicher Bezeichnung, lies den Wert aus dem genannten Abschnitt des Dokuments. "
+        & "Platzhalter-Punkte sind Folgen von drei oder mehr Punkten im Text, an denen ein Wert fehlt. Fragt ein Feld nach "
+        & "Platzhalter-Punkten, gib den Satz mit den Punkten wörtlich samt Punkten zurück; nur wenn es keine gibt, leer." & char(10)
+        & "Antworte ausschließlich mit JSON, ohne Markdown und ohne weiteren Text, genau in dieser Form:" & char(10)
+        & "{""felder"": [{""code"": ""DOK-0001"", ""wert"": ""…"", ""sicherheit"": 0.9}]}" & char(10)
+        & "Felder (Code | Bezeichnung | Abschnitt | Format):" & char(10) & local!liste
     )
   )
 )
 ENDE CODE
----- BIS HIER KOPIEREN ----
 
-Falls danach im Ausdruck wieder „recordType!{urn:com:appian:recordtype:datatype}“ steht (Warnsymbol): die zwei Stellen
-von Hand setzen. Zeile mit „recordType!…(“ und Zeile mit „.fields.…“: den Verweis löschen, „recordType!OKKP_Abgl“ tippen,
-OKKP_AbgleichFeld aus der Liste wählen, dann „.fields.“ tippen und abgleichFeldId wählen. Save, kein Warnsymbol mehr.
+=== OKKP_AbgleichMatrix ===
+ANFANG CODE
+/* Zeilen der Abgleichansicht. ri!daten (Map: codes, werte)
+   -> Map-Liste (code, merkmal, zellen: Text je Dokumenttyp in Stammdaten-Reihenfolge, "–" wenn das Dokument das Merkmal nicht hat)
+   Stand 2026-12-13: ohne Record-Type-Verweise (von Hand einfügbar). Merkmale und Feldzuordnungen kommen aus dem Soll-Stand
+   (OKKP_Korr1Daten und OKKP_Nachtrag3Daten), den OKKP_Korrektur1 in den Tabellen herstellt; Dokumente und Felder aus OKKP_Stammdaten. */
+a!localVariables(
+  local!st: rule!OKKP_Stammdaten(),
+  local!abgl: a!flatten({rule!OKKP_Korr1Daten().abgleiche, rule!OKKP_Nachtrag3Daten().abgleiche}),
+  local!zu: a!flatten({rule!OKKP_Korr1Daten().zuordnungen, rule!OKKP_Nachtrag3Daten().zuordnungen}),
+  local!zA: touniformstring(a!forEach(local!zu, fv!item.abgleich)),
+  local!zF: touniformstring(a!forEach(local!zu, fv!item.feld)),
+  local!fDok: tointeger(a!forEach(local!st.felder, fv!item.dokumenttypId)),
+  local!fCode: touniformstring(a!forEach(local!st.felder, fv!item.code)),
+  a!forEach(
+    local!abgl,
+    a!localVariables(
+      local!abglFelder: index(local!zF, wherecontains(tostring(fv!item.code), local!zA), {}),
+      local!idx: reject(fn!isnull, a!forEach(local!abglFelder, index(wherecontains(tostring(fv!item), local!fCode), 1, null))),
+      a!map(
+        code: fv!item.code,
+        merkmal: fv!item.merkmal,
+        zellen: a!forEach(
+          local!st.dokumente,
+          a!localVariables(
+            local!treffer: intersection(tointeger(local!idx), wherecontains(tointeger(fv!item.dokumenttypId), local!fDok)),
+            if(
+              count(local!treffer) = 0,
+              "–",
+              a!localVariables(
+                local!w: rule!OKKP_WertVon(ri!daten, index(local!fCode, local!treffer[1], "")),
+                if(local!w = "", "kein Wert", local!w)
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+)
+ENDE CODE
+
+=== OKKP_FR_P200_05 ===
+ANFANG CODE
+/* PRF-200-05 Kreditvertrag ohne offene Platzhalter-Punkte. ri!daten (Map: codes, werte, parameter)
+   Platzhalter: drei Punkte oder das Auslassungszeichen (…), wie es beim Auslesen oft zurückkommt (Stand 2026-12-13). */
+a!localVariables(
+  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0190"),
+  local!werte: if(local!t = "", "keine gefunden", local!t),
+  if(
+    or(search("...", local!t) > 0, search("…", local!t) > 0),
+    a!map(status: "ABWEICHUNG", grund: "Platzhalter-Punkte im Vertrag: Wert fehlt", werte: local!werte),
+    a!map(status: "ERFUELLT", grund: "", werte: local!werte)
+  )
+)
+ENDE CODE
 
 Prüfpunkt:
-[ ] Fotos A und B geschickt.
-[ ] OKKP_Korr1Weg gespeichert, Test: 2 Records (21, 24).
+[ ] Schritt 2 der Site: Finanzierungsantrag „Kreditart“ im Bewilligungsvermerk = RLB Wohnfinanzierung fix/variabel,
+    Kreditvertrag „Offene Platzhalter-Punkte“ = Mitteilungen erfolgen per ......
+[ ] Kopf: 5 Abweichungen. Ebene 2: nur Kreditnehmer (Hueber), Kreditart erfüllt.
+[ ] Ebene 3: P200_05 (Platzhalter), PRF-500-04 (Auflage), PRF-200-13 (48 € statt 45 €) Abweichung; Ebene 1: Unterschrift geprüft.
+[ ] Tabelle „Abgleich der Dokumente“: 16 Zeilen mit Werten je Dokument.
 
-Meldung im Chat: „Korrektur 2 Teil 1 ok“ plus Fotos A und B. Dann kommt Teil 2 von 2.
+Meldung im Chat: „Korrektur 2 ok“ oder Fotos. Danach Speichern testen und Schritt 12 (Aufräumen).
