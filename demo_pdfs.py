@@ -379,6 +379,7 @@ def esis():
     b += "<h2>5 | Bewertung</h2>" + tabelle(["DOK-0196"])
     b += "<h2>6 | Auszahlung und Auflagen</h2>" + tabelle(["DOK-0125"])
     b += "<h2>7 | Rechte</h2>" + tabelle(["DOK-0126"])
+    b += "<h2>8 | Vollständigkeit</h2>" + tabelle(["DOK-0195"])
     return seite("ESIS-Merkblatt", b, "ESIS-Merkblatt")
 
 
