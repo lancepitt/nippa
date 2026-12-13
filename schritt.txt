@@ -1,29 +1,115 @@
-Schritt 10a: Interface OKKP_Kreditkontrolle ersetzen (Fix „Hochladen fehlgeschlagen“ beim 3. und 4. Dokument)
-Stand: 2026-12-13 | von Hand im Interface-Editor, ca. 5 Minuten | danach Schritt 10 von vorn
+Schritt 10b: je Klick nur ein Smart Service (Fehler bei „PDF anzeigen“)
+Stand: 2026-12-13 | Teil 1 mit dem Composer, Teil 2 von Hand im Interface-Editor | danach Schritt 10 von vorn
 
-Warum: Der Knopf „Auslesen“ schickt mit a!submitUploadedFiles das hochgeladene PDF ab. Ohne den Parameter documents
-schickt Appian dabei alle Uploads der Seite ab (Doku 26.10), auch die PDFs der schon ausgelesenen Spalten. Diese PDFs
-löscht der Prozess seit Schritt 8 nach dem Upload nach S3. Laut Doku wird keine Datei abgeschickt, sobald eine
-scheitert, also kommt ab dem dritten Dokument „Hochladen fehlgeschlagen“. Mit documents: {local!datei} schickt jede
-Spalte nur ihr eigenes PDF ab; schon abgeschickte oder gelöschte Dokumente ignoriert Appian dann (Doku).
-Zusätzlich steht im Fehlertext jetzt der Fehlercode von Appian (fv!error).
-Im Klon nachgestellt: alter Stand scheitert ab dem zweiten Dokument (im Klon wird sofort gelöscht), neuer Stand
-liest alle vier Demo-PDFs ohne Fehler aus; Speichern, PDF anzeigen und Ansicht wie in Schritt 9.
+Warum: Appian lässt je Klick nur einen Smart Service laufen („Attempted to run a second smart service, but only one
+smart service can be run per expression evaluation“). „PDF anzeigen“ startete den S3-Download und löschte im onSuccess
+das vorher angezeigte PDF (a!deleteDocument). „Prüfung speichern“ hätte denselben Fehler gebracht: a!writeRecords,
+darin a!deleteDocument und ein zweites a!writeRecords für OKKP_Dokument.
+Neu:
+- „PDF anzeigen“ holt nur das PDF. Darunter neuer Knopf „PDF schließen“, der nur das angezeigte PDF löscht.
+  Solange ein PDF offen ist, gibt es kein zweites „PDF anzeigen“ (Hinweis „Erst das angezeigte PDF … schließen“),
+  und „Prüfung speichern“ ist gesperrt.
+- „Prüfung speichern“ schreibt mit EINEM a!writeRecords Prüflauf, Werte, Ergebnisse und jetzt auch die OKKP_Dokument-
+  Einträge (über die Beziehung okkpDokument, wie bei Werten und Ergebnissen). Dafür bekommt OKKP_PrueflaufBauen
+  einen zehnten Rule Input dokumente.
+Im Klon getestet 2026-12-13: vier Demo-PDFs auslesen, Tab Preisblatt „PDF anzeigen“, Tab ESIS zeigt Hinweis statt
+Knopf, „PDF schließen“ löscht das PDF, Speichern gesperrt solange offen, danach Speichern schreibt 1 Prüflauf mit
+Werten, Ergebnissen und OKKP_Dokument. Der Klon meldet jetzt jeden zweiten Smart Service in einem Klick als Fehler.
 
-Geändert gegenüber Schritt 9 (nur Block „Auslesen“): eine Zeile documents: {local!datei}, Kommentar, Fehlertext.
-Keine Record-Type-Verweise, keine neuen Rules.
+=== Teil 1 von 3: Record Type prüfen (von Hand, 1 Minute) ===
+Record Type OKKP_Prueflauf öffnen > Relationships > okkpDokument: dieselbe Einstellung wie bei okkpWert und
+okkpErgebnis (Schreiben verwandter Records erlaubt, „Write or delete related records“). Ist sie aus: einschalten,
+speichern. Weicht der Name der Option ab: Foto der Beziehung okkpWert und okkpDokument schicken, nicht raten.
 
-So geht es:
+=== Teil 2 von 3: Rule OKKP_PrueflaufBauen ersetzen (Composer, neuer Chat) ===
+1. Neuen Composer-Chat öffnen, den Block unten kopieren und abschicken.
+2. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Bleibt ein Verweis rot: im selben Chat schreiben
+   „Verweis in Zeile … ist noch ungültig, bitte wie in OKKP_ErgebnisBauen auflösen“, nicht selbst nachbessern.
+
+---- AB HIER KOPIEREN ----
+Auftrag:
+Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den gesamten Ausdruck der vorhandenen Expression Rule OKKP_PrueflaufBauen
+durch diesen Code, Zeichen für Zeichen. Nichts vom alten Ausdruck behalten, Name und Ordner bleiben.
+Zweck: Prüflauf-Record mit Werten, Ergebnissen und Dokumenten (Object Keys) zum Speichern, ein a!writeRecords.
+Rule Inputs: die vorhandenen neun bleiben, NEU als zehnter dazu dokumente. Danach in genau dieser Reihenfolge:
+1. antragsnummer | Typ Text
+2. kreditnehmer | Typ Text
+3. anzahlAbweichungen | Typ Number (Integer)
+4. gestartetAm | Typ Date and Time
+5. felder | Typ Map mit Häkchen Array (Liste)
+6. werte | Typ Text mit Häkchen Array (Liste)
+7. sicherheiten | Typ Number (Decimal) mit Häkchen Array (Liste)
+8. herkuenfte | Typ Text mit Häkchen Array (Liste)
+9. ergebnisse | Typ Map mit Häkchen Array (Liste)
+10. dokumente | Typ Any Type
+Der Code enthält 18 recordType!-Verweise auf die vorhandenen Record Types OKKP_Prueflauf und OKKP_Wert (Record Type, Felder, Beziehungen). Alle sind echte Verweise, so als wären sie über die
+Autovervollständigung gewählt: bitte mit UUIDs auflösen.
+recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
+Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
+1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
+   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
+   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
+2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
+   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
+3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
+   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
+   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
+   aufgelösten Verweise, keine Fehler.
+Den Code sonst nicht umbauen, nicht über die Pipeline neu generieren.
+Die rule!-Aufrufe zeigen auf die vorhandene Rule OKKP_ErgebnisBauen.
+Keine anderen Objekte ändern.
+ANFANG CODE
+/* Prüflauf-Record mit Werten, Ergebnissen und Dokumenten für a!writeRecords bauen (Stand 2026-12-13, Schritt 10b).
+   Appian schreibt zuerst den Prüflauf und setzt dessen prueflaufId selbst in Werte und Ergebnisse ein
+   (Beziehungen okkpWert, okkpErgebnis und okkpDokument mit „Write or delete related records“).
+   ri!dokumente (Any Type): Liste von OKKP_Dokument-Records aus der Rule OKKP_DokumenteBauen (prueflaufId leer), darf leer sein.
+   ri!felder (Map, Array, aus OKKP_Stammdaten), ri!werte (Text, Array), ri!sicherheiten (Number (Decimal), Array),
+   ri!herkuenfte (Text, Array) parallel zu ri!felder; ri!ergebnisse (Map, Array, aus OKKP_PruefeAlle). */
+recordType!OKKP_Prueflauf(
+  recordType!OKKP_Prueflauf.fields.antragsnummer: left(ri!antragsnummer, 50),
+  recordType!OKKP_Prueflauf.fields.kreditnehmer: ri!kreditnehmer,
+  recordType!OKKP_Prueflauf.fields.status: "Geprüft",
+  recordType!OKKP_Prueflauf.fields.anzahlAbweichungen: ri!anzahlAbweichungen,
+  recordType!OKKP_Prueflauf.fields.anzahlZuPruefen: 0,
+  recordType!OKKP_Prueflauf.fields.gestartetAm: ri!gestartetAm,
+  recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
+  recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
+  recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser()),
+  recordType!OKKP_Prueflauf.relationships.okkpWert: a!forEach(
+    ri!felder,
+    recordType!OKKP_Wert(
+      recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
+      recordType!OKKP_Wert.fields.wert: index(ri!werte, fv!index, ""),
+      recordType!OKKP_Wert.fields.lesesicherheit: index(ri!sicherheiten, fv!index, null),
+      recordType!OKKP_Wert.fields.herkunft: index(ri!herkuenfte, fv!index, "")
+    )
+  ),
+  recordType!OKKP_Prueflauf.relationships.okkpErgebnis: rule!OKKP_ErgebnisBauen(
+    ergebnisse: ri!ergebnisse,
+    bewertungen: {},
+    prueflaufId: null
+  ),
+  recordType!OKKP_Prueflauf.relationships.okkpDokument: ri!dokumente
+)
+ENDE CODE
+---- BIS HIER KOPIEREN ----
+
+=== Teil 3 von 3: Interface OKKP_Kreditkontrolle komplett ersetzen (von Hand) ===
 1. Interface OKKP_Kreditkontrolle öffnen, Expression Mode, alles markieren (Cmd+A) und löschen.
-2. Alles zwischen ANFANG CODE und ENDE CODE kopieren, einfügen, Save Changes.
-3. Wird etwas rot markiert oder kommt beim Speichern ein Fehler: nichts umbauen, Foto schicken.
+2. Alles zwischen ANFANG CODE und ENDE CODE (ganz unten) kopieren, einfügen, Save Changes.
+3. Wird etwas rot markiert oder kommt ein Fehler: nichts umbauen, Foto schicken.
 
 Prüfpunkt:
-[ ] Speichert ohne Fehler, keine roten Markierungen.
-[ ] Site neu laden, Neue Prüfung, alle vier Demo-PDFs nacheinander hochladen und je „Auslesen“: alle vier grün.
-[ ] Kommt doch wieder „Hochladen fehlgeschlagen (…)“: den Text in der Klammer abschreiben.
+[ ] Record Type: okkpDokument wie okkpWert eingestellt.
+[ ] OKKP_PrueflaufBauen speichert ohne Fehler, zehn Rule Inputs, der zehnte heißt dokumente.
+[ ] Interface speichert ohne Fehler.
+[ ] Site: Neue Prüfung, vier Demo-PDFs auslesen, Weiter zu den Feldern, Tab Preisblatt „PDF anzeigen“: PDF erscheint,
+    darunter „PDF schließen“. Tab ESIS: Hinweis statt Knopf. „PDF schließen“: PDF weg, Knopf wieder da.
+[ ] Prüfen, Weiter zum Ergebnis, Prüfung speichern: Ansicht ohne Fehler.
+[ ] Record Type OKKP_Dokument > Data Preview: vier neue Zeilen mit objectKey, extension „pdf“, prueflaufId des Laufs.
+[ ] Ordner „Temporary Documents“: kein angezeigtes Demo-PDF mehr drin.
 
-Meldung im Chat: „Schritt 10a ok“ oder Foto. Danach Schritt 10 ab Teil A weitermachen (kommt wieder hier hinein).
+Meldung im Chat: „Schritt 10b ok“ oder Foto. Danach Schritt 10 ab Teil A (kommt wieder hier hinein).
 
 ANFANG CODE
 /* Kreditkontrolle: eine Seite mit Prüfläufe-Liste, neuer Prüfung (4 Schritte) und Ansicht gespeicherter Prüfläufe.
@@ -352,11 +438,27 @@ a!localVariables(
                         ),
                         if(
                           and(local!anzeigeDok = local!aktivDok, local!anzeige <> 0),
-                          a!documentViewerField(
-                            labelPosition: "COLLAPSED",
-                            document: todocument(local!anzeige),
-                            height: "TALL"
-                          ),
+                          {
+                            a!documentViewerField(
+                              labelPosition: "COLLAPSED",
+                              document: todocument(local!anzeige),
+                              height: "TALL"
+                            ),
+                            a!buttonArrayLayout(
+                            align: "CENTER",
+                            showWhen: local!anzeige <> 0,
+                            buttons: a!buttonWidget(
+                              label: "PDF schließen",
+                              style: "OUTLINE",
+                              /* nur dieser Smart Service in diesem Klick */
+                              saveInto: a!deleteDocument(
+                                document: todocument(local!anzeige),
+                                onSuccess: {a!save(local!anzeige, 0), a!save(local!anzeigeDok, 0)},
+                                onError: {a!save(local!anzeige, 0), a!save(local!anzeigeDok, 0), a!save(local!fehler, "Angezeigtes PDF ließ sich nicht löschen (bitte im Ordner OKKP_ORDNER_DOKUMENTE entfernen)")}
+                              )
+                            )
+                          )
+                          },
                           a!cardLayout(
                             contents: {
                               a!richTextDisplayField(
@@ -364,8 +466,15 @@ a!localVariables(
                                 align: "CENTER",
                                 value: a!richTextItem(text: "Das PDF liegt im S3-Bucket.", color: "SECONDARY")
                               ),
+                              a!richTextDisplayField(
+                                labelPosition: "COLLAPSED",
+                                align: "CENTER",
+                                value: a!richTextItem(text: "Erst das angezeigte PDF (" & index(local!st.dokumente, local!anzeigeDok, a!map(name: "")).name & ") schließen.", color: "SECONDARY"),
+                                showWhen: local!anzeige <> 0
+                              ),
                               a!buttonArrayLayout(
                                 align: "CENTER",
+                                showWhen: local!anzeige = 0,
                                 buttons: a!buttonWidget(
                                   label: "PDF anzeigen",
                                   style: "OUTLINE",
@@ -386,8 +495,7 @@ a!localVariables(
                                       a!isNullOrEmpty(fv!processInfo.pv.document),
                                       a!save(local!fehler, "PDF konnte nicht aus S3 geholt werden" & if(a!isNullOrEmpty(fv!processInfo.pv.errorMessage), "", ": " & fv!processInfo.pv.errorMessage)),
                                       {
-                                        /* vorher angezeigtes PDF wieder löschen, es bleibt nur eins kurz in Appian */
-                                        if(local!anzeige = 0, {}, a!deleteDocument(document: todocument(local!anzeige))),
+                                        /* je Klick nur ein Smart Service: Löschen macht der Knopf „PDF schließen“ */
                                         a!save(local!anzeige, tointeger(fv!processInfo.pv.document)),
                                         a!save(local!anzeigeDok, local!aktivDok),
                                         a!save(local!fehler, "")
@@ -397,7 +505,21 @@ a!localVariables(
                                     onError: a!save(local!fehler, "PDF holen fehlgeschlagen (Prozess RCO S3 Download)")
                                   )
                                 )
-                              )
+                              ),
+                              a!buttonArrayLayout(
+                                  align: "CENTER",
+                                  showWhen: local!anzeige <> 0,
+                                  buttons: a!buttonWidget(
+                                    label: "PDF schließen",
+                                    style: "OUTLINE",
+                                    /* nur dieser Smart Service in diesem Klick */
+                                    saveInto: a!deleteDocument(
+                                      document: todocument(local!anzeige),
+                                      onSuccess: {a!save(local!anzeige, 0), a!save(local!anzeigeDok, 0)},
+                                      onError: {a!save(local!anzeige, 0), a!save(local!anzeigeDok, 0), a!save(local!fehler, "Angezeigtes PDF ließ sich nicht löschen (bitte im Ordner OKKP_ORDNER_DOKUMENTE entfernen)")}
+                                    )
+                                  )
+                                )
                             },
                             height: "TALL",
                             showBorder: true
@@ -680,13 +802,22 @@ a!localVariables(
                 value: a!richTextItem(text: local!fehler, color: "NEGATIVE"),
                 showWhen: local!fehler <> ""
               ),
+              a!richTextDisplayField(
+                labelPosition: "COLLAPSED",
+                align: "END",
+                value: a!richTextItem(text: "Speichern geht erst, wenn das angezeigte PDF in „2 Felder auslesen“ geschlossen ist.", color: "SECONDARY"),
+                showWhen: local!anzeige <> 0
+              ),
               a!buttonArrayLayout(
                 buttons: {
                   a!buttonWidget(label: "Zurück", style: "OUTLINE", saveInto: a!save(local!schritt, 3)),
                   a!buttonWidget(
                     label: "Prüfung speichern",
                     style: "SOLID",
-                    /* EIN Schreibvorgang: Prüflauf mit Werten und Ergebnissen (Record baut rule!OKKP_PrueflaufBauen) */
+                    /* je Klick nur ein Smart Service: ein offenes PDF vorher mit „PDF schließen“ löschen */
+                    disabled: local!anzeige <> 0,
+                    /* EIN Schreibvorgang und einziger Smart Service: Prüflauf mit Werten, Ergebnissen und Dokumenten (Object Keys)
+                       über die Beziehungen okkpWert, okkpErgebnis, okkpDokument (Record baut rule!OKKP_PrueflaufBauen) */
                     saveInto: a!writeRecords(
                       records: rule!OKKP_PrueflaufBauen(
                         antragsnummer: local!antragAnz,
@@ -697,30 +828,18 @@ a!localVariables(
                         werte: local!werte,
                         sicherheiten: local!sicherheiten,
                         herkuenfte: local!herkuenfte,
-                        ergebnisse: local!ergNeu
+                        ergebnisse: local!ergNeu,
+                        dokumente: rule!OKKP_DokumenteBauen(
+                          prueflaufId: null,
+                          dokumente: local!st.dokumente,
+                          keys: local!keys,
+                          namen: local!namen,
+                          endungen: local!endungen,
+                          hochgeladenAm: local!start
+                        )
                       ),
                       onSuccess: {
                         a!save(local!neuId, rule!OKKP_PrueflaufIdAus(records: fv!recordsUpdated)),
-                        /* angezeigtes PDF aus S3 wieder löschen */
-                        if(local!anzeige = 0, {}, a!deleteDocument(document: todocument(local!anzeige))),
-                        a!save(local!anzeige, 0),
-                        a!save(local!anzeigeDok, 0),
-                        /* je PDF in S3 ein OKKP_Dokument mit Object Key (das PDF selbst liegt nicht mehr in Appian) */
-                        if(
-                          and(a!forEach(local!keys, fv!item = "")),
-                          {},
-                          a!writeRecords(
-                          records: rule!OKKP_DokumenteBauen(
-                            prueflaufId: rule!OKKP_PrueflaufIdAus(records: fv!recordsUpdated),
-                            dokumente: local!st.dokumente,
-                            keys: local!keys,
-                            namen: local!namen,
-                            endungen: local!endungen,
-                            hochgeladenAm: local!start
-                          ),
-                          onError: a!save(local!fehler, "Prüflauf gespeichert, Dokumente (OKKP_Dokument) nicht")
-                          )
-                        ),
                         a!save(local!offenId, rule!OKKP_PrueflaufIdAus(records: fv!recordsUpdated)),
                         a!save(local!nurAuff, {true, true, true}),
                         a!save(local!fehler, ""),
