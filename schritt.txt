@@ -1,111 +1,5 @@
-VORAB (Nachtrag 2026-12-13): OKKP_Korr1Abgl fehlt noch. Zuerst diesen Block in einem neuen Composer-Chat abschicken.
-Prüfen: Ausdruck beginnt mit dem Kommentar aus dem Code, Zeilenzahl passt ungefähr, Test ergibt nOk 5, nFalsch 11.
-Danach unten mit Korrektur Teil 3 weitermachen.
-
-=== 2c) OKKP_Korr1Abgl ===
-
----- AB HIER KOPIEREN ----
-Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
-Der Code enthält 24 recordType!-Verweise auf den vorhandenen Record Type OKKP_Abgleich. Alle sind echte Verweise, so als wären sie über die Autovervollständigung gewählt: bitte mit UUIDs auflösen.
-recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
-Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
-1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
-   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
-   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
-2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
-   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
-3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
-   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
-   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
-   aufgelösten Verweise, keine Fehler.
-Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_Korr1Daten, OKKP_Nachtrag3Daten).
-Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
-Keine neuen Constants oder sonstigen Objekte anlegen, Literale (Zahlen, Texte, Feldcodes) im Code lassen.
-WICHTIG: Den Code unten vollständig und Zeichen für Zeichen übernehmen, nichts selbst schreiben oder kürzen.
-Nur die recordType!-Verweise durch ihre aufgelöste Form ersetzen: Record-Type-UUID UND Feld-UUID, nie den Platzhalter
-„recordType!{urn:com:appian:recordtype:datatype}“ stehen lassen. Gleichnamige Felder verschiedener Record Types
-(z. B. code, abgleichId, feldId) haben verschiedene UUIDs: immer die des Record Types vor „.fields“.
-Selbstprüfung nach dem Speichern, alles melden: a) etwa 67 Zeilen, beginnt mit „/* OKKP_Korr1Abgl: OKKP_Abgleich auf den“;
-b) keine Warnsymbole, kein unaufgelöster Verweis; c) Test: Map mit nOk 5, nFalsch 11, fehlt leer und neu mit 11 Records OKKP_Abgleich (B01 bis B11).
-
-== OKKP_Korr1Abgl ==
-Zweck: siehe Kommentar in der ersten Zeile.
-Keine Rule Inputs.
-ANFANG CODE
-/* OKKP_Korr1Abgl: OKKP_Abgleich auf den Soll-Stand bringen (Stand 2026-12-13). Keine Rule Inputs.
-   Soll: OKKP_Korr1Daten und OKKP_Nachtrag3Daten. Vergleicht je Code merkmal, vergleichsart, toleranz, reihenfolge, aktiv.
-   -> a!map(nOk, nFalsch, fehlt, neu): neu = geänderte Datensätze (mit abgleichId) für a!writeRecords, fehlt = Codes ohne Zeile */
-a!localVariables(
-  local!soll: a!flatten({rule!OKKP_Korr1Daten().abgleiche, rule!OKKP_Nachtrag3Daten().abgleiche}),
-  local!ist: a!queryRecordType(
-    recordType: recordType!OKKP_Abgleich,
-    fields: {
-      recordType!OKKP_Abgleich.fields.abgleichId,
-      recordType!OKKP_Abgleich.fields.code,
-      recordType!OKKP_Abgleich.fields.merkmal,
-      recordType!OKKP_Abgleich.fields.vergleichsart,
-      recordType!OKKP_Abgleich.fields.toleranz,
-      recordType!OKKP_Abgleich.fields.reihenfolge,
-      recordType!OKKP_Abgleich.fields.aktiv
-    },
-    pagingInfo: a!pagingInfo(startIndex: 1, batchSize: 5000)
-  ).data,
-  local!m: a!forEach(
-    local!ist,
-    a!map(
-      id: fv!item[recordType!OKKP_Abgleich.fields.abgleichId],
-      code: tostring(fv!item[recordType!OKKP_Abgleich.fields.code]),
-      text: tostring(fv!item[recordType!OKKP_Abgleich.fields.merkmal]) & "|" & tostring(fv!item[recordType!OKKP_Abgleich.fields.vergleichsart])
-        & "|" & if(isnull(fv!item[recordType!OKKP_Abgleich.fields.toleranz]), "", text(fv!item[recordType!OKKP_Abgleich.fields.toleranz], "0.00"))
-        & "|" & tostring(fv!item[recordType!OKKP_Abgleich.fields.reihenfolge])
-        & "|" & if(fv!item[recordType!OKKP_Abgleich.fields.aktiv] = true, "ja", "nein")
-    )
-  ),
-  local!mCodes: touniformstring(a!forEach(local!m, fv!item.code)),
-  /* je Soll-Zeile: 0 = keine Zeile, 1 = stimmt, 2 = weicht ab */
-  local!z: a!forEach(
-    local!soll,
-    a!localVariables(
-      local!p: index(wherecontains(tostring(fv!item.code), local!mCodes), 1, 0),
-      local!sollText: tostring(fv!item.merkmal) & "|" & tostring(fv!item.vergleichsart)
-        & "|" & if(isnull(fv!item.toleranz), "", text(fv!item.toleranz, "0.00")) & "|" & tostring(fv!item.reihenfolge) & "|ja",
-      a!map(
-        art: if(local!p = 0, 0, if(index(local!m, local!p, null).text = local!sollText, 1, 2)),
-        id: if(local!p = 0, null, index(local!m, local!p, null).id),
-        code: fv!item.code
-      )
-    )
-  ),
-  local!art: tointeger(a!forEach(local!z, fv!item.art)),
-  local!falschZ: wherecontains(2, local!art),
-  a!map(
-    nOk: count(wherecontains(1, local!art)),
-    nFalsch: count(local!falschZ),
-    fehlt: touniformstring(index(a!forEach(local!z, fv!item.code), wherecontains(0, local!art), {})),
-    neu: a!forEach(
-      local!falschZ,
-      a!localVariables(
-        local!s: index(local!soll, fv!item, null),
-        recordType!OKKP_Abgleich(
-          recordType!OKKP_Abgleich.fields.abgleichId: index(local!z, fv!item, null).id,
-          recordType!OKKP_Abgleich.fields.code: local!s.code,
-          recordType!OKKP_Abgleich.fields.merkmal: local!s.merkmal,
-          recordType!OKKP_Abgleich.fields.vergleichsart: local!s.vergleichsart,
-          recordType!OKKP_Abgleich.fields.toleranz: local!s.toleranz,
-          recordType!OKKP_Abgleich.fields.reihenfolge: local!s.reihenfolge,
-          recordType!OKKP_Abgleich.fields.aktiv: true
-        )
-      )
-    )
-  )
-)
-ENDE CODE
----- BIS HIER KOPIEREN ----
-
-
-Korrektur 1, Teil 3 von 4: Interface OKKP_Korrektur1 anlegen und Knöpfe 1 bis 3 klicken
-Stand: 2026-12-13 | von Hand im Interface-Editor
+Korrektur 1, Teil 4 von 4: Demo-PDFs neu erzeugen und Prüfung wiederholen
+Stand: 2026-12-13 | von Hand
 
 Worum es geht: Teil 5 von Schritt 11 hat gezeigt, dass in DEV die Stammdaten der ersten Prüfregeln nicht stimmen
 (OKKP_FachRegel 1 bis 7 mit anderen Bezeichnungen, OKKP_Abgleich B01 bis B11 nur mit Code) und dass in OKKP_AbgleichMatrix
@@ -114,90 +8,16 @@ Zeilen, legt fehlende Zuordnungen an, löscht nichts, mehrfaches Klicken schadet
 getestet: danach genau die fünf gezielten Abweichungen.
 
 So geht es:
-1. Neues Interface OKKP_Korrektur1 im selben Ordner wie OKKP_EinrichtungNachtrag3, Expression Mode.
-2. Code einfügen, Save Changes. Keine Record-Type-Verweise, nur rule!-Aufrufe.
-3. In der Vorschau der Reihe nach „1 | Regeln korrigieren“, „2 | Merkmale korrigieren“, „3 | Feldzuordnungen korrigieren“.
-4. Fehler oder rot: nichts umbauen, Foto schicken.
-
-ANFANG CODE
-/* OKKP_Korrektur1 (Stand 2026-12-13): Stammdaten der Prüfregeln auf den Soll-Stand bringen.
-   Daten aus OKKP_Korr1Fach, OKKP_Korr1Abgl, OKKP_Korr1Zuord. Knöpfe 1 bis 3 der Reihenfolge nach, je Knopf ein Smart Service.
-   Ändert nur abweichende Zeilen und legt fehlende Zuordnungen an; löscht nichts. Mehrfach klicken schadet nicht. */
-a!localVariables(
-  local!lauf: 0,
-  local!meldung: "",
-  local!fach: a!refreshVariable(value: rule!OKKP_Korr1Fach(), refreshOnVarChange: local!lauf),
-  local!abgl: a!refreshVariable(value: rule!OKKP_Korr1Abgl(), refreshOnVarChange: local!lauf),
-  local!zuord: a!refreshVariable(value: rule!OKKP_Korr1Zuord(), refreshOnVarChange: local!lauf),
-  local!zeilen: {
-    a!map(name: "1 | Ebene 3: Regeln", fertig: and(local!fach.nFalsch = 0, count(local!fach.fehlt) = 0),
-      text: local!fach.nOk & " stimmen, " & local!fach.nFalsch & " zu ändern" & if(count(local!fach.fehlt) = 0, "", ", fehlen: " & joinarray(local!fach.fehlt, ", "))),
-    a!map(name: "2 | Ebene 2: Merkmale", fertig: and(local!abgl.nFalsch = 0, count(local!abgl.fehlt) = 0),
-      text: local!abgl.nOk & " stimmen, " & local!abgl.nFalsch & " zu ändern" & if(count(local!abgl.fehlt) = 0, "", ", fehlen: " & joinarray(local!abgl.fehlt, ", "))),
-    a!map(name: "3 | Ebene 2: Feldzuordnungen", fertig: and(local!zuord.nKorr + local!zuord.nNeu = 0, count(local!zuord.offen) = 0),
-      text: local!zuord.nOk & " stimmen, " & local!zuord.nKorr & " zu ändern, " & local!zuord.nNeu & " anzulegen"
-        & if(count(local!zuord.ueber) = 0, "", ", überzählig (Id): " & joinarray(local!zuord.ueber, ", "))
-        & if(count(local!zuord.offen) = 0, "", ", Codes fehlen: " & joinarray(local!zuord.offen, ", ")))
-  },
-  a!sectionLayout(
-    label: "Korrektur Stammdaten der Prüfregeln",
-    contents: {
-      a!richTextDisplayField(
-        labelPosition: "COLLAPSED",
-        value: a!forEach(
-          local!zeilen,
-          a!richTextItem(text: fv!item.name & ": " & fv!item.text & char(10), color: if(fv!item.fertig, "POSITIVE", "STANDARD"))
-        )
-      ),
-      a!richTextDisplayField(
-        labelPosition: "COLLAPSED",
-        value: a!richTextItem(text: local!meldung, style: "STRONG"),
-        showWhen: local!meldung <> ""
-      ),
-      a!buttonArrayLayout(
-        align: "START",
-        buttons: {
-          a!buttonWidget(
-            label: "1 | Regeln korrigieren",
-            style: "SOLID",
-            disabled: local!fach.nFalsch = 0,
-            saveInto: a!writeRecords(
-              records: local!fach.neu,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 1 erledigt")},
-              onError: a!save(local!meldung, "Schritt 1 fehlgeschlagen")
-            )
-          ),
-          a!buttonWidget(
-            label: "2 | Merkmale korrigieren",
-            style: "SOLID",
-            disabled: local!abgl.nFalsch = 0,
-            saveInto: a!writeRecords(
-              records: local!abgl.neu,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 2 erledigt")},
-              onError: a!save(local!meldung, "Schritt 2 fehlgeschlagen")
-            )
-          ),
-          a!buttonWidget(
-            label: "3 | Feldzuordnungen korrigieren",
-            style: "SOLID",
-            disabled: local!zuord.nKorr + local!zuord.nNeu = 0,
-            saveInto: a!writeRecords(
-              records: local!zuord.neu,
-              onSuccess: {a!save(local!lauf, local!lauf + 1), a!save(local!meldung, "Schritt 3 erledigt")},
-              onError: a!save(local!meldung, "Schritt 3 fehlgeschlagen")
-            )
-          )
-        }
-      )
-    }
-  )
-)
-ENDE CODE
+1. nippa aktualisieren (git pull) und python demo_pdfs.py. Neu: Die ESIS zeigt im Abschnitt „8 | Vollständigkeit“
+   „Keine Platzhalter-Punkte vorhanden: Ja“ (fehlte bisher, deshalb war das Feld leer).
+2. Site: Neue Prüfung, alle vier neuen PDFs auslesen, Prüfen, Weiter zum Ergebnis. Noch nicht speichern.
 
 Prüfpunkt:
-[ ] Nach Knopf 3 alle drei Zeilen grün: 13 stimmen, 16 stimmen, 37 stimmen, je 0 zu ändern.
-[ ] Data Preview OKKP_FachRegel: 13 Zeilen, Bezeichnungen beginnen mit „PRF-“, alle aktiv.
-[ ] Data Preview OKKP_Abgleich: 16 Zeilen, alle mit Merkmal, Vergleichsart, Reihenfolge 1 bis 16, aktiv.
-[ ] Data Preview OKKP_AbgleichFeld: 37 Zeilen. Steht in Zeile 3 „überzählig (Id): …“: Foto, das klären wir.
+[ ] Kopf: 5 Abweichungen.
+[ ] Tabelle „Abgleich der Dokumente“: 16 Zeilen (Merkmal mit Werten je Dokument).
+[ ] Ebene 1: eine Abweichung, „Richtigkeit der Unterschrift geprüft“ leer.
+[ ] Ebene 2: 16 Merkmale, eine Abweichung B01 Kreditnehmer (Hueber). Kreditart erfüllt.
+[ ] Ebene 3: 13 Regeln mit Bezeichnung „PRF-…“, Abweichungen P200_05 (Platzhalter), P500_04A (Auflage), PRF-200-13 (48 € statt 45 €),
+[ ]          P200_01 nicht anwendbar, alle anderen erfüllt.
 
-Meldung im Chat: „Korrektur Teil 3 ok“ oder Foto. Dann kommt Teil 4 von 4.
+Meldung im Chat: „Korrektur Teil 4 ok“ oder Fotos der abweichenden Zeilen. Danach Speichern testen und Schritt 12 (Aufräumen).
