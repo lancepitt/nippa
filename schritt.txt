@@ -1,79 +1,31 @@
-Schritt 6 von 11: Vorbereitung S3 mit dem Composer (zwei Constants, eine kleine Rule)
-Stand: 2026-12-10 | mit dem Appian-Assistenten (Composer), drei kurze Aufträge nacheinander
+Schritt 7 von 11: Record Type OKKP_Dokument um zwei Felder erweitern (objectKey, extension)
+Stand: 2026-12-13 | mit dem Appian-Assistenten (Composer), ca. 5 Minuten
 
-Vorweg, Rest von Schritt 5: Die Rule heißt jetzt OKKP_ErgebnisBauen, der Code ruft rule!OKKP_ErgebnisBauen auf.
-Zwei kurze Kontrollen dazu, siehe Prüfpunkt unten.
+Warum: Die PDFs liegen künftig im S3-Bucket. Je Dokument muss gespeichert werden, unter welchem Object Key es dort liegt
+und welche Endung es hat (so verlangt es die S3-Doku: objectKey, extension und name; name gibt es schon als dateiname).
+Vorhandene Felder und Daten bleiben, es kommen nur zwei Felder dazu.
 
-Warum: Die hochgeladenen PDFs sollen in den S3-Bucket. Dafür gibt es in der Umgebung schon gemeinsame Prozessmodelle
-und eine gemeinsame Rule für den Object Key. Der Code hier nennt nur eigene Namen (OKKP_PM_S3_UPLOAD,
-OKKP_PM_S3_DOWNLOAD, OKKP_S3ObjectKey). Der Composer sucht die gemeinsamen Objekte selbst und hängt sie daran.
+So geht es:
+1. Neuen Composer-Chat öffnen.
+2. Alles zwischen „---- AB HIER KOPIEREN ----“ und „---- BIS HIER KOPIEREN ----“ kopieren und abschicken.
+3. Prüfpunkt unten abhaken.
 
-Wichtig (beobachtet 2026-12-10): Der Composer sucht nur in der eigenen Application. Die gemeinsamen S3-Objekte liegen
-in der Application RCO, deshalb stehen ihre Namen direkt in den Aufträgen.
-
-So geht es: Neuen Composer-Chat öffnen. Auftrag 1 kopieren und abschicken. Nennt der Composer das
-gefundene Objekt, prüfen und bestätigen. Danach genauso mit Auftrag 2 und 3.
-
----- AUFTRAG 1: AB HIER KOPIEREN ----
+---- AB HIER KOPIEREN ----
 Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ im Ordner „OKKP Rules & Constants“ eine Constant
-OKKP_PM_S3_UPLOAD vom Typ Process Model an. Kein Array.
-Wert: das vorhandene Process Model „RCO S3 Upload“ in der Application „RCO“.
-Es liegt nicht in dieser Application, suche über alle Applications der Umgebung (Prozessparameter unter anderem
-bucket, document, objectKey). Nenne mir vor dem Anlegen den gefundenen Namen und warte auf meine Bestätigung.
-Findest du es nicht: nur melden, nichts anlegen.
-Keine anderen Objekte ändern.
----- AUFTRAG 1: BIS HIER KOPIEREN ----
-
----- AUFTRAG 2: AB HIER KOPIEREN ----
-Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ im Ordner „OKKP Rules & Constants“ eine Constant
-OKKP_PM_S3_DOWNLOAD vom Typ Process Model an. Kein Array.
-Wert: das vorhandene Process Model „RCO S3 Download“ in der Application „RCO“.
-Es liegt nicht in dieser Application, suche über alle Applications der Umgebung (Prozessparameter unter anderem
-bucket, objectKey, documentName). Nenne mir vor dem Anlegen den gefundenen Namen und warte auf meine Bestätigung.
-Findest du es nicht: nur melden, nichts anlegen.
-Keine anderen Objekte ändern.
----- AUFTRAG 2: BIS HIER KOPIEREN ----
-
----- AUFTRAG 3: AB HIER KOPIEREN ----
-Auftrag:
-Lege in der Application „Kreditkontrolle im Kreditprozess“ eine neue Expression Rule OKKP_S3ObjectKey an, im selben Ordner
-wie OKKP_AntwortenAuswerten.
-Beschreibung: „Baut den S3 Object Key für ein Appian-Dokument über die gemeinsame Rule der Umgebung.“
-Ein Rule Input: dokument, Typ Document, kein Array. Keine weiteren Inputs.
-Die aufzurufende Rule ist die vorhandene Expression Rule „RCO_BuildS3ObjectKey“ in der Application
-„RCO“. Sie liegt nicht in dieser Application und baut den S3 Object Key aus den Inputs
-fileName, type und identifier. Nenne mir vor dem Anlegen ihren Namen und warte auf meine Bestätigung.
-Ausdruck genau dieser Code, Zeichen für Zeichen. Der rule!-Verweis zeigt auf diese Rule (auflösen wie über die Autovervollständigung gewählt), sonst nichts ändern.
-ANFANG CODE
-/* OKKP_S3ObjectKey: S3 Object Key für ein Appian-Dokument (Stand 2026-12-10).
-   Rule Input: dokument (Document). Ruft die gemeinsame Rule der Umgebung auf. */
-rule!RCO_BuildS3ObjectKey(
-  fileName: document(ri!dokument, "name"),
-  type: document(ri!dokument, "extension"),
-  identifier: document(ri!dokument, "id")
-)
-ENDE CODE
-Muss sich ohne Fehler speichern lassen. Keine anderen Objekte ändern.
----- AUFTRAG 3: BIS HIER KOPIEREN ----
+Erweitere in der Application „Kreditkontrolle im Kreditprozess“ den vorhandenen Record Type OKKP_Dokument um genau zwei
+neue Felder. Feldnamen und Typen exakt übernehmen, nie Extra Long Text:
+- objectKey | Text | max. 1000 Zeichen | S3 Object Key des Dokuments
+- extension | Text | max. 10 Zeichen | Dateiendung ohne Punkt, z. B. pdf
+Beide Felder dürfen leer sein (nicht Pflicht). Die Datenbanktabelle entsprechend erweitern (Schema dbo).
+Vorhandene Felder (dokumentId, prueflaufId, dokumenttypId, datei, dateiname, hochgeladenAm), Beziehungen und Daten
+nicht ändern, nichts umbenennen, nichts löschen. Keine anderen Objekte ändern.
+---- BIS HIER KOPIEREN ----
 
 Prüfpunkt (von Hand):
-[ ] OKKP_PM_S3_UPLOAD und OKKP_PM_S3_DOWNLOAD gespeichert, Typ Process Model, Wert ist das Upload- bzw.
-    Download-Modell aus eurer S3-Doku.
-[ ] OKKP_S3ObjectKey speichert ohne Fehler, ein Input dokument (Document). Test mit einem beliebigen vorhandenen
-    Dokument (Document-ID als Testwert): Ergebnis ist ein Text (der Object Key), kein Fehler.
-[ ] Rest Schritt 5: OKKP_ErgebnisBauen hat die Rule Inputs ergebnisse (Map, Array), bewertungen (Map, Array),
-    prueflaufId (Number (Integer)). Abweichungen nur notieren, nicht ändern.
-[ ] Rest Schritt 5: Interface OKKP_Kreditkontrolle öffnen, speichert ohne Fehler, keine rot markierte rule!-Stelle.
+[ ] OKKP_Dokument zeigt unter Fields: dokumentId, prueflaufId, dokumenttypId, datei, dateiname, hochgeladenAm,
+    objectKey (Text), extension (Text). Speichern ohne Fehler.
+[ ] Beziehungen von OKKP_Dokument unverändert (zu OKKP_Prueflauf und OKKP_Dokumenttyp).
+[ ] Interface OKKP_Kreditkontrolle öffnet und speichert weiter ohne Fehler.
 
-Findet der Composer etwas nicht oder baut den Code um: nichts übernehmen, Foto an mich. Notfalls die Objekte von Hand
-anlegen (gleiche Namen, gleicher Inhalt).
-
-Meldung im Chat: „Schritt 6 ok“, bei abweichenden Rule Inputs mit der Liste.
-Dann kommt Schritt 7: zwei neue Felder im Record Type OKKP_Dokument (objectKey, extension) über den Composer.
-
-Notweg, falls der Composer die Objekte auch mit Namen nicht findet: von Hand anlegen, gleiche Namen.
-- Constants: Typ Process Model, Wert im Auswahlfeld suchen (das zeigt alle Prozessmodelle der Umgebung).
-- Rule: Code aus Auftrag 3 einfügen, den Aufruf rule!RCO_BuildS3ObjectKey im Editor über die Autovervollständigung neu
-  auswählen, damit der Verweis aufgelöst ist.
+Meldung im Chat: „Schritt 7 ok“ oder die Fehlermeldung bzw. ein Foto.
+Dann kommt Schritt 8: das Prozessmodell OKKP_PM_Auslesen legt die PDFs zusätzlich im S3-Bucket ab.
