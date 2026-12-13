@@ -1,106 +1,45 @@
-Schritt 9, Teil 1 neu: Rules OKKP_PrueflaeufeListe und OKKP_PrueflaufIdAus komplett ersetzen lassen
-Stand: 2026-12-13 | mit dem Appian-Assistenten (Composer), je Rule ein neuer Chat
+Schritt 10 von 11: Site prüfen und Altobjekte aufräumen
+Stand: 2026-12-13 | von Hand im Designer, ohne Assistent, ca. 20 Minuten
 
-Warum: Teil 4 meldet beim Aufruf von rule!OKKP_PrueflaeufeListe() „Could not find variable
-'recordType!OKKP_Prueflauf'“. In der Rule aus Teil 1 ist also noch ein Verweis nicht aufgelöst (Teil 1 lief noch
-ohne das bewährte Vorgehen und wurde von Hand nachgebessert). OKKP_PrueflaufIdAus kam aus demselben Auftrag und wird
-gleich mit ersetzt. Das Interface aus Teil 4 bleibt, wie es ist (nicht neu einfügen).
+Warum: Seit Schritt 9 laufen Auslesen, S3 und Speichern über die neuen Objekte. Einige alte Objekte werden nicht mehr
+gebraucht. Gelöscht wird nur, was laut Appian keine Abhängigkeiten mehr hat, und erst nach einem Export (umkehrbar).
+Kein Composer nötig.
 
-So geht es, je Rule einzeln:
-1. Neuen Composer-Chat öffnen.
-2. Den Block der Rule (von „---- AB HIER KOPIEREN ----“ bis „---- BIS HIER KOPIEREN ----“) kopieren und abschicken.
-3. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Bleibt ein Verweis rot: im selben Chat schreiben
-   „Verweis in Zeile … ist noch ungültig, bitte wie in OKKP_ErgebnisBauen auflösen“, nicht selbst nachbessern.
-4. Nächste Rule wieder in einem neuen Chat.
+A) Site prüfen (nur ansehen, nichts ändern)
+1. Die OKKP-Site öffnen. Seite „Prüfläufe“: Tabelle lädt, der Prüflauf aus Schritt 9 steht oben.
+2. Neue Prüfung mit allen vier Demo-PDFs (Finanzierungsantrag mit Bewilligung, Abstattungskreditvertrag, Preisblatt,
+   ESIS-Merkblatt): je Spalte hochladen und „Auslesen“, alle vier grün „Ausgelesen“.
+3. Keine Spalte „Sicherheitenansicht (SMS)“ zu sehen (SMS bleibt inaktiv).
+4. In Schritt 2 bei zwei Dokumenten „PDF anzeigen“, Prüfen, Ergebnis, Prüfung speichern. Ansicht öffnet ohne Fehler.
 
-=== a) OKKP_PrueflaeufeListe ===
+B) Export als Sicherung
+5. Im Designer die Application „Kreditkontrolle im Kreditprozess“ öffnen und die Objekte aus Teil C markieren,
+   die es gibt. Über „Export“ (bzw. Prepare Deployment > Export) als Package exportieren.
+6. Die ZIP-Datei lokal ablegen (nicht in GitHub, nicht in diesen Chat).
 
----- AB HIER KOPIEREN ----
-Auftrag:
-Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den gesamten Ausdruck der vorhandenen Expression Rule OKKP_PrueflaeufeListe
-durch diesen Code, Zeichen für Zeichen. Nichts vom alten Ausdruck behalten, Name und Ordner bleiben.
-Zweck: Liste der gespeicherten Prüfläufe für die Tabelle.
-Keine Rule Inputs.
-Der Code enthält 14 recordType!-Verweise auf den vorhandenen Record Type OKKP_Prueflauf (Record Type, Felder). Alle sind echte Verweise, so als wären sie über die
-Autovervollständigung gewählt: bitte mit UUIDs auflösen.
-Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
-1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
-   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
-   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
-2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
-   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
-3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
-   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
-   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
-   aufgelösten Verweise, keine Fehler.
-Den Code sonst nicht umbauen, nicht über die Pipeline neu generieren.
-Keine anderen Objekte ändern.
-ANFANG CODE
-/* Liste der gespeicherten Prüfläufe für die Tabelle in OKKP_Kreditkontrolle (Stand 2026-12-13).
-   Keine Inputs -> Liste von Maps (prueflaufId, antragsnummer, kreditnehmer, abgeschlossenAm, abgeschlossenVon,
-   anzahlAbweichungen), neueste zuerst, höchstens 500. */
-a!forEach(
-  a!queryRecordType(
-    recordType: recordType!OKKP_Prueflauf,
-    fields: {
-      recordType!OKKP_Prueflauf.fields.prueflaufId,
-      recordType!OKKP_Prueflauf.fields.antragsnummer,
-      recordType!OKKP_Prueflauf.fields.kreditnehmer,
-      recordType!OKKP_Prueflauf.fields.abgeschlossenAm,
-      recordType!OKKP_Prueflauf.fields.abgeschlossenVon,
-      recordType!OKKP_Prueflauf.fields.anzahlAbweichungen
-    },
-    pagingInfo: a!pagingInfo(
-      startIndex: 1,
-      batchSize: 500,
-      sort: a!sortInfo(field: recordType!OKKP_Prueflauf.fields.prueflaufId, ascending: false)
-    )
-  ).data,
-  a!map(
-    prueflaufId: tointeger(fv!item[recordType!OKKP_Prueflauf.fields.prueflaufId]),
-    antragsnummer: tostring(fv!item[recordType!OKKP_Prueflauf.fields.antragsnummer]),
-    kreditnehmer: tostring(fv!item[recordType!OKKP_Prueflauf.fields.kreditnehmer]),
-    abgeschlossenAm: fv!item[recordType!OKKP_Prueflauf.fields.abgeschlossenAm],
-    abgeschlossenVon: tostring(fv!item[recordType!OKKP_Prueflauf.fields.abgeschlossenVon]),
-    anzahlAbweichungen: tointeger(fv!item[recordType!OKKP_Prueflauf.fields.anzahlAbweichungen])
-  )
-)
-ENDE CODE
----- BIS HIER KOPIEREN ----
+C) Löschen, je Objekt einzeln
+Je Objekt: Objekt öffnen bzw. in der Liste markieren, zuerst „Dependents“ (Abhängigkeiten, wer nutzt das Objekt)
+ansehen. Nur löschen, wenn dort nichts steht außer anderen Objekten aus dieser Liste. Steht dort etwas anderes:
+nicht löschen, Namen notieren.
+  [ ] OKKP_Kreditkontrolle_alt_20261213   (Interface, Sicherung aus Schritt 9)
+  [ ] OKKP_TestPruefen                    (früherer Test)
+  [ ] OKKP_LlmAuslesen                    (Expression Rule, ersetzt durch OKKP_PM_Auslesen mit AI Skill)
+  [ ] OKKP_INT_ClaudeHochladen, OKKP_INT_ClaudeAuslesen (Integrations, nur falls noch vorhanden)
+  [ ] OKKP_EinrichtungNachtrag            (Interface aus Schritt 4, einmalig)
+  [ ] OKKP_NachtragNeu, OKKP_NachtragDok, OKKP_NachtragFeld (Expression Rules aus Schritt 4)
+Reihenfolge: erst das Interface OKKP_EinrichtungNachtrag, dann die drei Nachtrag-Rules (sonst zeigen sie noch
+Abhängigkeiten).
 
-=== b) OKKP_PrueflaufIdAus ===
+Nicht löschen:
+- OKKP_Selbsttest (Regressionstest), OKKP_ErgebnisBauen, alle Rules aus Schritt 9, OKKP_S3ObjectKey, die Constants.
+- Dokumenttyp SMS und seine Felder (bleiben inaktiv, damit alte Prüfläufe lesbar bleiben).
+- Der Ordner „Temporary Documents“ und die Constant OKKP_ORDNER_DOKUMENTE bleiben, wie sie sind.
 
----- AB HIER KOPIEREN ----
-Auftrag:
-Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den gesamten Ausdruck der vorhandenen Expression Rule OKKP_PrueflaufIdAus
-durch diesen Code, Zeichen für Zeichen. Nichts vom alten Ausdruck behalten, Name und Ordner bleiben.
-Zweck: prueflaufId aus fv!recordsUpdated.
-Rule Inputs prüfen und falls nötig so einstellen, in genau dieser Reihenfolge:
-1. records | Typ Any Type
-Der Code enthält 1 recordType!-Verweise auf den vorhandenen Record Type OKKP_Prueflauf (Record Type, Felder). Alle sind echte Verweise, so als wären sie über die
-Autovervollständigung gewählt: bitte mit UUIDs auflösen.
-Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
-1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
-   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
-   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
-2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
-   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
-3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
-   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
-   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
-   aufgelösten Verweise, keine Fehler.
-Den Code sonst nicht umbauen, nicht über die Pipeline neu generieren.
-Keine anderen Objekte ändern.
-ANFANG CODE
-/* prueflaufId aus fv!recordsUpdated von a!writeRecords lesen (Stand 2026-12-13).
-   ri!records (Any Type): fv!recordsUpdated -> Number (Integer) oder null. */
-tointeger(index(index(ri!records, 1, null), recordType!OKKP_Prueflauf.fields.prueflaufId, null))
-ENDE CODE
----- BIS HIER KOPIEREN ----
+Prüfpunkt:
+[ ] A) Site: vier Dokumente grün ausgelesen, Speichern und Ansicht ohne Fehler, keine SMS-Spalte.
+[ ] B) Package-Export liegt lokal.
+[ ] C) Gelöschte Objekte abgehakt; nicht gelöschte mit dem Eintrag aus „Dependents“ notiert.
+[ ] Nach dem Löschen die Site noch einmal laden: Prüfläufe-Tabelle und ein gespeicherter Prüflauf öffnen ohne Fehler.
 
-Prüfpunkt (von Hand):
-[ ] Beide Rules speichern ohne Fehler; OKKP_PrueflaeufeListe: „Test“ ohne Eingaben ergibt eine Liste (oder leer), kein Fehler.
-[ ] Danach das Interface OKKP_Kreditkontrolle aus Teil 4 neu laden: kein Warnsymbol mehr beim Grid (Zeile ~102).
-[ ] Dann die Prüfpunkte aus Teil 4 abhaken (Auslesen, PDF anzeigen, Speichern, Liste, OKKP_Dokument, Ordner).
-
-Meldung im Chat: „Schritt 9 ok“ oder Foto der nächsten Meldung.
+Meldung im Chat: „Schritt 10 ok“ plus Liste der nicht gelöschten Objekte (falls welche). Dann kommt Schritt 11:
+Gesamttest.
