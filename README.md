@@ -4,6 +4,9 @@ Hier liegt immer nur der **aktuelle Schritt**. Ist er erledigt, wird er durch de
 
 **Aktueller Schritt: `schritt.txt`**
 
+Demo-PDFs für Tests (nur erfundene Daten): `demo_pdfs.py` herunterladen und mit `python demo_pdfs.py` ausführen.
+Braucht nur Python 3 und Chrome oder Edge. Die vier PDFs landen im Unterordner `Demo-PDFs`.
+
 Arbeitsweise:
 - Kopiert wird nur in eine Richtung: von hier nach Appian, nie zurück.
 - Objekte werden immer komplett ersetzt, nie stückweise geändert. Der Code hier ist der gültige Stand.
