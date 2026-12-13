@@ -1,861 +1,176 @@
-Schritt 10b: je Klick nur ein Smart Service (Fehler bei „PDF anzeigen“)
-Stand: 2026-12-13 | Teil 1 mit dem Composer, Teil 2 von Hand im Interface-Editor | danach Schritt 10 von vorn
+Schritt 11, Teil 1 von 5: sechs neue Regeln für Ebene 3 anlegen
+Stand: 2026-12-13 | mit dem Composer, ein Chat (keine Record-Type-Verweise)
 
-Warum: Appian lässt je Klick nur einen Smart Service laufen („Attempted to run a second smart service, but only one
-smart service can be run per expression evaluation“). „PDF anzeigen“ startete den S3-Download und löschte im onSuccess
-das vorher angezeigte PDF (a!deleteDocument). „Prüfung speichern“ hätte denselben Fehler gebracht: a!writeRecords,
-darin a!deleteDocument und ein zweites a!writeRecords für OKKP_Dokument.
-Neu:
-- „PDF anzeigen“ holt nur das PDF. Darunter neuer Knopf „PDF schließen“, der nur das angezeigte PDF löscht.
-  Solange ein PDF offen ist, gibt es kein zweites „PDF anzeigen“ (Hinweis „Erst das angezeigte PDF … schließen“),
-  und „Prüfung speichern“ ist gesperrt.
-- „Prüfung speichern“ schreibt mit EINEM a!writeRecords Prüflauf, Werte, Ergebnisse und jetzt auch die OKKP_Dokument-
-  Einträge (über die Beziehung okkpDokument, wie bei Werten und Ergebnissen). Dafür bekommt OKKP_PrueflaufBauen
-  einen zehnten Rule Input dokumente.
-Im Klon getestet 2026-12-13: vier Demo-PDFs auslesen, Tab Preisblatt „PDF anzeigen“, Tab ESIS zeigt Hinweis statt
-Knopf, „PDF schließen“ löscht das PDF, Speichern gesperrt solange offen, danach Speichern schreibt 1 Prüflauf mit
-Werten, Ergebnissen und OKKP_Dokument. Der Klon meldet jetzt jeden zweiten Smart Service in einem Klick als Fehler.
+Worum es geht: Ebene 3 bekommt sechs Regeln aus dem Regelwerk dazu, die sich nur mit Feldern aus Finanzierungsantrag,
+Kreditvertrag, Preisblatt und ESIS prüfen lassen. P500_04A prüft die Auflage jetzt auch in der ESIS. Ebene 2 vergleicht
+zusätzlich Preisblatt und ESIS (Vorschlag, gleiches Feld, gleicher Wert). Im Klon getestet 2026-12-13: Mit den neuen
+Demo-PDFs gibt es genau fünf Abweichungen (Name, Platzhalter, Auflage, „Unterschrift geprüft“ leer, Kontoführungsentgelt in der ESIS),
+sonst ERFUELLT oder NICHT_ANWENDBAR. Gegenprobe mit allen Werten korrekt: keine Abweichung.
 
-=== Teil 1 von 3: Record Type prüfen (von Hand, 1 Minute) ===
-Record Type OKKP_Prueflauf öffnen > Relationships > okkpDokument: dieselbe Einstellung wie bei okkpWert und
-okkpErgebnis (Schreiben verwandter Records erlaubt, „Write or delete related records“). Ist sie aus: einschalten,
-speichern. Weicht der Name der Option ab: Foto der Beziehung okkpWert und okkpDokument schicken, nicht raten.
-
-=== Teil 2 von 3: Rule OKKP_PrueflaufBauen ersetzen (Composer, neuer Chat) ===
-1. Neuen Composer-Chat öffnen, den Block unten kopieren und abschicken.
-2. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Bleibt ein Verweis rot: im selben Chat schreiben
-   „Verweis in Zeile … ist noch ungültig, bitte wie in OKKP_ErgebnisBauen auflösen“, nicht selbst nachbessern.
+So geht es:
+1. Neuen Composer-Chat öffnen.
+2. Den Block (von „---- AB HIER KOPIEREN ----“ bis „---- BIS HIER KOPIEREN ----“) kopieren und abschicken.
+3. Warten, bis der Composer „gespeichert, keine Fehler“ meldet. Fehler im selben Chat zurückmelden, nicht selbst nachbessern.
 
 ---- AB HIER KOPIEREN ----
 Auftrag:
-Ersetze in der Application „Kreditkontrolle im Kreditprozess“ den gesamten Ausdruck der vorhandenen Expression Rule OKKP_PrueflaufBauen
-durch diesen Code, Zeichen für Zeichen. Nichts vom alten Ausdruck behalten, Name und Ordner bleiben.
-Zweck: Prüflauf-Record mit Werten, Ergebnissen und Dokumenten (Object Keys) zum Speichern, ein a!writeRecords.
-Rule Inputs: die vorhandenen neun bleiben, NEU als zehnter dazu dokumente. Danach in genau dieser Reihenfolge:
-1. antragsnummer | Typ Text
-2. kreditnehmer | Typ Text
-3. anzahlAbweichungen | Typ Number (Integer)
-4. gestartetAm | Typ Date and Time
-5. felder | Typ Map mit Häkchen Array (Liste)
-6. werte | Typ Text mit Häkchen Array (Liste)
-7. sicherheiten | Typ Number (Decimal) mit Häkchen Array (Liste)
-8. herkuenfte | Typ Text mit Häkchen Array (Liste)
-9. ergebnisse | Typ Map mit Häkchen Array (Liste)
-10. dokumente | Typ Any Type
-Der Code enthält 18 recordType!-Verweise auf die vorhandenen Record Types OKKP_Prueflauf und OKKP_Wert (Record Type, Felder, Beziehungen). Alle sind echte Verweise, so als wären sie über die
-Autovervollständigung gewählt: bitte mit UUIDs auflösen.
-recordType!X( … ) ist ein gültiger Record-Type-Konstruktor, kein CDT, wie in OKKP_ErgebnisBauen.
-Vorgehen für die Verweise (wichtig, beim letzten Mal waren die UUIDs gefunden, aber falsch eingesetzt):
-1. Hole zuerst die vorhandene Expression Rule OKKP_ErgebnisBauen dieser Application und lies ihren gespeicherten Ausdruck.
-   Dort sind recordType!OKKP_Ergebnis, der Konstruktor recordType!OKKP_Ergebnis( … ) und die Feldverweise
-   recordType!OKKP_Ergebnis.fields.… bereits richtig aufgelöst. Übernimm für jeden Verweis genau diese Schreibweise.
-2. Jeder Feldverweis braucht die UUID des Record Types UND die UUID genau dieses Felds aus der Felddefinition
-   desselben Record Types. Nie die Record-Type-UUID als Feld-UUID, nie die Feld-UUID eines anderen Record Types.
-3. Nach dem Anlegen: Rule speichern, den gespeicherten Ausdruck noch einmal lesen und prüfen, dass jeder Verweis
-   aufgelöst ist (keiner als bloßer Text, keiner ungültig) und die Rule ohne Fehler speichert. Ist etwas falsch,
-   selbst korrigieren und erneut speichern, bis es stimmt. Am Ende kurz melden: Rule gespeichert, Anzahl der
-   aufgelösten Verweise, keine Fehler.
-Den Code sonst nicht umbauen, nicht über die Pipeline neu generieren.
-Die rule!-Aufrufe zeigen auf die vorhandene Rule OKKP_ErgebnisBauen.
-Keine anderen Objekte ändern.
+Lege in der Application „Kreditkontrolle im Kreditprozess“ diese neuen Expression Rules an, im selben Ordner wie OKKP_FR_P500_06B. Ausdruck jeweils genau der Code unten, Zeichen für Zeichen.
+Der Code hat keine recordType!-Verweise. Muss sich ohne Fehler speichern lassen.
+Die rule!-Aufrufe zeigen auf vorhandene Rules (OKKP_WertVon, OKKP_ZahlLesen).
+Den Code nicht umbauen, nicht über die Pipeline neu generieren. Keine anderen Objekte ändern.
+
+== OKKP_FR_P100_06 ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Rule Inputs in genau dieser Reihenfolge:
+1. daten | Typ Map
 ANFANG CODE
-/* Prüflauf-Record mit Werten, Ergebnissen und Dokumenten für a!writeRecords bauen (Stand 2026-12-13, Schritt 10b).
-   Appian schreibt zuerst den Prüflauf und setzt dessen prueflaufId selbst in Werte und Ergebnisse ein
-   (Beziehungen okkpWert, okkpErgebnis und okkpDokument mit „Write or delete related records“).
-   ri!dokumente (Any Type): Liste von OKKP_Dokument-Records aus der Rule OKKP_DokumenteBauen (prueflaufId leer), darf leer sein.
-   ri!felder (Map, Array, aus OKKP_Stammdaten), ri!werte (Text, Array), ri!sicherheiten (Number (Decimal), Array),
-   ri!herkuenfte (Text, Array) parallel zu ri!felder; ri!ergebnisse (Map, Array, aus OKKP_PruefeAlle). */
-recordType!OKKP_Prueflauf(
-  recordType!OKKP_Prueflauf.fields.antragsnummer: left(ri!antragsnummer, 50),
-  recordType!OKKP_Prueflauf.fields.kreditnehmer: ri!kreditnehmer,
-  recordType!OKKP_Prueflauf.fields.status: "Geprüft",
-  recordType!OKKP_Prueflauf.fields.anzahlAbweichungen: ri!anzahlAbweichungen,
-  recordType!OKKP_Prueflauf.fields.anzahlZuPruefen: 0,
-  recordType!OKKP_Prueflauf.fields.gestartetAm: ri!gestartetAm,
-  recordType!OKKP_Prueflauf.fields.gestartetVon: tostring(loggedInUser()),
-  recordType!OKKP_Prueflauf.fields.abgeschlossenAm: now(),
-  recordType!OKKP_Prueflauf.fields.abgeschlossenVon: tostring(loggedInUser()),
-  recordType!OKKP_Prueflauf.relationships.okkpWert: a!forEach(
-    ri!felder,
-    recordType!OKKP_Wert(
-      recordType!OKKP_Wert.fields.feldId: fv!item.feldId,
-      recordType!OKKP_Wert.fields.wert: index(ri!werte, fv!index, ""),
-      recordType!OKKP_Wert.fields.lesesicherheit: index(ri!sicherheiten, fv!index, null),
-      recordType!OKKP_Wert.fields.herkunft: index(ri!herkuenfte, fv!index, "")
+/* P100_06 Schätzwert in der ESIS größer 0 (DOK-0196). ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0196"),
+  local!z: rule!OKKP_ZahlLesen(local!t),
+  local!werte: "Schätzwert " & if(local!t = "", "keiner", local!t),
+  if(
+    local!t = "",
+    a!map(status: "ABWEICHUNG", grund: "Schätzwert fehlt in der ESIS", werte: local!werte),
+    if(
+      isnull(local!z),
+      a!map(status: "ABWEICHUNG", grund: "Schätzwert ist keine Zahl", werte: local!werte),
+      if(local!z > 0, a!map(status: "ERFUELLT", grund: "", werte: local!werte), a!map(status: "ABWEICHUNG", grund: "Schätzwert ist nicht größer 0", werte: local!werte))
+    )
+  )
+)
+ENDE CODE
+
+== OKKP_FR_P100_07 ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Rule Inputs in genau dieser Reihenfolge:
+1. daten | Typ Map
+ANFANG CODE
+/* P100_07 VERA-H-Daten im Finanzierungsantrag befüllt (DOK-0182), nur bei Kreditsparte Wohnbau Neukredit (DOK-0025).
+   ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!sparte: rule!OKKP_WertVon(ri!daten, "DOK-0025"),
+  local!v: rule!OKKP_WertVon(ri!daten, "DOK-0182"),
+  local!gilt: and(search("wohnbau", lower(local!sparte)) > 0, search("neukredit", lower(local!sparte)) > 0),
+  local!werte: "Kreditsparte " & if(local!sparte = "", "keine", local!sparte) & " | VERA-H " & if(local!v = "", "keine", local!v),
+  if(
+    not(local!gilt),
+    a!map(status: "NICHT_ANWENDBAR", grund: "Gilt nur bei Kreditsparte Wohnbau Neukredit", werte: local!werte),
+    if(local!v <> "", a!map(status: "ERFUELLT", grund: "", werte: local!werte), a!map(status: "ABWEICHUNG", grund: "VERA-H-Daten fehlen im Finanzierungsantrag", werte: local!werte))
+  )
+)
+ENDE CODE
+
+== OKKP_FR_P200_01 ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Rule Inputs in genau dieser Reihenfolge:
+1. daten | Typ Map
+ANFANG CODE
+/* P200_01 Gesamtobligo nach Finanzierung (DOK-0002) ab Parameter (350000): Ticket erforderlich. Das Ticket selbst wird nicht
+   geprüft; ab dem Grenzwert zeigt die Regel eine Abweichung als Hinweis. ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!t: rule!OKKP_WertVon(ri!daten, "DOK-0002"),
+  local!z: rule!OKKP_ZahlLesen(local!t),
+  local!g: a!defaultValue(rule!OKKP_ZahlLesen(ri!daten.parameter), 350000),
+  local!werte: "Gesamtobligo nach Finanzierung " & if(local!t = "", "keins", local!t) & " | Grenze " & local!g,
+  if(
+    isnull(local!z),
+    a!map(status: "NICHT_ANWENDBAR", grund: "Gesamtobligo nach Finanzierung fehlt oder ist keine Zahl", werte: local!werte),
+    if(
+      local!z >= local!g,
+      a!map(status: "ABWEICHUNG", grund: "Ab dieser Obligohöhe ist ein Ticket erforderlich, bitte nachweisen", werte: local!werte),
+      a!map(status: "NICHT_ANWENDBAR", grund: "Obligo unter der Grenze, kein Ticket nötig", werte: local!werte)
+    )
+  )
+)
+ENDE CODE
+
+== OKKP_FR_P200_13A ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Rule Inputs in genau dieser Reihenfolge:
+1. daten | Typ Map
+ANFANG CODE
+/* P200_13A Entgelte in der ESIS (DOK-0197) wie im Preisblatt: je Position des Preisblatts (Bezeichnung DOK-0080, Betrag DOK-0082,
+   Rhythmus DOK-0083, mit Strichpunkt getrennt) muss die ESIS eine Position mit derselben Bezeichnung, demselben Betrag und
+   demselben Rhythmus haben. Vergleich ohne Leerzeichen und Groß/Klein. ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!norm: a!forEach({rule!OKKP_WertVon(ri!daten, "DOK-0080"), rule!OKKP_WertVon(ri!daten, "DOK-0082"), rule!OKKP_WertVon(ri!daten, "DOK-0083"), rule!OKKP_WertVon(ri!daten, "DOK-0197")}, fv!item),
+  local!bez: a!forEach(split(index(local!norm, 1, ""), ";"), trim(fv!item)),
+  local!bet: a!forEach(split(index(local!norm, 2, ""), ";"), trim(fv!item)),
+  local!rhy: a!forEach(split(index(local!norm, 3, ""), ";"), trim(fv!item)),
+  local!esis: a!forEach(split(index(local!norm, 4, ""), ";"), lower(substitute(fv!item, " ", ""))),
+  local!fehlt: a!flatten(
+    a!forEach(
+      local!bez,
+      a!localVariables(
+        local!b: lower(substitute(fv!item, " ", "")),
+        local!e: index(local!esis, index(where(a!forEach(local!esis, search(local!b, fv!item) > 0)), 1, 0), ""),
+        if(
+          and(
+            local!e <> "",
+            search(lower(substitute(index(local!bet, fv!index, ""), " ", "")), local!e) > 0,
+            search(lower(substitute(index(local!rhy, fv!index, ""), " ", "")), local!e) > 0
+          ),
+          {},
+          fv!item & " " & index(local!bet, fv!index, "") & " " & index(local!rhy, fv!index, "")
+        )
+      )
     )
   ),
-  recordType!OKKP_Prueflauf.relationships.okkpErgebnis: rule!OKKP_ErgebnisBauen(
-    ergebnisse: ri!ergebnisse,
-    bewertungen: {},
-    prueflaufId: null
-  ),
-  recordType!OKKP_Prueflauf.relationships.okkpDokument: ri!dokumente
+  local!werte: "Preisblatt " & if(index(local!norm, 1, "") = "", "keine", count(local!bez) & " Positionen") & " | ESIS " & if(index(local!norm, 4, "") = "", "keine", index(local!norm, 4, "")),
+  if(
+    or(index(local!norm, 1, "") = "", index(local!norm, 4, "") = ""),
+    a!map(status: "NICHT_ANWENDBAR", grund: "Entgelte im Preisblatt oder in der ESIS nicht ausgelesen", werte: local!werte),
+    if(
+      count(local!fehlt) = 0,
+      a!map(status: "ERFUELLT", grund: "", werte: local!werte),
+      a!map(status: "ABWEICHUNG", grund: "In der ESIS fehlt oder weicht ab: " & joinarray(local!fehlt, "; "), werte: local!werte)
+    )
+  )
+)
+ENDE CODE
+
+== OKKP_FR_P500_05A ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Rule Inputs in genau dieser Reihenfolge:
+1. daten | Typ Map
+ANFANG CODE
+/* P500_05A Erstelldatum Preisblatt (DOK-0075) und ESIS (DOK-0107) befüllt. ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!p: rule!OKKP_WertVon(ri!daten, "DOK-0075"),
+  local!e: rule!OKKP_WertVon(ri!daten, "DOK-0107"),
+  local!werte: "Preisblatt " & if(local!p = "", "keins", local!p) & " | ESIS " & if(local!e = "", "keins", local!e),
+  if(
+    and(local!p <> "", local!e <> ""),
+    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
+    a!map(status: "ABWEICHUNG", grund: "Erstelldatum fehlt " & if(local!p = "", "im Preisblatt", "in der ESIS"), werte: local!werte)
+  )
+)
+ENDE CODE
+
+== OKKP_FR_P500_05B ==
+Zweck: siehe Kommentar in der ersten Zeile.
+Rule Inputs in genau dieser Reihenfolge:
+1. daten | Typ Map
+ANFANG CODE
+/* P500_05B ESIS ohne Platzhalter-Punkte (DOK-0195, Ja oder Nein laut Auslesen). ri!daten (Map: codes, werte, parameter) */
+a!localVariables(
+  local!u: trim(lower(rule!OKKP_WertVon(ri!daten, "DOK-0195"))),
+  local!werte: "Keine Platzhalter: " & if(local!u = "", "nicht ausgelesen", rule!OKKP_WertVon(ri!daten, "DOK-0195")),
+  if(
+    left(local!u, 2) = "ja",
+    a!map(status: "ERFUELLT", grund: "", werte: local!werte),
+    if(
+      left(local!u, 4) = "nein",
+      a!map(status: "ABWEICHUNG", grund: "Platzhalter-Punkte in der ESIS", werte: local!werte),
+      a!map(status: "NICHT_ANWENDBAR", grund: "Nicht eindeutig ausgelesen, bitte an der ESIS prüfen", werte: local!werte)
+    )
+  )
 )
 ENDE CODE
 ---- BIS HIER KOPIEREN ----
 
-=== Teil 3 von 3: Interface OKKP_Kreditkontrolle komplett ersetzen (von Hand) ===
-1. Interface OKKP_Kreditkontrolle öffnen, Expression Mode, alles markieren (Cmd+A) und löschen.
-2. Alles zwischen ANFANG CODE und ENDE CODE (ganz unten) kopieren, einfügen, Save Changes.
-3. Wird etwas rot markiert oder kommt ein Fehler: nichts umbauen, Foto schicken.
-
 Prüfpunkt:
-[ ] Record Type: okkpDokument wie okkpWert eingestellt.
-[ ] OKKP_PrueflaufBauen speichert ohne Fehler, zehn Rule Inputs, der zehnte heißt dokumente.
-[ ] Interface speichert ohne Fehler.
-[ ] Site: Neue Prüfung, vier Demo-PDFs auslesen, Weiter zu den Feldern, Tab Preisblatt „PDF anzeigen“: PDF erscheint,
-    darunter „PDF schließen“. Tab ESIS: Hinweis statt Knopf. „PDF schließen“: PDF weg, Knopf wieder da.
-[ ] Prüfen, Weiter zum Ergebnis, Prüfung speichern: Ansicht ohne Fehler.
-[ ] Record Type OKKP_Dokument > Data Preview: vier neue Zeilen mit objectKey, extension „pdf“, prueflaufId des Laufs.
-[ ] Ordner „Temporary Documents“: kein angezeigtes Demo-PDF mehr drin.
+[ ] Sechs neue Rules OKKP_FR_P100_06, OKKP_FR_P100_07, OKKP_FR_P200_01, OKKP_FR_P200_13A, OKKP_FR_P500_05A, OKKP_FR_P500_05B speichern ohne Fehler, je ein Rule Input daten (Map).
 
-Meldung im Chat: „Schritt 10b ok“ oder Foto. Danach Schritt 10 ab Teil A (kommt wieder hier hinein).
-
-ANFANG CODE
-/* Kreditkontrolle: eine Seite mit Prüfläufe-Liste, neuer Prüfung (4 Schritte) und Ansicht gespeicherter Prüfläufe.
-   Stand Übergabe-Schritt 9 (2026-12-13): PDFs liegen nach dem Auslesen im S3-Bucket (OKKP_PM_Auslesen lädt hoch und
-   löscht das Appian-Dokument). Schritt 2 holt das PDF zum Ansehen über cons!OKKP_PM_S3_DOWNLOAD zurück; beim Speichern
-   wird je Dokument ein OKKP_Dokument mit objectKey und extension geschrieben.
-   Keine Record-Type-Verweise hier: Lesen und Record-Bau liegen in rule!OKKP_PrueflaeufeListe, OKKP_PrueflaufLesen,
-   OKKP_WerteLesen, OKKP_ErgebnisseLesen, OKKP_PrueflaufBauen, OKKP_PrueflaufIdAus, OKKP_DokumenteBauen (Interface wird von Hand eingefügt).
-   Keine Konfiguration in der Oberfläche: Felder, Abgleiche und Regeln kommen aus den Tabellen bzw. Expression Rules.
-   Zustand: local!modus "liste" | "neu" | "ansicht"; Feldlisten (werte, sicherheiten, herkuenfte) laufen parallel zu local!st.felder. */
-a!localVariables(
-  local!st: rule!OKKP_Stammdaten(),
-  local!fCodes: touniformstring(a!forEach(local!st.felder, fv!item.code)),
-  local!fIdListe: tointeger(a!forEach(local!st.felder, fv!item.feldId)),
-  local!fDokIds: tointeger(a!forEach(local!st.felder, fv!item.dokumenttypId)),
-  local!stCodes: {"ABWEICHUNG", "ZU_PRUEFEN", "ERFUELLT", "NICHT_ANWENDBAR"},
-  local!tagItems: {
-    a!tagItem(text: "Abweichung", backgroundColor: "#FDECEA", textColor: "#B3261E"),
-    a!tagItem(text: "Zu prüfen", backgroundColor: "#FFF4E0", textColor: "#8A5300"),
-    a!tagItem(text: "Erfüllt", backgroundColor: "#E8F5E9", textColor: "#1B5E20"),
-    a!tagItem(text: "Nicht anwendbar", backgroundColor: "#EEEEEE", textColor: "#555555")
-  },
-  local!ebenenNamen: {"Ebene 1 | Felder", "Ebene 2 | Abgleich der Dokumente", "Ebene 3 | Fachliche Regeln"},
-  /* Zustand */
-  local!modus: "liste",
-  local!offenId: null,
-  local!schritt: 1,
-  local!antragsnr: "",
-  local!dateien: a!forEach(local!st.dokumente, 0),
-  /* je Dokumenttyp: S3 Object Key, Dateiname und Endung des ausgelesenen PDFs ("" = keins) */
-  local!keys: a!forEach(local!st.dokumente, ""),
-  local!namen: a!forEach(local!st.dokumente, ""),
-  local!endungen: a!forEach(local!st.dokumente, ""),
-  /* zum Ansehen aus S3 geholtes Dokument (Document-ID, 0 = keins) und zu welchem Dokumenttyp es gehört */
-  local!anzeige: 0,
-  local!anzeigeDok: 0,
-  local!llm: null,
-  local!ausgelesen: a!forEach(local!st.dokumente, false),
-  local!aktivDok: 1,
-  local!werte: a!forEach(local!st.felder, ""),
-  local!sicherheiten: a!forEach(local!st.felder, 1),
-  local!herkuenfte: a!forEach(local!st.felder, "Erfasst"),
-  local!nurAuff: {true, true, true},
-  local!start: now(),
-  local!fehler: "",
-  local!neuId: null,
-  /* neue Prüfung */
-  local!daten: a!map(codes: local!fCodes, werte: local!werte, sicherheiten: local!sicherheiten, herkuenfte: local!herkuenfte),
-  local!ergNeu: if(and(local!modus = "neu", local!schritt >= 3), rule!OKKP_PruefeAlle(daten: local!daten), {}),
-  /* gespeicherter Prüflauf */
-  local!lauf: rule!OKKP_PrueflaufLesen(prueflaufId: local!offenId),
-  local!datenAlt: rule!OKKP_WerteLesen(prueflaufId: local!offenId, felder: local!st.felder),
-  local!ergAlt: rule!OKKP_ErgebnisseLesen(prueflaufId: local!offenId),
-  /* Anzeige: neue Prüfung oder gespeicherter Prüflauf */
-  local!nurLesen: local!modus = "ansicht",
-  local!zeigeErgebnis: or(local!nurLesen, and(local!modus = "neu", local!schritt = 4)),
-  local!erg: if(local!nurLesen, local!ergAlt, local!ergNeu),
-  local!datenAnz: if(local!nurLesen, local!datenAlt, local!daten),
-  local!statusListe: touniformstring(a!forEach(local!erg, fv!item.status)),
-  local!ebListe: tointeger(a!forEach(local!erg, fv!item.ebene)),
-  local!rangListe: tointeger(a!forEach(local!erg, fv!item.rang)),
-  local!bezugListe: touniformstring(a!forEach(local!erg, fv!item.bezugCode)),
-  local!auffIdx: union(
-    wherecontains("ABWEICHUNG", local!statusListe),
-    wherecontains("ZU_PRUEFEN", local!statusListe)
-  ),
-  local!matrix: if(local!zeigeErgebnis, rule!OKKP_AbgleichMatrix(daten: local!datenAnz), {}),
-  local!antragAnz: if(
-    local!nurLesen,
-    local!lauf.antragsnummer,
-    if(local!antragsnr = "", rule!OKKP_WertVon(local!daten, "DOK-0019"), local!antragsnr)
-  ),
-  local!knAnz: if(
-    local!nurLesen,
-    local!lauf.kreditnehmer,
-    rule!OKKP_WertVon(local!daten, "DOK-0015")
-  ),
-
-  a!headerContentLayout(
-    contents: {
-      /* ---------- Liste ---------- */
-      if(
-        local!modus <> "liste",
-        {},
-        a!sectionLayout(
-          label: "Prüfläufe",
-          labelSize: "MEDIUM",
-          contents: {
-            a!buttonArrayLayout(
-              buttons: a!buttonWidget(label: "Neue Prüfung", style: "SOLID", saveInto: {
-            a!save(local!modus, "neu"),
-            a!save(local!offenId, null),
-            a!save(local!schritt, 1),
-            a!save(local!antragsnr, ""),
-            a!save(local!dateien, a!forEach(local!st.dokumente, 0)),
-            a!save(local!keys, a!forEach(local!st.dokumente, "")),
-            a!save(local!namen, a!forEach(local!st.dokumente, "")),
-            a!save(local!endungen, a!forEach(local!st.dokumente, "")),
-            a!save(local!anzeigeDok, 0),
-            a!save(local!aktivDok, 1),
-            a!save(local!ausgelesen, a!forEach(local!st.dokumente, false)),
-            a!save(local!werte, a!forEach(local!st.felder, "")),
-            a!save(local!sicherheiten, a!forEach(local!st.felder, 1)),
-            a!save(local!herkuenfte, a!forEach(local!st.felder, "Erfasst")),
-            a!save(local!nurAuff, {true, true, true}),
-            a!save(local!start, now()),
-            a!save(local!fehler, "")
-              }),
-              align: "END"
-            ),
-            a!gridField(
-              data: rule!OKKP_PrueflaeufeListe(),
-              columns: {
-                a!gridColumn(
-                  label: "Antrag / Kunde",
-                  value: a!linkField(
-                    links: a!dynamicLink(
-                      label: if(a!isNullOrEmpty(fv!row.antragsnummer), "Prüflauf " & fv!row.prueflaufId, fv!row.antragsnummer),
-                      saveInto: {
-                        a!save(local!offenId, fv!row.prueflaufId),
-                        a!save(local!nurAuff, {true, true, true}),
-                        a!save(local!modus, "ansicht")
-                      }
-                    )
-                  )
-                ),
-                a!gridColumn(label: "Kreditnehmer", value: fv!row.kreditnehmer),
-                a!gridColumn(label: "Geprüft am", value: text(fv!row.abgeschlossenAm, "dd.mm.yyyy kk:mm")),
-                a!gridColumn(label: "Von", value: fv!row.abgeschlossenVon),
-                a!gridColumn(label: "Abweichungen", align: "END", value: fv!row.anzahlAbweichungen)
-              },
-              pageSize: 20,
-              emptyGridMessage: "Noch keine Prüfläufe gespeichert"
-            )
-          }
-        )
-      ),
-      /* ---------- Stepper der neuen Prüfung ---------- */
-      if(
-        local!modus <> "neu",
-        {},
-        {
-          a!sectionLayout(
-            label: "Neue Prüfung",
-            labelSize: "MEDIUM",
-            contents: {
-              a!columnsLayout(
-                columns: a!forEach(
-                  {"Dokumente hochladen", "Felder auslesen", "Prüfen", "Abgleich und Ergebnis"},
-                  a!columnLayout(
-                    contents: a!cardLayout(
-                      contents: a!richTextDisplayField(
-                        labelPosition: "COLLAPSED",
-                        value: a!richTextItem(
-                          text: fv!index & "  " & fv!item,
-                          style: if(fv!index = local!schritt, "STRONG", "PLAIN"),
-                          color: if(fv!index <= local!schritt, "ACCENT", "SECONDARY")
-                        )
-                      ),
-                      showBorder: false,
-                      style: if(fv!index = local!schritt, "ACCENT", "NONE"),
-                      padding: "STANDARD"
-                    )
-                  )
-                ),
-                spacing: "DENSE"
-              ),
-              a!buttonArrayLayout(
-                buttons: a!buttonWidget(
-                  label: "Abbrechen",
-                  style: "LINK",
-                  saveInto: a!save(local!modus, "liste")
-                ),
-                align: "END"
-              )
-            }
-          ),
-          /* Schritt 1: je Dokument hochladen und einzeln auslesen (ein Auslesen dauert ca. 20 bis 30 Sekunden, Appian wartet höchstens 30) */
-          if(
-            local!schritt <> 1,
-            {},
-            a!sectionLayout(
-              label: "Dokumente hochladen",
-              contents: {
-                a!textField(
-                  label: "Antragsnummer",
-                  instructions: "Leer lassen: Kundennummer aus dem Finanzierungsantrag",
-                  value: local!antragsnr,
-                  saveInto: local!antragsnr
-                ),
-                a!columnsLayout(
-                  columns: a!forEach(
-                    local!st.dokumente,
-                    a!localVariables(
-                      local!i: fv!index,
-                      local!name: fv!item.name,
-                      local!datei: index(local!dateien, local!i, 0),
-                      /* nur dieses Dokument: alle anderen Stellen 0 */
-                      local!nurDiese: a!forEach(local!dateien, if(fv!index = local!i, fv!item, 0)),
-                      a!columnLayout(
-                        contents: {
-                          a!fileUploadField(
-                            label: local!name,
-                            target: cons!OKKP_ORDNER_DOKUMENTE,
-                            maxSelections: 1,
-                            value: if(local!datei = 0, null, todocument(local!datei)),
-                            saveInto: a!save(
-                              local!dateien,
-                              a!update(local!dateien, local!i, if(a!isNullOrEmpty(save!value), 0, tointeger(index(save!value, 1, 0))))
-                            )
-                          ),
-                          a!buttonArrayLayout(
-                            buttons: a!buttonWidget(
-                              label: "Auslesen",
-                              style: "OUTLINE",
-                              size: "SMALL",
-                              disabled: local!datei = 0,
-                              saveInto: a!submitUploadedFiles(
-                                /* nur das Dokument dieser Spalte abschicken (documents). Ohne documents schickt Appian alle Uploads der
-                                   Seite ab, auch die schon nach S3 gelegten und gelöschten, und dann scheitert alles.
-                                   Name und Endung merken, bevor der Prozess das Dokument nach S3 legt */
-                                documents: {local!datei},
-                                onSuccess: {
-                                  a!save(local!namen, a!update(local!namen, local!i, document(local!datei, "name"))),
-                                  a!save(local!endungen, a!update(local!endungen, local!i, document(local!datei, "extension"))),
-                                  a!startProcess(
-                                  processModel: cons!OKKP_PM_AUSLESEN,
-                                  isSynchronous: true,
-                                  processParameters: a!map(
-                                    dokumente: {todocument(local!datei)},
-                                    prompts: rule!OKKP_AuslesePrompts(felder: local!st.felder, dokumente: local!st.dokumente, dateien: local!nurDiese)
-                                  ),
-                                  onSuccess: {
-                                    a!save(
-                                      local!llm,
-                                      rule!OKKP_AntwortenAuswerten(
-                                        felder: local!st.felder,
-                                        dokumente: local!st.dokumente,
-                                        dateien: local!nurDiese,
-                                        antworten: fv!processInfo.pv.antworten,
-                                        fehler: fv!processInfo.pv.fehler
-                                      )
-                                    ),
-                                    /* nur die Felder dieses Dokuments übernehmen, die anderen bleiben */
-                                    a!save(local!werte, a!forEach(local!llm.werte, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!werte, fv!index, "")))),
-                                    a!save(local!sicherheiten, a!forEach(local!llm.sicherheiten, if(index(local!llm.herkuenfte, fv!index, "") = "Ausgelesen", fv!item, index(local!sicherheiten, fv!index, 1)))),
-                                    a!save(local!herkuenfte, a!forEach(local!llm.herkuenfte, if(fv!item = "Ausgelesen", fv!item, index(local!herkuenfte, fv!index, "Erfasst")))),
-                                    a!save(local!fehler, local!llm.fehler),
-                                    a!save(local!ausgelesen, a!update(local!ausgelesen, local!i, local!llm.fehler = "")),
-                                    /* Object Key aus dem Prozess (pv objectKeys, ein Eintrag); das PDF liegt danach nur noch in S3 */
-                                    a!save(local!keys, a!update(local!keys, local!i, tostring(index(a!flatten({fv!processInfo.pv.objectKeys}), 1, "")))),
-                                    a!save(local!dateien, a!update(local!dateien, local!i, 0)),
-                                    if(local!anzeigeDok = local!i, a!save(local!anzeigeDok, 0), {})
-                                  },
-                                  onIncomplete: a!save(local!fehler, local!name & ": Auslesen dauert länger als 30 Sekunden, bitte noch einmal versuchen."),
-                                  onError: a!save(local!fehler, local!name & ": Auslesen fehlgeschlagen (Prozess OKKP_PM_Auslesen)")
-                                  )
-                                },
-                                onError: a!save(local!fehler, local!name & ": Hochladen fehlgeschlagen, bitte erneut versuchen")
-                              )
-                            ),
-                            align: "START"
-                          ),
-                          a!richTextDisplayField(
-                            labelPosition: "COLLAPSED",
-                            value: a!richTextItem(text: "Ausgelesen", color: "POSITIVE", style: "STRONG"),
-                            showWhen: index(local!ausgelesen, local!i, false)
-                          )
-                        }
-                      )
-                    )
-                  )
-                ),
-                a!richTextDisplayField(
-                  labelPosition: "COLLAPSED",
-                  value: a!richTextItem(text: local!fehler, color: "NEGATIVE"),
-                  showWhen: local!fehler <> ""
-                ),
-                a!buttonArrayLayout(
-                  buttons: a!buttonWidget(
-                    label: "Weiter zu den Feldern",
-                    style: "SOLID",
-                    saveInto: {a!save(local!fehler, ""), a!save(local!schritt, 2)}
-                  ),
-                  align: "END"
-                )
-              }
-            )
-          ),
-          /* Schritt 2 */
-          if(
-            local!schritt <> 2,
-            {},
-            a!sectionLayout(
-              label: "Felder auslesen",
-              contents: {
-                a!buttonArrayLayout(
-                  buttons: a!forEach(
-                    local!st.dokumente,
-                    a!buttonWidget(
-                      label: fv!item.name,
-                      size: "SMALL",
-                      style: if(fv!index = local!aktivDok, "SOLID", "OUTLINE"),
-                      saveInto: a!save(local!aktivDok, fv!index)
-                    )
-                  ),
-                  align: "START"
-                ),
-                a!columnsLayout(
-                  columns: {
-                    a!columnLayout(
-                      contents: if(
-                        index(local!keys, local!aktivDok, "") = "",
-                        a!cardLayout(
-                          contents: a!richTextDisplayField(
-                            labelPosition: "COLLAPSED",
-                            align: "CENTER",
-                            value: a!richTextItem(
-                              text: "Kein Dokument hochgeladen",
-                              color: "SECONDARY",
-                              style: "EMPHASIS"
-                            )
-                          ),
-                          height: "TALL",
-                          showBorder: true
-                        ),
-                        if(
-                          and(local!anzeigeDok = local!aktivDok, local!anzeige <> 0),
-                          {
-                            a!documentViewerField(
-                              labelPosition: "COLLAPSED",
-                              document: todocument(local!anzeige),
-                              height: "TALL"
-                            ),
-                            a!buttonArrayLayout(
-                            align: "CENTER",
-                            showWhen: local!anzeige <> 0,
-                            buttons: a!buttonWidget(
-                              label: "PDF schließen",
-                              style: "OUTLINE",
-                              /* nur dieser Smart Service in diesem Klick */
-                              saveInto: a!deleteDocument(
-                                document: todocument(local!anzeige),
-                                onSuccess: {a!save(local!anzeige, 0), a!save(local!anzeigeDok, 0)},
-                                onError: {a!save(local!anzeige, 0), a!save(local!anzeigeDok, 0), a!save(local!fehler, "Angezeigtes PDF ließ sich nicht löschen (bitte im Ordner OKKP_ORDNER_DOKUMENTE entfernen)")}
-                              )
-                            )
-                          )
-                          },
-                          a!cardLayout(
-                            contents: {
-                              a!richTextDisplayField(
-                                labelPosition: "COLLAPSED",
-                                align: "CENTER",
-                                value: a!richTextItem(text: "Das PDF liegt im S3-Bucket.", color: "SECONDARY")
-                              ),
-                              a!richTextDisplayField(
-                                labelPosition: "COLLAPSED",
-                                align: "CENTER",
-                                value: a!richTextItem(text: "Erst das angezeigte PDF (" & index(local!st.dokumente, local!anzeigeDok, a!map(name: "")).name & ") schließen.", color: "SECONDARY"),
-                                showWhen: local!anzeige <> 0
-                              ),
-                              a!buttonArrayLayout(
-                                align: "CENTER",
-                                showWhen: local!anzeige = 0,
-                                buttons: a!buttonWidget(
-                                  label: "PDF anzeigen",
-                                  style: "OUTLINE",
-                                  saveInto: a!startProcess(
-                                    processModel: cons!OKKP_PM_S3_DOWNLOAD,
-                                    isSynchronous: true,
-                                    processParameters: a!map(
-                                      bucket: cons!OKKP_TXT_S3_BUCKET,
-                                      objectKey: index(local!keys, local!aktivDok, ""),
-                                      documentName: index(local!namen, local!aktivDok, ""),
-                                      documentExt: index(local!endungen, local!aktivDok, ""),
-                                      downloadFolder: cons!OKKP_ORDNER_DOKUMENTE,
-                                      keepDownloadedDocument: true,
-                                      showDownloadConfirmation: false,
-                                      showErrorMessage: false
-                                    ),
-                                    onSuccess: if(
-                                      a!isNullOrEmpty(fv!processInfo.pv.document),
-                                      a!save(local!fehler, "PDF konnte nicht aus S3 geholt werden" & if(a!isNullOrEmpty(fv!processInfo.pv.errorMessage), "", ": " & fv!processInfo.pv.errorMessage)),
-                                      {
-                                        /* je Klick nur ein Smart Service: Löschen macht der Knopf „PDF schließen“ */
-                                        a!save(local!anzeige, tointeger(fv!processInfo.pv.document)),
-                                        a!save(local!anzeigeDok, local!aktivDok),
-                                        a!save(local!fehler, "")
-                                      }
-                                    ),
-                                    onIncomplete: a!save(local!fehler, "PDF holen dauert länger als 30 Sekunden, bitte noch einmal versuchen."),
-                                    onError: a!save(local!fehler, "PDF holen fehlgeschlagen (Prozess RCO S3 Download)")
-                                  )
-                                )
-                              ),
-                              a!buttonArrayLayout(
-                                  align: "CENTER",
-                                  showWhen: local!anzeige <> 0,
-                                  buttons: a!buttonWidget(
-                                    label: "PDF schließen",
-                                    style: "OUTLINE",
-                                    /* nur dieser Smart Service in diesem Klick */
-                                    saveInto: a!deleteDocument(
-                                      document: todocument(local!anzeige),
-                                      onSuccess: {a!save(local!anzeige, 0), a!save(local!anzeigeDok, 0)},
-                                      onError: {a!save(local!anzeige, 0), a!save(local!anzeigeDok, 0), a!save(local!fehler, "Angezeigtes PDF ließ sich nicht löschen (bitte im Ordner OKKP_ORDNER_DOKUMENTE entfernen)")}
-                                    )
-                                  )
-                                )
-                            },
-                            height: "TALL",
-                            showBorder: true
-                          )
-                        )
-                      )
-                    ),
-                    a!columnLayout(
-                      contents: a!forEach(
-                        wherecontains(tointeger(local!st.dokumente[local!aktivDok].dokumenttypId), local!fDokIds),
-                        a!localVariables(
-                          local!fi: fv!item,
-                          local!herk: tostring(index(local!herkuenfte, local!fi, "")),
-                          {
-                            a!textField(
-                              label: local!st.felder[local!fi].label,
-                              labelPosition: "ADJACENT",
-                              value: index(local!werte, local!fi, ""),
-                              instructions: if(local!herk = "Ausgelesen", "", local!herk),
-                              saveInto: {
-                                a!save(local!werte, a!update(local!werte, local!fi, save!value)),
-                                a!save(local!herkuenfte, a!update(local!herkuenfte, local!fi, "Korrigiert")),
-                                a!save(local!sicherheiten, a!update(local!sicherheiten, local!fi, 1))
-                              }
-                            )
-                          }
-                        )
-                      )
-                    )
-                  }
-                ),
-                a!buttonArrayLayout(
-                  buttons: {
-                    a!buttonWidget(label: "Zurück", style: "OUTLINE", saveInto: a!save(local!schritt, 1)),
-                    a!buttonWidget(label: "Prüfen", style: "SOLID", saveInto: a!save(local!schritt, 3))
-                  },
-                  align: "END"
-                )
-              }
-            )
-          ),
-          /* Schritt 3 */
-          if(
-            local!schritt <> 3,
-            {},
-            a!sectionLayout(
-              label: "Prüfen",
-              contents: {
-                a!columnsLayout(
-                  columns: a!forEach(
-                    {1, 2, 3},
-                    a!localVariables(
-                      local!eIdx: wherecontains(fv!item, local!ebListe),
-                      local!eStatus: touniformstring(index(local!statusListe, local!eIdx, {})),
-                      a!columnLayout(
-                        contents: a!cardLayout(
-                          contents: {
-                            a!richTextDisplayField(
-                              labelPosition: "COLLAPSED",
-                              value: a!richTextItem(text: local!ebenenNamen[fv!item], style: "STRONG")
-                            ),
-                            a!richTextDisplayField(
-                              labelPosition: "COLLAPSED",
-                              value: count(local!eIdx) & " Prüfungen | "
-                                & count(wherecontains("ABWEICHUNG", local!eStatus)) & " Abweichungen"
-                            )
-                          },
-                          showBorder: true,
-                          padding: "STANDARD"
-                        )
-                      )
-                    )
-                  )
-                ),
-                a!buttonArrayLayout(
-                  buttons: {
-                    a!buttonWidget(label: "Zurück", style: "OUTLINE", saveInto: a!save(local!schritt, 2)),
-                    a!buttonWidget(
-                      label: "Weiter zum Ergebnis",
-                      style: "SOLID",
-                      saveInto: a!save(local!schritt, 4)
-                    )
-                  },
-                  align: "END"
-                )
-              }
-            )
-          )
-        }
-      ),
-      /* ---------- Ergebnis: Schritt 4 oder gespeicherter Prüflauf ---------- */
-      if(
-        not(local!zeigeErgebnis),
-        {},
-        {
-          a!sectionLayout(
-            label: if(local!nurLesen, "Prüflauf " & local!antragAnz, "Abgleich und Ergebnis"),
-            labelSize: if(local!nurLesen, "MEDIUM", "SMALL"),
-            contents: {
-              a!sideBySideLayout(
-                items: {
-                  a!sideBySideItem(
-                    item: a!richTextDisplayField(
-                      labelPosition: "COLLAPSED",
-                      value: {
-                        a!richTextItem(text: "Antrag / Kunde ", color: "SECONDARY"),
-                        a!richTextItem(text: local!antragAnz, style: "STRONG"),
-                        a!richTextItem(text: "   |   Kreditnehmer ", color: "SECONDARY"),
-                        a!richTextItem(text: local!knAnz, style: "STRONG"),
-                        if(
-                          local!nurLesen,
-                          {
-                            a!richTextItem(text: "   |   Geprüft ", color: "SECONDARY"),
-                            a!richTextItem(
-                              text: text(local!lauf.abgeschlossenAm, "dd.mm.yyyy kk:mm")
-                                & " von " & local!lauf.abgeschlossenVon
-                            )
-                          },
-                          {}
-                        )
-                      }
-                    )
-                  ),
-                  a!sideBySideItem(
-                    width: "MINIMIZE",
-                    item: a!buttonArrayLayout(
-                      buttons: a!buttonWidget(
-                        label: "Zurück zur Liste",
-                        style: "OUTLINE",
-                        size: "SMALL",
-                        saveInto: {a!save(local!modus, "liste"), a!save(local!offenId, null)}
-                      ),
-                      showWhen: local!nurLesen
-                    )
-                  )
-                }
-              ),
-              /* Kennzahlen */
-              a!columnsLayout(
-                columns: a!forEach(
-                  {"ABWEICHUNG", "ERFUELLT", "NICHT_ANWENDBAR"},
-                  a!columnLayout(
-                    contents: a!cardLayout(
-                      contents: {
-                        a!richTextDisplayField(
-                          labelPosition: "COLLAPSED",
-                          value: a!richTextItem(
-                            text: count(wherecontains(fv!item, local!statusListe)),
-                            size: "LARGE",
-                            style: "STRONG",
-                            color: index({"#B3261E", "#1B5E20", "#555555"}, fv!index, "STANDARD")
-                          )
-                        ),
-                        a!richTextDisplayField(
-                          labelPosition: "COLLAPSED",
-                          value: a!richTextItem(
-                            text: index({"Abweichungen", "erfüllt", "nicht anwendbar"}, fv!index, ""),
-                            color: "SECONDARY"
-                          )
-                        )
-                      },
-                      showBorder: true,
-                      padding: "STANDARD"
-                    )
-                  )
-                )
-              ),
-              /* Abgleichmatrix */
-              a!gridField(
-                label: "Abgleich der Dokumente",
-                labelPosition: "ABOVE",
-                data: local!matrix,
-                columns: {
-                  a!gridColumn(label: "Merkmal", value: fv!row.merkmal),
-                  a!forEach(
-                    local!st.dokumente,
-                    a!localVariables(
-                      local!k: fv!index,
-                      a!gridColumn(label: fv!item.name, value: index(fv!row.zellen, local!k, ""))
-                    )
-                  ),
-                  a!gridColumn(
-                    label: "Ergebnis",
-                    value: a!localVariables(
-                      local!treff: intersection(
-                        wherecontains(tostring(fv!row.code), local!bezugListe),
-                        wherecontains(2, local!ebListe)
-                      ),
-                      if(
-                        count(local!treff) = 0,
-                        "",
-                        a!tagField(
-                          labelPosition: "COLLAPSED",
-                          tags: index(
-                            local!tagItems,
-                            index(wherecontains(index(local!statusListe, local!treff[1], ""), local!stCodes), 1, 4),
-                            null
-                          )
-                        )
-                      )
-                    )
-                  )
-                },
-                pageSize: 50,
-                emptyGridMessage: "Keine Abgleiche hinterlegt"
-              )
-            }
-          ),
-          /* Ebenen */
-          a!forEach(
-            {1, 2, 3},
-            a!localVariables(
-              local!eb: fv!item,
-              local!ebIdx: wherecontains(local!eb, local!ebListe),
-              local!sortiert: a!flatten(
-                a!forEach(
-                  {1, 2, 3, 4},
-                  index(local!ebIdx, wherecontains(fv!item, tointeger(index(local!rangListe, local!ebIdx, {}))), {})
-                )
-              ),
-              local!nur: index(local!nurAuff, local!eb, true),
-              local!zeilen: if(local!nur, intersection(local!sortiert, local!auffIdx), local!sortiert),
-              a!sectionLayout(
-                label: local!ebenenNamen[local!eb] & "  (" & count(local!ebIdx) & ")",
-                contents: {
-                  a!checkboxField(
-                    labelPosition: "COLLAPSED",
-                    choiceLabels: "nur Auffälligkeiten",
-                    choiceValues: true,
-                    value: if(local!nur, true, null),
-                    saveInto: a!save(local!nurAuff, a!update(local!nurAuff, local!eb, a!isNotNullOrEmpty(save!value)))
-                  ),
-                  a!gridLayout(
-                    labelPosition: "COLLAPSED",
-                    headerCells: {
-                      a!gridLayoutHeaderCell(label: "Prüfung"),
-                      a!gridLayoutHeaderCell(label: "Werte"),
-                      a!gridLayoutHeaderCell(label: "Ergebnis"),
-                      a!gridLayoutHeaderCell(label: "Grund")
-                    },
-                    columnConfigs: {
-                      a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 3),
-                      a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 3),
-                      a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 2),
-                      a!gridLayoutColumnConfig(width: "DISTRIBUTE", weight: 5)
-                    },
-                    rows: a!forEach(
-                      local!zeilen,
-                      a!localVariables(
-                        local!r: fv!item,
-                        a!gridRowLayout(
-                          contents: {
-                            a!textField(readOnly: true, value: local!erg[local!r].pruefung),
-                            a!textField(readOnly: true, value: local!erg[local!r].werte),
-                            a!tagField(
-                              tags: index(
-                                local!tagItems,
-                                index(wherecontains(tostring(local!erg[local!r].status), local!stCodes), 1, 4),
-                                null
-                              )
-                            ),
-                            a!textField(readOnly: true, value: local!erg[local!r].grund)
-                          }
-                        )
-                      )
-                    ),
-                    emptyGridMessage: if(local!nur, "Keine Auffälligkeiten", "Keine Prüfungen")
-                  )
-                }
-              )
-            )
-          ),
-          /* Speichern */
-          if(
-            local!nurLesen,
-            {},
-            {
-              a!richTextDisplayField(
-                labelPosition: "COLLAPSED",
-                value: a!richTextItem(text: local!fehler, color: "NEGATIVE"),
-                showWhen: local!fehler <> ""
-              ),
-              a!richTextDisplayField(
-                labelPosition: "COLLAPSED",
-                align: "END",
-                value: a!richTextItem(text: "Speichern geht erst, wenn das angezeigte PDF in „2 Felder auslesen“ geschlossen ist.", color: "SECONDARY"),
-                showWhen: local!anzeige <> 0
-              ),
-              a!buttonArrayLayout(
-                buttons: {
-                  a!buttonWidget(label: "Zurück", style: "OUTLINE", saveInto: a!save(local!schritt, 3)),
-                  a!buttonWidget(
-                    label: "Prüfung speichern",
-                    style: "SOLID",
-                    /* je Klick nur ein Smart Service: ein offenes PDF vorher mit „PDF schließen“ löschen */
-                    disabled: local!anzeige <> 0,
-                    /* EIN Schreibvorgang und einziger Smart Service: Prüflauf mit Werten, Ergebnissen und Dokumenten (Object Keys)
-                       über die Beziehungen okkpWert, okkpErgebnis, okkpDokument (Record baut rule!OKKP_PrueflaufBauen) */
-                    saveInto: a!writeRecords(
-                      records: rule!OKKP_PrueflaufBauen(
-                        antragsnummer: local!antragAnz,
-                        kreditnehmer: local!knAnz,
-                        anzahlAbweichungen: count(wherecontains("ABWEICHUNG", local!statusListe)),
-                        gestartetAm: local!start,
-                        felder: local!st.felder,
-                        werte: local!werte,
-                        sicherheiten: local!sicherheiten,
-                        herkuenfte: local!herkuenfte,
-                        ergebnisse: local!ergNeu,
-                        dokumente: rule!OKKP_DokumenteBauen(
-                          prueflaufId: null,
-                          dokumente: local!st.dokumente,
-                          keys: local!keys,
-                          namen: local!namen,
-                          endungen: local!endungen,
-                          hochgeladenAm: local!start
-                        )
-                      ),
-                      onSuccess: {
-                        a!save(local!neuId, rule!OKKP_PrueflaufIdAus(records: fv!recordsUpdated)),
-                        a!save(local!offenId, rule!OKKP_PrueflaufIdAus(records: fv!recordsUpdated)),
-                        a!save(local!nurAuff, {true, true, true}),
-                        a!save(local!fehler, ""),
-                        a!save(local!modus, "ansicht")
-                      },
-                      onError: a!save(local!fehler, "Speichern fehlgeschlagen")
-                    )
-                  )
-                },
-                align: "END"
-              )
-            }
-          )
-        }
-      )
-    }
-  )
-)
-ENDE CODE
+Meldung im Chat: „Teil 1 ok“ oder Foto der Meldung. Dann kommt Teil 2 von 5.
