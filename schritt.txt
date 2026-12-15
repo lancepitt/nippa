@@ -1,3 +1,60 @@
+Schritt 12a: Ebene 3 (fachliche Regeln) nach Regelcode sortieren
+Stand: 2026-12-15 | von Hand im Designer, ohne Composer, ca. 5 Minuten | unabhängig von Schritt 12 (davor oder danach)
+
+Worum es geht: In der Auswertung sortiert jede Ebene bisher nach Status (Abweichungen zuerst). Ebene 3 soll stattdessen nach
+Regelcode stehen: P100_… oben, dann P200_…, dann P500_…. Ebene 1 und 2 bleiben nach Status sortiert.
+Der Block enthält kein recordType! und darf von Hand eingefügt werden. Er nutzt local!bezugListe (seit Schritt 10b im Interface).
+
+1. Interface OKKP_Kreditkontrolle öffnen, Expression-Modus.
+2. Mit Strg+F nach „local!sortiert: a!flatten(“ suchen (steht unter /* Ebenen */, nach local!ebIdx).
+3. Markieren ab „local!sortiert:“ bis einschließlich „),“ in der Zeile direkt vor „local!nur:“. Der alte Block sieht so aus:
+
+              local!sortiert: a!flatten(
+                a!forEach(
+                  {1, 2, 3, 4},
+                  index(local!ebIdx, wherecontains(fv!item, tointeger(index(local!rangListe, local!ebIdx, {}))), {})
+                )
+              ),
+
+4. Ersetzen durch:
+
+              local!sortiert: if(
+                local!eb = 3,
+                /* Ebene 3 nach Regelcode: P100_01A, P100_01B, P100_03, ... P200_..., P500_... */
+                a!localVariables(
+                  local!codes: a!forEach(local!ebIdx, upper(index(local!bezugListe, fv!item, ""))),
+                  local!schluessel: a!forEach(
+                    local!codes,
+                    (tointeger(mid(fv!item, 2, 3)) * 10000 + tointeger(mid(fv!item, 6, 2)) * 100
+                      + if(len(fv!item) > 7, find(mid(fv!item, 8, 1), "ABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0)) * 100 + fv!index
+                  ),
+                  local!plaetze: a!forEach(local!schluessel, 1 + count(where(local!schluessel < fv!item))),
+                  a!flatten(
+                    a!forEach(
+                      enumerate(count(local!ebIdx)) + 1,
+                      index(local!ebIdx, wherecontains(fv!item, local!plaetze), {})
+                    )
+                  )
+                ),
+                /* Ebene 1 und 2 wie bisher: nach Status */
+                a!flatten(
+                  a!forEach(
+                    {1, 2, 3, 4},
+                    index(local!ebIdx, wherecontains(fv!item, tointeger(index(local!rangListe, local!ebIdx, {}))), {})
+                  )
+                )
+              ),
+
+5. Speichern (keine Fehlermeldung, keine Warnsymbole).
+6. Prüfen: einen gespeicherten Prüflauf öffnen und einmal neu auslesen. Ebene 3 steht in dieser Reihenfolge:
+   P100_01A, P100_01B, P100_03, P100_06, P100_07, P200_01, P200_05, P200_13A, P500_04A, P500_05A, P500_05B, P500_06A, P500_06B.
+   Ebene 1 und 2 unverändert (Abweichungen oben). Anzahl je Ebene und die 5 Abweichungen unverändert.
+   Checkbox „nur Abweichungen“ bei Ebene 3: nur die Abweichungen, ebenfalls nach Code sortiert.
+
+Melden: „Schritt 12a ok“ oder Foto von Ebene 3 bzw. der Fehlermeldung.
+
+===========================================================================================================================
+
 Schritt 12: Aufräumen (Rechte, Export, Hilfsobjekte löschen)
 Stand: 2026-12-13 | von Hand im Designer, ohne Composer, ca. 20 Minuten | erst nach Korrektur 3b ok (gespeicherter Lauf geprüft)
 
