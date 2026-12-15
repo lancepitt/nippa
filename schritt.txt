@@ -55,6 +55,74 @@ Melden: „Schritt 12a ok“ oder Foto von Ebene 3 bzw. der Fehlermeldung.
 
 ===========================================================================================================================
 
+Schritt 12b: Werte und Grund in der Auswertung untereinander anzeigen
+Stand: 2026-12-15 | von Hand im Designer, ohne Composer, ca. 5 Minuten | unabhängig von 12a und 12
+
+Worum es geht: In der Auswertung stehen Werte und Grund bisher als eine lange Zeile („Dokument A: x | Dokument B: y“).
+Neu steht jeder Teil in einer eigenen Zeile, beim Abgleich (Ebene 2) mit dem Dokumentnamen fett davor, so dass man die
+Werte direkt untereinander vergleichen kann. Beim Grund werden Teile mit „ | “ oder „; “ ebenfalls untereinander gezeigt.
+Bei einer Abweichung in Ebene 2 war der Grund bisher dieselbe Liste wie die Werte; dort steht jetzt nur
+„Werte unterscheiden sich (siehe Werte)“. Gespeichert wird weiter genau dasselbe, nur die Anzeige ändert sich.
+Kein recordType!, darf von Hand eingefügt werden.
+
+1. Interface OKKP_Kreditkontrolle öffnen, Expression-Modus.
+2. Mit Strg+F diese Zeile suchen (gibt es genau einmal, im Raster unter /* Ebenen */):
+
+                            a!textField(readOnly: true, value: local!erg[local!r].werte),
+
+   und ersetzen durch (das Komma am Ende gehört dazu):
+
+                            a!richTextDisplayField(
+                              labelPosition: "COLLAPSED",
+                              value: a!forEach(
+                                split(tostring(local!erg[local!r].werte), " | "),
+                                a!localVariables(
+                                  local!p: search(": ", fv!item),
+                                  {
+                                    if(fv!isFirst, {}, char(10)),
+                                    if(
+                                      local!p > 0,
+                                      {a!richTextItem(text: left(fv!item, local!p), style: "STRONG"), " " & mid(fv!item, local!p + 2, 4000)},
+                                      fv!item
+                                    )
+                                  }
+                                )
+                              )
+                            ),
+
+3. Mit Strg+F diese Zeile suchen (genau einmal, wenige Zeilen weiter unten, nach dem a!tagField):
+
+                            a!textField(readOnly: true, value: local!erg[local!r].grund)
+
+   und ersetzen durch (ohne Komma am Ende, es ist das letzte Element der Zeile):
+
+                            a!richTextDisplayField(
+                              labelPosition: "COLLAPSED",
+                              value: a!localVariables(
+                                local!g: tostring(local!erg[local!r].grund),
+                                a!forEach(
+                                  if(
+                                    and(local!eb = 2, local!g <> "", local!g = tostring(local!erg[local!r].werte)),
+                                    {"Werte unterscheiden sich (siehe Werte)"},
+                                    split(substitute(local!g, " | ", "; "), "; ")
+                                  ),
+                                  {if(fv!isFirst, {}, char(10)), fv!item}
+                                )
+                              )
+                            )
+
+4. Speichern (keine Fehlermeldung, keine Warnsymbole).
+5. Prüfen: gespeicherten Prüflauf öffnen.
+   - Ebene 2, Abweichung Kreditnehmer: unter Werte zwei Zeilen, je „Dokumentname:“ fett und dahinter der Name;
+     Grund „Werte unterscheiden sich (siehe Werte)“.
+   - Ebene 3, PRF-500-04 Auflage: Werte in mehreren Zeilen (Antrag, Vertrag, ESIS, Übereinstimmung).
+   - Ebene 3, PRF-200-13 Entgelte: im Grund je fehlende Position eine Zeile.
+   - Anzahl je Ebene und die 5 Abweichungen unverändert.
+
+Melden: „Schritt 12b ok“ oder Foto der Auswertung bzw. der Fehlermeldung.
+
+===========================================================================================================================
+
 Schritt 12: Aufräumen (Rechte, Export, Hilfsobjekte löschen)
 Stand: 2026-12-13 | von Hand im Designer, ohne Composer, ca. 20 Minuten | erst nach Korrektur 3b ok (gespeicherter Lauf geprüft)
 
